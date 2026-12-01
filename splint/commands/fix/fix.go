@@ -45,6 +45,10 @@ type FileFix struct {
 	// file.
 	Edits []Edit
 
+	// Package is the package clause rewrite, or nil for a file whose clause
+	// already names its directory.
+	Package *PackageFix
+
 	// Added and Removed are what the rewrite changes, for a run that says
 	// what it did.
 	Added   []string
@@ -93,15 +97,33 @@ func Build(root *model.DocumentRoot, opts importfmt.Options, aliases map[string]
 		decisions := importfmt.Decide(root, def, index, opts)
 
 		for _, file := range def.Files {
-			decision, known := decisions[file.Name]
-			if !known {
-				continue
-			}
-
 			// The plan leaves out every generated file:
 			// what a generator writes belongs to the generator, down to the
 			// bytes.
 			if file.Generated {
+				continue
+			}
+
+			path := filepath.Join(root.Root, filepath.FromSlash(packageDir(def.Package.Path)), file.Name)
+			if seen[path] {
+				// A file is in the definition of the scope declaring it and nowhere
+				// else, but a document merged from two parses can hold it
+				// twice, and rewriting it twice would apply the second set of
+				// line numbers to the first rewrite's output.
+				continue
+			}
+
+			// A package clause names its directory whether or not the file has
+			// an import block to rewrite.
+			clause := packageFixFor(path, file)
+			decision, known := decisions[file.Name]
+			if !known && clause == nil {
+				continue
+			}
+			seen[path] = true
+
+			if !known {
+				plan.Files = append(plan.Files, FileFix{Path: path, Name: name(root, path), Package: clause})
 				continue
 			}
 
@@ -112,27 +134,20 @@ func Build(root *model.DocumentRoot, opts importfmt.Options, aliases map[string]
 			// no name resolves, whether its block would otherwise change or
 			// not: the import it needs stays missing either way. A silent
 			// run would read as a run that found nothing wrong.
-			settled := decision.Sound() && !decision.Changed(file.ImportDecls)
-
-			path := filepath.Join(root.Root, filepath.FromSlash(packageDir(def.Package.Path)), file.Name)
-			if seen[path] {
-				// A file is in the definition of the scope declaring it and nowhere
-				// else, but a document merged from two parses can hold it
-				// twice, and rewriting it twice would apply the second set of
-				// line numbers to the first rewrite's output.
-				continue
-			}
-			seen[path] = true
+			settled := !decision.Changed(file.ImportDecls)
 
 			if !decision.Sound() {
 				plan.Skipped = append(plan.Skipped, Skip{
 					Name:       name(root, path),
 					Unresolved: decision.Unresolved,
 				})
+				if clause != nil {
+					plan.Files = append(plan.Files, FileFix{Path: path, Name: name(root, path), Package: clause})
+				}
 				continue
 			}
 
-			fix := FileFix{Path: path, Name: name(root, path)}
+			fix := FileFix{Path: path, Name: name(root, path), Package: clause}
 			if !settled {
 				// A move is the one import under two paths: what the file
 				// writes goes and what the tree answers to takes its place.
@@ -233,7 +248,7 @@ func Apply(plan *Plan) (rewritten, formatted []string, err error) {
 		if !wrote {
 			continue
 		}
-		if len(file.Edits) > 0 {
+		if len(file.Edits) > 0 || file.Package != nil {
 			rewritten = append(rewritten, file.Name)
 			continue
 		}
@@ -273,8 +288,14 @@ func applyFile(file FileFix) (bool, error) {
 	}
 
 	out := text
+	if file.Package != nil {
+		renamed, ok := renamePackageClause(out, *file.Package)
+		if ok {
+			out = renamed
+		}
+	}
 	if len(file.Edits) > 0 {
-		spliced, ok := Splice(text, file.Edits)
+		spliced, ok := Splice(out, file.Edits)
 		if !ok {
 			return false, nil
 		}

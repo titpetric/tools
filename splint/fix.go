@@ -67,9 +67,15 @@ func runFix(ctx context.Context, cfg *config, w io.Writer) (int, error) {
 	// the run here would say it had not.
 	//
 	// It counts import rewrites alone, because the counter holds that name:
-	// a file this run only formatted had the block the rules describe
-	// before the run started.
-	if err := settings.AddFixed(len(rewritten)); err != nil {
+	// a file this run renamed or only formatted had the block the rules
+	// describe before the run started.
+	imports := 0
+	for _, file := range plan.Files {
+		if len(file.Edits) > 0 && slices.Contains(rewritten, file.Name) {
+			imports++
+		}
+	}
+	if err := settings.AddFixed(imports); err != nil {
 		fmt.Fprintf(w, "the rewrite is done and the count is not recorded: %v\n", err)
 	}
 

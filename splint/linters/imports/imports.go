@@ -170,6 +170,7 @@ func (l *Linter) options(root *model.DocumentRoot) importfmt.Options {
 // does.
 func (l *Linter) block(results *Results, metric *Metric, root *model.DocumentRoot, def *model.Definition, index importfmt.Resolver, options importfmt.Options) {
 	decisions := importfmt.Decide(root, def, index, options)
+	l.packageClause(results, metric, root, def)
 
 	for _, file := range def.Files {
 		decision, known := decisions[file.Name]
