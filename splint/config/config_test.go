@@ -95,6 +95,31 @@ func TestLoadFilecheckOffForTheTree(t *testing.T) {
 	assert.Equal(t, 0, cfg.Filecheck.MaxLines)
 }
 
+// TestLoadPairing reads the allowances a tree states for a package with no
+// test beside it.
+func TestLoadPairing(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`pairing:
+  allow:
+    - stdlib/go/bindings
+`), 0o644))
+
+	cfg, err := config.Load(dir)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"stdlib/go/bindings"}, cfg.Pairing.Allow)
+}
+
+// TestLoadPairingRefusesAnEmptyEntry proves an allowance naming no path fails
+// the load, since it would excuse nothing for the life of the file.
+func TestLoadPairingRefusesAnEmptyEntry(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(config.Path(dir), []byte("pairing:\n  allow:\n    - \"\"\n"), 0o644))
+
+	_, err := config.Load(dir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "names no path")
+}
+
 // TestLoadFilecheckRefusesAMalformedEntry proves Load reports a typo at its
 // source. A pattern nothing can read would otherwise cover no file for the
 // life of the file. The authors of the tree would think they had stated a

@@ -4,7 +4,8 @@
 // The linter excuses a file without one when a test somewhere in the document
 // references every exported symbol it declares: the tests of such a file
 // exist; another package holds them, which is a layout and no
-// gap.
+// gap. It excuses a package the tree names in .splint.yml as well: a suite
+// elsewhere, a fixture among them, covers what the files register.
 //
 // A test excuses no file: foo_test.go names foo.go. A directory holding
 // only the first is a file somebody deleted or renamed, leaving its test
@@ -47,6 +48,11 @@ type Linter struct {
 	// Tag is the build tag guarding the integration tests. A test behind it
 	// counts like any other: the file it tests has its test.
 	Tag string
+
+	// Allow are the packages the tree excuses by path: an entry covers the
+	// path it names and everything below it, matched against the import path
+	// and the directory.
+	Allow []string
 }
 
 // New returns the linter, reading the tests behind the integration tag.
@@ -93,7 +99,7 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	// The linter reports the groups in the order the document named them. A run
 	// over the same tree reports the same issues in the same order.
 	for _, key := range order {
-		groups[key].report(index, &results)
+		groups[key].report(index, &results, l.Allow)
 	}
 
 	return results, nil
@@ -213,8 +219,12 @@ func (g *group) testBase(file model.File) string {
 // tests reference in full: its tests exist, in the package their authors
 // chose. A file exporting no symbol has no surface to excuse it. The linter
 // reports it as before.
-func (g *group) report(index *refindex.Index, results *Results) {
+func (g *group) report(index *refindex.Index, results *Results, allow []string) {
 	metric := results.count(g.pkg, len(g.files), len(g.tested))
+
+	if g.exempt(allow) {
+		return
+	}
 
 	paired := 0
 	var standalone []string
@@ -266,6 +276,24 @@ func (g *group) report(index *refindex.Index, results *Results) {
 			Message:  fmt.Sprintf("%s has no %s.go beside it", file.Name, base),
 		})
 	}
+}
+
+// exempt reports a package the tree listed in .splint.yml. An entry covers
+// the path it names and everything below it, read against the import path and
+// the directory the report prints.
+func (g *group) exempt(allow []string) bool {
+	for _, prefix := range allow {
+		if pathHasPrefix(g.pkg.ImportPath, prefix) || pathHasPrefix(g.pkg.Path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// pathHasPrefix reports whether path is prefix or a path below it.
+func pathHasPrefix(path, prefix string) bool {
+	path = strings.TrimPrefix(filepath.ToSlash(path), "./")
+	return path == prefix || strings.HasPrefix(path, prefix+"/")
 }
 
 // excused reports a directory holding test code and no code, the place a test named after nothing belongs: fstest, httptest, testing and a

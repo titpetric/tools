@@ -115,6 +115,42 @@ func TestLinter_Lint_Generated(t *testing.T) {
 	}
 }
 
+// TestLinter_Allow covers the packages a tree excuses by path, against its
+// import path and its directory: the files stay counted and the linter
+// reports none of them.
+func TestLinter_Allow(t *testing.T) {
+	for _, allow := range []string{"example.com/app/bindings", "bindings"} {
+		root := document(
+			definition(
+				model.Package{Package: "bindings", ImportPath: "example.com/app/bindings", Path: "bindings"},
+				model.File{Name: "strings.go"},
+				model.File{Name: "path.go"},
+			),
+			definition(
+				model.Package{Package: "other", ImportPath: "example.com/app/other", Path: "other"},
+				model.File{Name: "other.go"},
+			),
+		)
+
+		linter := pairing.New()
+		linter.Allow = []string{allow}
+		report, err := linter.Lint(context.Background(), root)
+		if err != nil {
+			t.Fatalf("Lint() error = %v", err)
+		}
+
+		issues := model.Issues(report)
+		if len(issues) != 1 || issues[0].Position.Ref() != "other/other.go" {
+			t.Fatalf("allow %q: reported %#v, want the one outside the allowance", allow, issues)
+		}
+
+		want := pairing.Metric{Files: 2}
+		if got := metric(t, report, "example.com/app/bindings"); got != want {
+			t.Errorf("allow %q: metric = %+v, want %+v", allow, got, want)
+		}
+	}
+}
+
 // TestLinter_Lint_GeneratedPair covers a test written for a generated file.
 // The linter does not judge the file, yet the file exists. The test beside it pairs.
 func TestLinter_Lint_GeneratedPair(t *testing.T) {

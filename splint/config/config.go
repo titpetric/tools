@@ -40,6 +40,9 @@ type Config struct {
 	// Godoc is the house rule for how long a doc comment may run to.
 	Godoc Godoc `yaml:"godoc"`
 
+	// Pairing is the house rule for a source file with no test beside it.
+	Pairing Pairing `yaml:"pairing"`
+
 	// Integration is the house rule for tests crossing a process boundary.
 	Integration Integration `yaml:"integration"`
 
@@ -194,6 +197,14 @@ type Godoc struct {
 	Brevity bool `yaml:"brevity"`
 }
 
+// Pairing is the house rule for a source file with no test beside it.
+type Pairing struct {
+	// Allow are the packages whose files need no test beside them, because a
+	// suite elsewhere covers them. An entry covers the path it names and
+	// everything below it, matched against the import path and the directory.
+	Allow []string `yaml:"allow,omitempty"`
+}
+
 // FileAllowance is one ceiling and the paths it applies to.
 type FileAllowance struct {
 	// Path is the pattern, matched against the file as a report names it: the
@@ -257,8 +268,22 @@ func Load(dir string) (*Config, error) {
 	if err := cfg.Filecheck.validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	if err := cfg.Pairing.validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
 
 	return cfg, nil
+}
+
+// validate refuses an allowance naming no path, which would cover nothing for
+// the life of the file.
+func (p Pairing) validate() error {
+	for index, path := range p.Allow {
+		if path == "" {
+			return fmt.Errorf("pairing.allow[%d] names no path", index)
+		}
+	}
+	return nil
 }
 
 // validate refuses a rule no reader can have meant. A ceiling is a count of

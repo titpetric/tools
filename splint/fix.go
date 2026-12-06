@@ -252,6 +252,7 @@ func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) e
 			if rules.Integration.Tag != "" {
 				rule.Tag = rules.Integration.Tag
 			}
+			rule.Allow = rules.Pairing.Allow
 		case *coverage.Linter:
 			if rules.Integration.Tag != "" {
 				rule.Tag = rules.Integration.Tag
