@@ -242,7 +242,9 @@ func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) e
 				Ignore:     rules.Imports.Pollution.Ignore,
 			}
 		case *godoc.Linter:
-			rule.Brevity = rules.Godoc.Brevity
+			policy := rules.Comments.Policy()
+			rule.Brevity = rules.Godoc.Brevity || policy.OneLine()
+			rule.Comments = policy
 		case *filecheck.Linter:
 			rule.MaxLines = rules.Filecheck.MaxLines
 			rule.Allow = rules.FilecheckAllowances()

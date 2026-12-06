@@ -96,6 +96,8 @@ func (r Results) Statistics() []model.Statistics {
 			strconv.Itoa(metric.Verbose),
 			strconv.Itoa(metric.Outweighs),
 			strconv.Itoa(metric.Restates),
+			strconv.Itoa(metric.None),
+			strconv.Itoa(metric.Markdown),
 			strconv.Itoa(metric.Internals),
 		})
 	}
@@ -103,7 +105,7 @@ func (r Results) Statistics() []model.Statistics {
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i][0] < rows[j][0] })
 
 	return []model.Statistics{model.NewStatistics(
-		[]string{"Package", "Exported", "Documented", "Share", "Missing", "Format", "Verbose", "Outweighs", "Restates", "Internals"},
+		[]string{"Package", "Exported", "Documented", "Share", "Missing", "Format", "Verbose", "Outweighs", "Restates", "None", "Markdown", "Internals"},
 		rows,
 		model.HeaderText("Documentation of every exported symbol, by package."),
 		model.FooterText(fmt.Sprintf("%d of %d exported symbols documented, %s, %s.",
@@ -147,6 +149,10 @@ func (r *Results) add(metric *Metric, result Result) {
 		metric.Outweighs++
 	case RuleRestates:
 		metric.Restates++
+	case RuleNone:
+		metric.None++
+	case RuleMarkdown:
+		metric.Markdown++
 	case RuleInternals:
 		metric.Internals++
 	}

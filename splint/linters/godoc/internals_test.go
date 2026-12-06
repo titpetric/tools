@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/titpetric/tools/splint/comments"
 	"github.com/titpetric/tools/splint/linters/godoc"
 	"github.com/titpetric/tools/splint/model"
 )
@@ -32,13 +33,16 @@ func TestLinterReportsAnInternalCommentPastOneLine(t *testing.T) {
 				Complexity: &model.Complexity{Lines: 4, Blocks: 1}},
 		}, nil)
 
-		issues := lint(t, root)
+		linter := godoc.New()
+		linter.Comments.Unexported = comments.UnexportedOneLine
+
+		issues := lintWith(t, linter, root)
 		var got string
 		for _, issue := range issues {
 			if issue.Rule == godoc.RuleInternals {
 				got = issue.Rule
-				if !strings.Contains(issue.Message, "unexported symbol") {
-					t.Errorf("%s: message = %q, want it to name the unexported symbol", test.title, issue.Message)
+				if !strings.Contains(issue.Message, "unexported function") {
+					t.Errorf("%s: message = %q, want it to name the unexported function", test.title, issue.Message)
 				}
 			}
 		}

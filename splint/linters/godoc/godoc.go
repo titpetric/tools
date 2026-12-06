@@ -6,10 +6,10 @@ package godoc
 import (
 	"context"
 	"fmt"
-	"path"
 	"strings"
 	"unicode"
 
+	"github.com/titpetric/tools/splint/comments"
 	"github.com/titpetric/tools/splint/model"
 )
 
@@ -24,6 +24,8 @@ const (
 	RuleOutweighs = "outweighs"
 	RuleRestates  = "restates"
 	RuleInternals = "internals"
+	RuleNone      = "none"
+	RuleMarkdown  = "markdown"
 )
 
 const maxDocLines = 10
@@ -37,11 +39,14 @@ const blockGap = 10
 type Linter struct {
 	// Brevity caps every doc comment at one prose line.
 	Brevity bool
+
+	// Comments is the house policy for exported, unexported and test comments.
+	Comments comments.Policy
 }
 
-// New returns the linter with the per-block budget, which Brevity narrows to one.
+// New returns the linter with the per-block budget and the default policy.
 func New() *Linter {
-	return &Linter{}
+	return &Linter{Comments: comments.Default()}
 }
 
 // Name selects the linter on a --linters list and labels its issues.
@@ -57,7 +62,10 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if def.Package.Package == "main" || def.Package.TestPackage {
+		if def.Package.Package == "main" {
+			continue
+		}
+		if def.Package.TestPackage && !l.Comments.Tests {
 			continue
 		}
 
@@ -66,13 +74,25 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		var found, hidden []Result
 		exported := 0
 		for _, decls := range []model.DeclarationList{def.Types, def.Funcs, def.Consts, def.Vars} {
-			exported += countExported(decls, generated)
-			found = append(found, check(def.Package, decls, generated, l.Brevity)...)
-			hidden = append(hidden, internals(def.Package, decls, generated)...)
+			switch l.Comments.Exported {
+			case comments.ExportedNone:
+				found = append(found, noneResults(def.Package, decls, generated, l.Comments)...)
+			case comments.ExportedMarkdown:
+				exported += countExported(decls, generated)
+				found = append(found, markdownResults(def.Package, decls, generated)...)
+			default:
+				exported += countExported(decls, generated)
+				found = append(found, check(def.Package, decls, generated, l.Brevity)...)
+			}
+			if l.Comments.Exported != comments.ExportedNone {
+				hidden = append(hidden, unexported(def.Package, decls, generated, l.Comments)...)
+			}
 		}
 
 		metric := results.count(def.Package, exported)
-		metric.Documented = exported - documentedShort(found)
+		if l.Comments.Exported != comments.ExportedNone {
+			metric.Documented = exported - documentedShort(found)
+		}
 		for _, result := range append(found, hidden...) {
 			results.add(metric, result)
 		}
@@ -193,7 +213,7 @@ func validate(pkg model.Package, decl *model.Declaration, brevity bool) []Result
 	if lines > maxDocLines {
 		return []Result{result(pkg, decl, RuleVerbose, fmt.Sprintf("godoc runs to %d lines, which usually says the symbol does too much", lines))}
 	}
-	if text, budget := len(prose(doc)), docBudget(decl, brevity); budget > 0 && text > budget {
+	if text, budget := len(comments.ProseLines(doc)), comments.DocBudget(decl, brevity); budget > 0 && text > budget {
 		return []Result{result(pkg, decl, RuleOutweighs, outweighsMessage(text, budget, brevity))}
 	}
 	if Restates(decl, doc) {
@@ -225,33 +245,6 @@ func exported(name string) bool {
 		return false
 	}
 	return unicode.IsUpper(rune(name[0]))
-}
-
-// A blank line and an indented example weigh nothing: the reference prints the example as code.
-func prose(doc string) []string {
-	var lines []string
-	for _, line := range strings.Split(doc, "\n") {
-		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "    ") {
-			continue
-		}
-		lines = append(lines, strings.TrimRight(line, " \t"))
-	}
-	return lines
-}
-
-// Zero exempts a declaration with no body, and doc.go, where long prose belongs.
-func docBudget(decl *model.Declaration, brevity bool) int {
-	if decl.Complexity == nil || decl.Complexity.Lines == 0 {
-		return 0
-	}
-	switch path.Base(decl.File) {
-	case "doc.go", "docs.go":
-		return 0
-	}
-	if brevity {
-		return 1
-	}
-	return 1 + decl.Complexity.Blocks
 }
 
 // A closing backtick counts: a comment ending on a code span has said what it had to say.

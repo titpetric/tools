@@ -21,8 +21,14 @@ func document(pkg model.Package, funcs, consts model.DeclarationList) *model.Doc
 // lint runs the linter and returns the issues it found.
 func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
+	return lintWith(t, godoc.New(), root)
+}
 
-	report, err := godoc.New().Lint(context.Background(), root)
+// lintWith runs a configured linter and returns the issues it found.
+func lintWith(t *testing.T, linter *godoc.Linter, root *model.DocumentRoot) []model.Issue {
+	t.Helper()
+
+	report, err := linter.Lint(context.Background(), root)
 	if err != nil {
 		t.Fatalf("Lint() error = %v", err)
 	}

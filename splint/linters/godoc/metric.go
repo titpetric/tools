@@ -13,5 +13,7 @@ type Metric struct {
 	Verbose   int `json:"Verbose" yaml:"Verbose"`
 	Outweighs int `json:"Outweighs" yaml:"Outweighs"`
 	Restates  int `json:"Restates" yaml:"Restates"`
+	None      int `json:"None" yaml:"None"`
+	Markdown  int `json:"Markdown" yaml:"Markdown"`
 	Internals int `json:"Internals" yaml:"Internals"`
 }
