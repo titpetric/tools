@@ -27,8 +27,8 @@ type Entry struct {
 	Rules    []Rule
 }
 
-// Rule names the text every file an entry matches holds, or holds nowhere when
-// Deny is set.
+// Rule names the text every file an entry matches holds, or holds nowhere with
+// Deny.
 type Rule struct {
 	Text string
 	Line int
@@ -51,14 +51,14 @@ type Linter struct {
 
 // Check reports one rule applied to one path, and what the path failed.
 type Check struct {
-	Line   int    // the rule file line the rule is written on
-	Path   string // the path checked, relative to the tree root
-	Rule   string // the rule as the file writes it
-	Detail string // what failed, empty when the check passed
-	OK     bool
+	Line   int    `json:"line"`             // the rule file line that states the rule
+	Path   string `json:"path"`             // the path checked, relative to the tree root
+	Rule   string `json:"rule"`             // the rule as the file writes it
+	Detail string `json:"detail,omitempty"` // what failed, empty when the check passed
+	OK     bool   `json:"ok"`
 }
 
-// Checks holds what a run emitted, in the order the rules are written.
+// Checks holds what a run emitted, in rule file order.
 type Checks []Check
 
 // Failed counts the checks that did not pass.

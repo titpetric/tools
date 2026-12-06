@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,6 +117,36 @@ func TestRunRefusesTwoRuleFiles(t *testing.T) {
 	}
 	if _, err := run([]string{"-z"}, &out, &errs); err == nil {
 		t.Error("an unknown flag was taken")
+	}
+}
+
+func TestRunWritesJSON(t *testing.T) {
+	root := site(t, map[string]string{
+		"modules/login/index.php": "<?php class mod_admin {}",
+		".ruleslint.conf":         conf,
+	})
+
+	var out, errs bytes.Buffer
+	code, err := run([]string{"--json", filepath.Join(root, ".ruleslint.conf")}, &out, &errs)
+	if err != nil || code != 1 {
+		t.Fatalf("code %d, err %v, out %q", code, err, out.String())
+	}
+
+	var body struct {
+		RuleFile string `json:"rule_file"`
+		Name     string `json:"name"`
+		Failed   int    `json:"failed"`
+		Checks   []struct {
+			Path   string `json:"path"`
+			Detail string `json:"detail"`
+			OK     bool   `json:"ok"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &body); err != nil {
+		t.Fatalf("%v: %q", err, out.String())
+	}
+	if body.Name != "Modules" || body.Failed != 1 || len(body.Checks) == 0 {
+		t.Errorf("got %+v", body)
 	}
 }
 

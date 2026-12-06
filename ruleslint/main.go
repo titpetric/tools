@@ -27,6 +27,7 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) (int, error) {
 	fs := flag.NewFlagSet("ruleslint", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	jsonOut := fs.Bool("json", false, "write the checks as JSON")
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -54,7 +55,13 @@ func run(args []string, stdout, stderr io.Writer) (int, error) {
 		return 0, err
 	}
 
-	report(stdout, file, cfg.Name, checks)
+	if *jsonOut {
+		if err := writeJSON(stdout, file, cfg.Name, checks); err != nil {
+			return 0, err
+		}
+	} else {
+		report(stdout, file, cfg.Name, checks)
+	}
 	if checks.Failed() > 0 {
 		return 1, nil
 	}

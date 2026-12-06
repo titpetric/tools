@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 
@@ -18,6 +19,27 @@ func report(w io.Writer, file, name string, checks model.Checks) {
 		name = "ruleslint"
 	}
 	fmt.Fprintf(w, "%s: %d checks, %d failed\n", name, len(checks), checks.Failed())
+}
+
+// jsonReport is the run as JSON: the rule file, every check and the failure count.
+type jsonReport struct {
+	RuleFile string       `json:"rule_file"`
+	Name     string       `json:"name"`
+	Checks   model.Checks `json:"checks"`
+	Failed   int          `json:"failed"`
+}
+
+// writeJSON writes the run as one JSON object for ingest.
+func writeJSON(w io.Writer, file, name string, checks model.Checks) error {
+	if name == "" {
+		name = "ruleslint"
+	}
+	body, err := json.MarshalIndent(jsonReport{file, name, checks, checks.Failed()}, "", "  ")
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(w, string(body))
+	return err
 }
 
 // line writes one check as "<file>:<line>: <path>: <text>", for an editor to jump by.
