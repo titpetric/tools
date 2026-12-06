@@ -45,6 +45,17 @@ unknown: keep
 	assert.Less(t, strings.Index(text, "unknown:"), strings.Index(text, "comments:"))
 }
 
+func TestPatchKeepsACommentOnTheChangedKey(t *testing.T) {
+	raw := []byte("imports:\n  project: old # ours\n")
+
+	out, err := configcmd.Patch(raw, []configcmd.Change{
+		{Path: []string{"imports", "project"}, Value: "new"},
+	})
+	require.NoError(t, err)
+	assert.Contains(t, string(out), "project: new")
+	assert.Contains(t, string(out), "# ours")
+}
+
 func TestPatchNewFile(t *testing.T) {
 	out, err := configcmd.Patch(nil, []configcmd.Change{
 		{Path: []string{"comments", "exported"}, Value: "godoc"},
