@@ -19,7 +19,7 @@ type CommentFix struct {
 	Mode comments.Unexported
 }
 
-// AddComments records the comment rewrites the policy asks for.
+// AddComments records the comment rewrites the policy names.
 func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 	if root == nil {
 		return
@@ -73,7 +73,7 @@ func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 	sort.Slice(p.Files, func(i, j int) bool { return p.Files[i].Path < p.Files[j].Path })
 }
 
-// commentFix is the rewrite the policy asks for on one declaration.
+// commentFix is the rewrite the policy names for one declaration.
 func commentFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bool) {
 	if !decl.IsTestScope() && decl.IsExported() {
 		if policy.Exported == comments.ExportedGodoc && comments.OverBudget(decl) {
@@ -215,7 +215,7 @@ func fence(text string) bool {
 	return strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~")
 }
 
-// commentIsDirective reports an instruction to a tool rather than a reader.
+// commentIsDirective reports an instruction to a tool.
 func commentIsDirective(line string) bool {
 	text := strings.TrimSpace(line)
 	switch {

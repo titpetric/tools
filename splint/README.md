@@ -76,24 +76,24 @@ Every run without `--input` parses the tree, even with a `splint.json` beside it
 
 ## splint config
 
-`splint config` opens `.splint.yml` in a terminal setup screen. Every section of the file is there, each setting on its own row. The row under the cursor carries a line of help and, for a choice, a description of the selected option.
+`splint config` opens `.splint.yml` in a terminal setup screen. Every section of the file is there, each setting on its own row. The row under the cursor holds a line of help and, for a choice, a description of the selected option.
 
 ```shell
 splint config
 splint config -i ../oida
 ```
 
-Up and down move between rows. Left and right collapse a section or cycle a choice. Space toggles a boolean. Typing edits a value. Enter on a section folds it. F10 or Ctrl+S writes the file and exits. Esc leaves without writing, asking once when an edit would be lost. Ctrl+C quits. A value is checked when it is written. A bad one leaves the screen open with the error on the status line.
+Up and down move between rows. Left and right collapse a section or cycle a choice. Space toggles a boolean. Typing edits a value. Enter on a section folds it. F10 or Ctrl+S writes the file and exits. Esc leaves without writing, asking once before a discard loses an edit. Ctrl+C quits. The screen checks a value when it writes it. A bad one leaves the screen open with the error on the status line.
 
-The screen writes only the settings that changed. The rest of the file keeps its comments, its key order and any key the screen does not know. A tree with no `.splint.yml` gets one holding the changed settings alone. Replacing a structured value such as `imports.aliases`, `filecheck.allow` or `importpolicy.deny` replaces that node. A comment inside it does not survive.
+The screen writes only the settings that changed. The rest of the file keeps its comments, its key order and any key the screen does not know. A tree with no `.splint.yml` gets one holding the changed settings alone. Replacing a structured value such as `imports.aliases`, `filecheck.allow` or `importpolicy.deny` replaces that node. A comment inside the replaced node does not survive.
 
-The command needs a terminal on both ends. Redirected output or input is refused with the path to edit by hand. A file that does not parse is refused before the screen opens. The parse error names the line.
+The command needs a terminal on both ends. Redirected output or input stops it with the path to edit by hand. A file that does not parse stops it before the screen opens. The parse error names the line.
 
 ## splint fix
 
 `splint fix ./...` rewrites every import block that differs from the one the rules describe, rewrites the doc comments the comment policy asks about, and formats every file it reads. `splint --fix ./...` does the same and then lints the tree the rewrite left. The report lists the findings that remain.
 
-Under the default `comments` policy an exported comment keeps its first prose line and loses the prose after it. Blank lines, indented examples, fenced code blocks and `//go:` directives stay. `exported: none` deletes every ordinary comment in the file and keeps build constraints, `//line`, `//export` and a cgo preamble. A generated file is skipped. `unexported: one-line` and `unexported: delete` reach the comment above an unexported function. `markdown` reports and never rewrites. The policy is stated in full under [Configuration](#configuration).
+Under the default `comments` policy an exported comment keeps its first prose line and loses the prose after it. Blank lines, indented examples, fenced code blocks and `//go:` directives stay. `exported: none` deletes every ordinary comment in the file and keeps build constraints, `//line`, `//export` and a cgo preamble. The fixer skips a generated file. `unexported: one-line` and `unexported: delete` reach the comment above an unexported function. `markdown` reports and never rewrites. The full policy is under [Configuration](#configuration).
 
 The formatting is gofmt's, applied through `go/format` after the fixer splices the block in. The fixer formats because the workspace runs gofmt through this command - the shared `atkins go:fmt` task is this command - and because a file whose block is already right still gets its struct fields aligned. A run says which files it rewrote and which it only formatted, and the `imports.fixed` counter counts the first. A file that does not parse keeps its block rewrite and skips formatting: the compiler reports the syntax error. The fixer leaves a generated file byte for byte unchanged.
 
@@ -205,7 +205,7 @@ comments:
   tests: false                    # cover Test, Benchmark, Fuzz and Example
 ```
 
-`comments` states the house rule for doc comments. The linter and `splint fix` both read it. `exported: godoc` opens a comment on the symbol, ends it in punctuation and caps it at one prose line. The cap is the default. It is new: a tree with no `comments` section now gets the one-line finding that `godoc.brevity` used to gate behind a switch. `godoc.brevity: true` still sets the same cap. `exported: none` allows no comment. The fixer deletes every ordinary comment while keeping build constraints, `//go:` directives, `//line`, `//export` and a cgo preamble. `exported: markdown` reports a comment that is not canonical markdown and never rewrites it. `unexported: one-line` keeps the first prose line of a function comment and deletes the rest. `delete` removes the comment. `keep` is the default and reports nothing, which retires the old `internals` finding. `tests: true` brings Test, Benchmark, Fuzz and Example functions under the policy. They are outside it by default.
+`comments` states the house rule for doc comments. The linter and `splint fix` both read it. `exported: godoc` opens a comment on the symbol, ends it in punctuation and caps it at one prose line. The cap is the default. That default is new: a tree with no `comments` section now gets the one-line finding that `godoc.brevity` used to gate behind a switch. `godoc.brevity: true` still sets the same cap. `exported: none` allows no comment. The fixer deletes every ordinary comment while keeping build constraints, `//go:` directives, `//line`, `//export` and a cgo preamble. `exported: markdown` reports a comment that is not canonical markdown and never rewrites it. `unexported: one-line` keeps the first prose line of a function comment and deletes the rest. `delete` removes the comment. `keep` is the default and reports nothing, which retires the old `internals` finding. `tests: true` brings Test, Benchmark, Fuzz and Example functions under the policy. The default leaves them outside the policy.
 
 The file states rules. What a run counted stays on the machine, in `splint.yml` under the directory the operating system keeps a user's configuration in, which is `~/.config/splint.yml` on Linux:
 

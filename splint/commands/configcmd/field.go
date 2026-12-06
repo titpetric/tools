@@ -46,12 +46,12 @@ type value struct {
 	text string
 }
 
-// state reads the setting out of the config.
+// state reads the setting out of the configuration.
 func (f field) state(cfg *settings.Config) value {
 	return f.get(cfg)
 }
 
-// apply writes an edited value back into the config.
+// apply writes an edited value back into the configuration.
 func (f field) apply(cfg *settings.Config, v value) error {
 	return f.set(cfg, v)
 }

@@ -1,9 +1,9 @@
 // Package comments states the house policy for the comments a tree keeps.
 //
 // The policy names the style of an exported doc comment, what an unexported
-// function may carry, and whether the test functions answer to the same rules.
-// The linter and the fixer both read it, so a finding and the rewrite that
-// clears it come from one statement.
+// function may hold, and whether the test functions answer to the same rules.
+// The linter and the fixer both read it. A finding and the rewrite that clears
+// it then come from one statement.
 package comments
 
 import (
