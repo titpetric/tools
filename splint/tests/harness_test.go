@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// harness skips a test that reads the workspace or the module cache.
-// The black box unit tests run in every go test; the harness runs under
-// SPLINT_HARNESS, which the atkins parity, bench and corpus tasks set.
 func harness(t *testing.T) {
 	t.Helper()
 	if os.Getenv("SPLINT_HARNESS") == "" {

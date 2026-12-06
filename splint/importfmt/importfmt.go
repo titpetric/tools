@@ -11,69 +11,35 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// The groups an import falls into, in the vocabulary goimports-reviser uses,
-// so a project moving off it keeps the words it already writes in its
-// pipeline.
 const (
-	// GroupStd is the standard library: a path whose first segment holds no
-	// dot, which is the rule the toolchain itself applies.
 	GroupStd = "std"
 
-	// GroupBlanked is an import written for its side effect, and GroupDotted
-	// one that puts the package's names in the file's scope. No name reaches
-	// either. Their spelling decides their group and their origin does
-	// not.
 	GroupBlanked = "blanked"
 	GroupDotted  = "dotted"
 
-	// GroupGeneral is a third party dependency, GroupCompany one under a
-	// prefix the project calls its own, and GroupProject one of the module
-	// under format.
 	GroupGeneral = "general"
 	GroupCompany = "company"
 	GroupProject = "project"
 )
 
-// DefaultOrder is the order of the groups in a block.
-//
-// Six of the eight goimports-reviser call sites in this
-// workspace pass this order, including the shared atkins go skill: blank imports sit
-// second, directly under the standard library, where a reader looking for what
-// a file registers finds them without reading the rest.
 var DefaultOrder = []string{GroupStd, GroupBlanked, GroupGeneral, GroupCompany, GroupProject, GroupDotted}
 
-// majorVersion matches the major version suffix of a module path, which is not
-// part of the name code reaches the package by.
-//
-// It starts at v2. A v0 or v1 module holds no suffix. A path ending in
-// /v1 is a directory of that name.
 var majorVersion = regexp.MustCompile(`/v([2-9]|[1-9][0-9]+)$`)
 
-// Options is the house rule as a value.
 type Options struct {
-	// Order is the groups, in the order Canonical writes them. A group left out
-	// follows the ones named, in DefaultOrder sequence. An order that
-	// forgets a group still writes every import.
 	Order []string
 
-	// Company are the path prefixes that form the company group. A trailing
-	// slash is optional.
 	Company []string
 
-	// Project is the module path that forms the project group.
 	Project string
 
-	// SetAlias writes an alias for a path ending in a major version, so
-	// "github.com/go-pg/pg/v9" reads as pg and never as v9.
 	SetAlias bool
 }
 
-// NewOptions returns the default options.
 func NewOptions() Options {
 	return Options{Order: slices.Clone(DefaultOrder), SetAlias: true}
 }
 
-// order is the groups this run writes, every group named once.
 func (o Options) order() []string {
 	if len(o.Order) == 0 {
 		return DefaultOrder
@@ -94,7 +60,6 @@ func (o Options) order() []string {
 	return out
 }
 
-// Group is the group an import belongs to.
 func Group(spec model.ImportSpec, opts Options) string {
 	switch spec.Name {
 	case ".":
@@ -118,16 +83,11 @@ func Group(spec model.ImportSpec, opts Options) string {
 	return GroupGeneral
 }
 
-// standard reports a path of the standard library, which is one whose first
-// segment holds no dot. A domain has a dot in it and a standard library
-// package does not. That is the whole of the rule the toolchain applies.
 func standard(importPath string) bool {
 	first, _, _ := strings.Cut(importPath, "/")
 	return !strings.Contains(first, ".")
 }
 
-// under reports a path equal to a prefix or below it. The prefix may hold a
-// trailing slash or not.
 func under(importPath, prefix string) bool {
 	prefix = strings.TrimSuffix(prefix, "/")
 	if prefix == "" {
@@ -136,25 +96,16 @@ func under(importPath, prefix string) bool {
 	return importPath == prefix || strings.HasPrefix(importPath, prefix+"/")
 }
 
-// Normalize drops an alias that repeats the path's last segment, and with
-// SetAlias names a path ending in a major version.
 func Normalize(spec model.ImportSpec, opts Options) model.ImportSpec {
 	switch spec.Name {
 	case "_", ".":
 		return spec
 	case path.Base(spec.Path):
-		// An alias spelling the version of a versioned path stays: the
-		// package may declare that name or the one before it, and writing
-		// either in its place renames what the file reaches.
 		if !majorVersion.MatchString(spec.Path) {
 			spec.Name = ""
 		}
 	}
 
-	// Code reaches a versioned path by a name it does not spell. It gets one,
-	// but only where the path implies a name at all: what remains of
-	// "example.com/v2" once the version comes off is "example.com", and
-	// writing that as an alias produces a file that does not parse.
 	if opts.SetAlias && spec.Name == "" && majorVersion.MatchString(spec.Path) {
 		if name := model.BaseName(spec.Path); model.IsPackageName(name) {
 			spec.Name = name
@@ -164,7 +115,6 @@ func Normalize(spec model.ImportSpec, opts Options) model.ImportSpec {
 	return spec
 }
 
-// Canonical is the imports normalized, deduplicated, grouped and sorted.
 func Canonical(specs []model.ImportSpec, opts Options) []model.ImportSpec {
 	order := opts.order()
 
@@ -178,8 +128,6 @@ func Canonical(specs []model.ImportSpec, opts Options) []model.ImportSpec {
 
 		key := spec.Name + " " + spec.Path
 		if index, seen := at[key]; seen {
-			// The same import written twice keeps the comments either
-			// writing held.
 			if out[index].Doc == "" {
 				out[index].Doc = spec.Doc
 			}
@@ -214,13 +162,10 @@ func Canonical(specs []model.ImportSpec, opts Options) []model.ImportSpec {
 	return out
 }
 
-// Format renders the imports a file should hold, always parenthesised.
 func Format(specs []model.ImportSpec, opts Options) string {
 	return Render(Canonical(specs, opts), "")
 }
 
-// Render writes the specs as a declaration as they stand, followed by the
-// comment lines that belong to no import.
 func Render(specs []model.ImportSpec, tail string) string {
 	if len(specs) == 0 {
 		return ""
@@ -255,9 +200,6 @@ func Render(specs []model.ImportSpec, tail string) string {
 	return out.String()
 }
 
-// docLines is a doc comment as the lines of an import block hold it: tab
-// indented, one marker per line. No trailing space on a line with nothing
-// after the marker.
 func docLines(doc string) []string {
 	if doc == "" {
 		return nil
@@ -276,8 +218,6 @@ func docLines(doc string) []string {
 	return out
 }
 
-// Parse reads one import literal as the model records it: the quoted path,
-// with the alias and a space in front of it when there is one.
 func Parse(literal string) (model.ImportSpec, bool) {
 	literal = strings.TrimSpace(literal)
 
@@ -301,7 +241,6 @@ func Parse(literal string) (model.ImportSpec, bool) {
 	}, true
 }
 
-// FormatLiterals is Format over the import literals Definition.Imports records.
 func FormatLiterals(literals []string, opts Options) string {
 	specs := make([]model.ImportSpec, 0, len(literals))
 	for _, literal := range literals {

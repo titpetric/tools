@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestResult_Issue covers the finding as the framework reads it: the linter
-// and the rule it came from, a warning, and the replacement as an attribute a
-// reader asks for by name.
 func TestResult_Issue(t *testing.T) {
 	result := Result{
 		Rule:        RuleDenied,
@@ -38,8 +35,6 @@ func TestResult_Issue(t *testing.T) {
 	}
 }
 
-// TestResults covers the report: the linter it names, the count, the issues it
-// walks, and the two measurements it answers with nothing.
 func TestResults(t *testing.T) {
 	var results Results
 	if results.Linter() != Name {
@@ -60,8 +55,6 @@ func TestResults(t *testing.T) {
 		t.Errorf("All() walked %+v, want both findings in the order they were added", issues)
 	}
 
-	// The walk stops where the reader stops, which is what a range over the
-	// sequence does on break.
 	count := 0
 	for range results.All() {
 		count++

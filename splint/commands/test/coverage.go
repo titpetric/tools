@@ -11,26 +11,19 @@ import (
 	"golang.org/x/tools/cover"
 )
 
-// coverBlock is one block of a coverage profile, by line range.
 type coverBlock struct {
 	start int
 	end   int
 }
 
-// coverageData merges the profiles of every go test invocation.
 type coverageData struct {
 	files map[string]map[coverBlock]bool
 }
 
-// newCoverageData returns an empty merged profile.
 func newCoverageData() *coverageData {
 	return &coverageData{files: map[string]map[coverBlock]bool{}}
 }
 
-// add folds the profile at filename into the merged profile.
-//
-// A block that ran in one invocation is covered, so a repeated block keeps
-// its covered verdict rather than adding the counts together.
 func (c *coverageData) add(filename string) error {
 	profiles, err := cover.ParseProfiles(filename)
 	if err != nil {
@@ -56,17 +49,11 @@ func (c *coverageData) add(filename string) error {
 	return nil
 }
 
-// lineCoverage is the lines of a declaration that ran, and the lines measured.
 type lineCoverage struct {
 	covered int
 	total   int
 }
 
-// lines counts the covered and measured lines of one declaration.
-//
-// A block belongs to a declaration when it starts inside the declaration's
-// lines: go test emits a block for the body and for each branch, and all of
-// them start within the func keyword and the closing brace.
 func (c *coverageData) lines(one changedFunc) lineCoverage {
 	key := filepath.Base(one.File)
 	if one.ImportPath != "" {
@@ -87,7 +74,6 @@ func (c *coverageData) lines(one changedFunc) lineCoverage {
 	return out
 }
 
-// percent is the share of the measured lines that ran.
 func (c lineCoverage) percent() float64 {
 	if c.total == 0 {
 		return 0
@@ -95,7 +81,6 @@ func (c lineCoverage) percent() float64 {
 	return 100 * float64(c.covered) / float64(c.total)
 }
 
-// changedRow is one row of the scan: a changed symbol and its coverage.
 type changedRow struct {
 	symbol   string
 	indirect bool
@@ -103,8 +88,6 @@ type changedRow struct {
 	lines    lineCoverage
 }
 
-// writeScan writes the changed symbols and their coverage, and the statistics
-// of the tests that ran against the tests the tree holds.
 func (s *selection) writeScan(w io.Writer, cov *coverageData) error {
 	rows := make([]changedRow, 0, len(s.Changed))
 	for _, one := range s.Changed {
@@ -168,8 +151,6 @@ func (s *selection) writeScan(w io.Writer, cov *coverageData) error {
 	return nil
 }
 
-// symbolName names a changed symbol with its directory when it is not the
-// source root, so two packages with the same function name stay apart.
 func symbolName(one changedFunc) string {
 	if one.Dir == "." || one.Dir == "" {
 		return one.Key

@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// renderMarkdown writes the reference as one markdown document: every
-// importable package in turn, each followed by the examples written for it.
 func renderMarkdown(w io.Writer, defs model.DefinitionList) error {
 	examples := collectExamples(defs)
 
@@ -26,9 +24,6 @@ func renderMarkdown(w io.Writer, defs model.DefinitionList) error {
 	return nil
 }
 
-// packageMarkdown renders one package: the heading, the import, the package
-// godoc, the declarations each behind a details fold, the function list with
-// a section per function, then the examples.
 func packageMarkdown(def *model.Definition, examples model.DeclarationList) string {
 	var buf strings.Builder
 
@@ -77,7 +72,6 @@ func packageMarkdown(def *model.Definition, examples model.DeclarationList) stri
 		}
 		fmt.Fprint(&buf, "\n")
 
-		// Documented functions first.
 		for _, fn := range funcs {
 			if fn.Doc == "" {
 				continue
@@ -88,7 +82,6 @@ func packageMarkdown(def *model.Definition, examples model.DeclarationList) stri
 			fmt.Fprintf(&buf, "```go\n%s\n```\n\n", symbol(fn))
 		}
 
-		// List undocumented ones.
 		for _, fn := range funcs {
 			if fn.Doc != "" {
 				continue
@@ -104,9 +97,6 @@ func packageMarkdown(def *model.Definition, examples model.DeclarationList) stri
 	return buf.String()
 }
 
-// citePackage writes the name in a "Package name ..." godoc opening as code,
-// the way the page cites every other symbol. A prose linter reads the
-// identifier as an identifier.
 func citePackage(doc, name string) string {
 	if !strings.HasPrefix(doc, "Package ") {
 		return doc
@@ -114,8 +104,6 @@ func citePackage(doc, name string) string {
 	return "Package " + citeName(doc[len("Package "):], name)
 }
 
-// citeName writes the name a godoc comment opens with as code, so "Load
-// reads" becomes "`Load` reads". It returns any other comment unchanged.
 func citeName(doc, name string) string {
 	if name == "" || !strings.HasPrefix(doc, name) {
 		return doc

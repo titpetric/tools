@@ -26,7 +26,6 @@ func TestSentence(t *testing.T) {
 	}
 
 	for _, value := range []string{
-		// Commands, which is most of what a cmds list holds.
 		"go install github.com/titpetric/tools/splint@latest",
 		"splint fix --markdown ./...",
 		"docker run --rm -v $PWD:/src -w /src jdkato/vale --output=line .",
@@ -36,7 +35,6 @@ func TestSentence(t *testing.T) {
 		"plantuml -tsvg modules/*/schema.puml",
 		"phpscript run tools/docs.php",
 		"cat git-tags.txt | semver | jq . > git-tags.json",
-		// Data: paths, modules, versions, identifiers, globs.
 		"github.com/titpetric/tools/splint",
 		"https://github.com/bwplotka/mdox",
 		"example.com/app/storage",
@@ -60,8 +58,6 @@ func TestSentence(t *testing.T) {
 	}
 }
 
-// The test knows no schema: a key named desc proves nothing. A command
-// under a key named desc is still a command.
 func TestSentenceReadsTheValueAndNotTheKey(t *testing.T) {
 	if yamlprose.Sentence("go build -o bin/ ./cmd/yamlexpr") {
 		t.Error("Sentence() took a command")

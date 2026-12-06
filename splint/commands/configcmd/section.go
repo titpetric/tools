@@ -4,13 +4,11 @@ import (
 	settings "github.com/titpetric/tools/splint/config"
 )
 
-// section is a named group of settings.
 type section struct {
 	title  string
 	fields []field
 }
 
-// sections lists every setting of .splint.yml in the order the screen shows it.
 func sections() []section {
 	return []section{
 		{title: "Imports", fields: []field{

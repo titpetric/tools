@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// lint runs the linter over one function and returns what it found.
 func lint(t *testing.T, returns []string) []model.Issue {
 	t.Helper()
 
@@ -31,15 +30,12 @@ func TestLinterReadsReturnOrder(t *testing.T) {
 		returns []string
 		want    bool
 	}{
-		// The value first, then the bool that says whether the value exists, then
-		// the error that says why it does not.
 		{returns: []string{"User", "error"}, want: false},
 		{returns: []string{"User", "bool"}, want: false},
 		{returns: []string{"User", "bool", "error"}, want: false},
 		{returns: []string{"error", "User"}, want: true},
 		{returns: []string{"bool", "User"}, want: true},
 		{returns: []string{"error", "bool"}, want: true},
-		// One result or none has no order to get wrong.
 		{returns: []string{"error"}, want: false},
 		{returns: nil, want: false},
 	}

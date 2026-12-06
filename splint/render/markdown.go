@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/report"
 )
 
-// MarkdownTable renders a table padded the way mdox fmt pads one, which a docs build leaves alone.
 func MarkdownTable(header []string, rows [][]string) string {
 	widths := make([]int, len(header))
 	for i, cell := range header {
@@ -26,8 +25,6 @@ func MarkdownTable(header []string, rows [][]string) string {
 	var out strings.Builder
 	out.WriteString(markdownRow(header, widths))
 
-	// The rule mdox writes has no space beside the dashes, and spans the
-	// padding on either side of the cell.
 	rule := make([]string, len(widths))
 	for i, width := range widths {
 		rule[i] = strings.Repeat("-", width+2)
@@ -41,7 +38,6 @@ func MarkdownTable(header []string, rows [][]string) string {
 	return out.String()
 }
 
-// markdownRow writes one line with every cell padded to its column.
 func markdownRow(cells []string, widths []int) string {
 	var out strings.Builder
 	out.WriteString("|")
@@ -58,22 +54,17 @@ func markdownRow(cells []string, widths []int) string {
 	return out.String()
 }
 
-// escape keeps a cell from breaking its table: a pipe in a message
-// would open a column that is not there.
 func escape(cell string) string {
 	cell = strings.ReplaceAll(cell, "|", "\\|")
 	return strings.ReplaceAll(cell, "\n", " ")
 }
 
-// summary states what ran and what it found, in one line above the table.
 func summary(report *report.Report) string {
 	return fmt.Sprintf("%s from %s.",
 		plural(report.Len(), "issue", "issues"),
 		plural(len(report.Linters), "linter", "linters"))
 }
 
-// empty is what a clean run says: it names the linters that found nothing and
-// never prints a blank.
 func empty(report *report.Report) string {
 	if len(report.Linters) == 0 {
 		return "No linters ran."
@@ -81,7 +72,6 @@ func empty(report *report.Report) string {
 	return fmt.Sprintf("No issues. %s found nothing.", strings.Join(report.Linters, ", "))
 }
 
-// plural writes a count with the word for it.
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)
@@ -89,16 +79,10 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// severityName is the level as a word, the name slog uses for it.
 func severityName(severity model.Severity) string {
 	return severity.String()
 }
 
-// MarkdownStats writes the statistics of every linter as padded markdown
-// tables, one per linter, a blank line apart.
-//
-// The header prints above the table and the footer below it. A linter
-// writes the one line a reader takes away in the footer.
 func MarkdownStats(w io.Writer, reports []model.LintReport) error {
 	first := true
 

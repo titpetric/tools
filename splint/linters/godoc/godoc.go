@@ -1,6 +1,3 @@
-// Package godoc reports exported symbols whose doc comment is missing, does
-// not open on the symbol it documents, runs long enough to be a smell, or
-// says only what the signature below it already says.
 package godoc
 
 import (
@@ -13,10 +10,8 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Name selects the linter and labels its issues.
 const Name = "godoc"
 
-// The rules this linter reports under.
 const (
 	RuleMissing   = "missing"
 	RuleFormat    = "format"
@@ -30,31 +25,22 @@ const (
 
 const maxDocLines = 10
 
-// Two declarations further apart than this are two blocks, documented separately.
 const blockGap = 10
 
-// Linter checks the godoc of every exported symbol outside main and the test
-// packages: a command documents nothing to a consumer. A test package is
-// no surface anyone reads.
 type Linter struct {
-	// Brevity caps every doc comment at one prose line.
 	Brevity bool
 
-	// Comments is the house policy for exported, unexported and test comments.
 	Comments comments.Policy
 }
 
-// New returns the linter with the per-block budget and the default policy.
 func New() *Linter {
 	return &Linter{Comments: comments.Default()}
 }
 
-// Name selects the linter on a --linters list and labels its issues.
 func (l *Linter) Name() string {
 	return Name
 }
 
-// Lint reports the godoc of every exported symbol it reads.
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	var results Results
 
@@ -128,7 +114,6 @@ func countExported(decls model.DeclarationList, generated map[string]bool, polic
 	return count
 }
 
-// Counts a symbol once however many findings it drew.
 func documentedShort(found []Result) int {
 	seen := map[string]bool{}
 	for _, result := range found {
@@ -137,7 +122,6 @@ func documentedShort(found []Result) int {
 	return len(seen)
 }
 
-// A comment on the first name of a const or var block documents every name in it.
 func check(pkg model.Package, decls model.DeclarationList, generated map[string]bool, brevity bool, policy comments.Policy) []Result {
 	var results []Result
 
@@ -161,7 +145,6 @@ func check(pkg model.Package, decls model.DeclarationList, generated map[string]
 	return results
 }
 
-// A generated file is skipped: its comment comes from the generator or not at all.
 func blocks(decls model.DeclarationList, generated map[string]bool, policy comments.Policy) []model.DeclarationList {
 	var (
 		groups  []model.DeclarationList
@@ -188,7 +171,6 @@ func blocks(decls model.DeclarationList, generated map[string]bool, policy comme
 	return groups
 }
 
-// validate reports one documented or undocumented declaration.
 func validate(pkg model.Package, decl *model.Declaration, brevity bool) []Result {
 	doc := strings.TrimSpace(decl.Doc)
 	if doc == "" {
@@ -226,7 +208,6 @@ func validate(pkg model.Package, decl *model.Declaration, brevity bool) []Result
 	return nil
 }
 
-// outweighsMessage says where the prose over the budget goes.
 func outweighsMessage(text, budget int, brevity bool) string {
 	if brevity {
 		return fmt.Sprintf("godoc runs to %d prose lines against a budget of one; say what it returns and what it refuses, and move the rest to docs/", text)
@@ -234,7 +215,6 @@ func outweighsMessage(text, budget int, brevity bool) string {
 	return fmt.Sprintf("godoc runs to %d prose lines against a budget of %s, one for the function and one per block it opens; cut it, or put the intent on the type or in doc.go", text, plural(budget, "line", "lines"))
 }
 
-// RuleMissing requires a comment on an exported symbol, so only an internal one may be deleted.
 func restateMessage(decl *model.Declaration) string {
 	if exported(decl.Name) {
 		return "godoc says only what the signature says; a consumer reads this, so say what the signature cannot: what it refuses, what it costs, or why it exists"
@@ -242,7 +222,6 @@ func restateMessage(decl *model.Declaration) string {
 	return "godoc says only what the signature says; delete it"
 }
 
-// exported reports whether a name is one a consumer can reach.
 func exported(name string) bool {
 	if name == "" {
 		return false
@@ -250,7 +229,6 @@ func exported(name string) bool {
 	return unicode.IsUpper(rune(name[0]))
 }
 
-// A closing backtick counts: a comment ending on a code span has said what it had to say.
 func endsInPunctuation(doc string) bool {
 	switch doc[len(doc)-1] {
 	case '.', '!', '?', '`':
@@ -259,7 +237,6 @@ func endsInPunctuation(doc string) bool {
 	return false
 }
 
-// result builds one finding.
 func result(pkg model.Package, decl *model.Declaration, rule, message string) Result {
 	return Result{
 		Rule:     rule,

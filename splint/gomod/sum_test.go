@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// sums is the go.sum the tests read: one version hashed twice, one recorded by
-// its go.mod alone. A second module.
 const sums = `example.com/a v1.0.0 h1:one=
 example.com/a v1.0.0/go.mod h1:two=
 example.com/a v1.1.0/go.mod h1:three=
@@ -19,7 +17,6 @@ example.com/b v2.0.0 h1:four=
 example.com/b v2.0.0/go.mod h1:five=
 `
 
-// writeSum writes a go.sum beside a go.mod and returns the directory.
 func writeSum(t *testing.T, contents string) string {
 	t.Helper()
 
@@ -30,9 +27,6 @@ func writeSum(t *testing.T, contents string) string {
 	return dir
 }
 
-// TestReadSum covers the two lines a version can have. The hash of the source
-// and the hash of the requirements are one version, and which of them is
-// present says whether the build downloads it.
 func TestReadSum(t *testing.T) {
 	dir := writeSum(t, sums)
 
@@ -51,8 +45,6 @@ func TestReadSum(t *testing.T) {
 	}
 }
 
-// TestReadCarriesSums covers reading the go.sum beside the go.mod, which is
-// where the versions reach the model from.
 func TestReadCarriesSums(t *testing.T) {
 	dir := writeSum(t, sums)
 
@@ -65,8 +57,6 @@ func TestReadCarriesSums(t *testing.T) {
 	}
 }
 
-// TestReadWithoutSums covers a module that nobody has built yet. It has no
-// go.sum. That is not an error.
 func TestReadWithoutSums(t *testing.T) {
 	dir := writeModule(t, "module example.com/x\n\ngo 1.24.0\n")
 

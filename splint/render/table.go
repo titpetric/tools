@@ -8,7 +8,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// The box around the tables, the same one worktree draws.
 const (
 	boxTopLeft     = "╭"
 	boxTopRight    = "╮"
@@ -23,11 +22,6 @@ const (
 	boxCross       = "┼"
 )
 
-// table draws a table: a top border, the headings, a rule, the rows. A
-// bottom border.
-//
-// table measures a cell by its width on screen and ignores its length. A
-// coloured cell lines up with a plain one: the escape codes are not width.
 func table(w io.Writer, labels []string, rows [][]string, colors []string) {
 	widths := columnWidths(labels, rows)
 
@@ -40,8 +34,6 @@ func table(w io.Writer, labels []string, rows [][]string, colors []string) {
 	border(w, boxBottomLeft, boxTeeUp, boxBottomRight, widths)
 }
 
-// columnWidths is what each column takes, which is the widest of the heading
-// and the cells under it.
 func columnWidths(labels []string, rows [][]string) []int {
 	widths := make([]int, len(labels))
 	for i, label := range labels {
@@ -59,7 +51,6 @@ func columnWidths(labels []string, rows [][]string) []int {
 	return widths
 }
 
-// border draws one horizontal rule of the box.
 func border(w io.Writer, left, middle, right string, widths []int) {
 	segments := make([]string, 0, len(widths))
 	for _, width := range widths {
@@ -69,7 +60,6 @@ func border(w io.Writer, left, middle, right string, widths []int) {
 	fmt.Fprintln(w, paint(left+strings.Join(segments, middle)+right, colorSeparator))
 }
 
-// headings draws the column headings.
 func headings(w io.Writer, labels []string, widths []int) {
 	cells := make([]string, 0, len(labels))
 	for i, label := range labels {
@@ -80,7 +70,6 @@ func headings(w io.Writer, labels []string, widths []int) {
 	fmt.Fprintln(w, join(cells))
 }
 
-// row draws one row, with each cell in the colour its column holds.
 func row(w io.Writer, cells []string, widths []int, colors []string) {
 	written := make([]string, 0, len(widths))
 
@@ -101,7 +90,6 @@ func row(w io.Writer, cells []string, widths []int, colors []string) {
 	fmt.Fprintln(w, join(written))
 }
 
-// join puts the vertical rules between the cells of a row and on either end.
 func join(cells []string) string {
 	rule := paint(boxVertical, colorSeparator)
 	return rule + strings.Join(cells, rule) + rule

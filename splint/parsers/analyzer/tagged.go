@@ -9,14 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// loadTagged reads the test files a build constraint keeps out of the
-// packages just read, typed the same as the rest: the directories holding
-// one load a second time with the tags their constraints name. The
-// declarations of the excluded files go into one test definition per
-// directory, the shape DocumentRoot.Tagged holds.
-//
-// A load that fails leaves the tagged files out; the document still holds
-// their names under Definition.Excluded.
 func (p *Parser) loadTagged(defs []*model.Definition) model.DefinitionList {
 	excluded := map[string]*model.Definition{}
 	var patterns []string
@@ -91,8 +83,6 @@ func (p *Parser) loadTagged(defs []*model.Definition) model.DefinitionList {
 	return result
 }
 
-// taggedDefinition is the empty test definition of a directory's tagged
-// files, named for the package the definition is.
 func taggedDefinition(def *model.Definition) *model.Definition {
 	importPath := strings.TrimSuffix(def.Package.ImportPath, "_test")
 	return &model.Definition{
@@ -109,7 +99,6 @@ func taggedDefinition(def *model.Definition) *model.Definition {
 	}
 }
 
-// onlyFiles is the part of a loaded definition that the named files declare.
 func onlyFiles(def *model.Definition, names model.StringSet) *model.Definition {
 	keep := func(file string) bool {
 		_, ok := names[file]
@@ -136,8 +125,6 @@ func onlyFiles(def *model.Definition, names model.StringSet) *model.Definition {
 	return out
 }
 
-// positiveTags are the tags a set of constraints names without negating
-// them, the ones a build sets to compile the files.
 func positiveTags(exprs []string) []string {
 	var out []string
 	for _, expr := range exprs {

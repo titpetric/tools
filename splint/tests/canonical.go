@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Canonical renders a package as its encoded tree with the declaration lists
-// keyed on the symbol.
 func Canonical(def *model.Definition) map[string]any {
 	tree, ok := encode(def).(map[string]any)
 	if !ok {
@@ -28,12 +26,6 @@ func Canonical(def *model.Definition) map[string]any {
 	return tree
 }
 
-// keyed turns a list of declarations into a map from symbol to declaration.
-//
-// A key that two declarations share, which is a file declaring the same name
-// twice, keeps both under numbered keys and loses neither: a comparison
-// that silently dropped a declaration would be reporting agreement it had not
-// established.
 func keyed(declarations []any) KeyedList {
 	out := make(KeyedList, len(declarations))
 
@@ -59,12 +51,6 @@ func keyed(declarations []any) KeyedList {
 	return out
 }
 
-// symbolKey names one declaration the way a reader refers to it: the file it
-// is in, the receiver it hangs off, and the name or names it declares.
-//
-// The line is not part of it. A declaration that moved down a file is the same
-// declaration, and keying on the line would report it as one removed and one
-// added, when only a line changed.
 func symbolKey(decl map[string]any) string {
 	parts := []string{text(decl["File"])}
 
@@ -88,7 +74,6 @@ func symbolKey(decl map[string]any) string {
 	return strings.Join(parts, ".")
 }
 
-// text renders a value as its string, and as an empty string when absent.
 func text(value any) string {
 	if value == nil {
 		return ""

@@ -7,11 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// reached is a module requiring one dependency, imported by the one file of
-// the one package that reaches it, and called once from a body.
-//
-// That is one file and one symbol, which is the shape the thin rule fires on.
-// What the caller adds to the definition is what decides whether it should.
 func reached(add func(*model.Definition)) *model.DocumentRoot {
 	def := &model.Definition{
 		Package: model.Package{Package: "a", ImportPath: "example.com/main/a", Path: "./a"},
@@ -34,14 +29,6 @@ func reached(add func(*model.Definition)) *model.DocumentRoot {
 	}
 }
 
-// TestLinter_LintTypePositionIsASymbol covers the dependency reached as a type
-// and not as a call.
-//
-// The document collects a reference from a body. A module named in a field, a
-// parameter or a result counts as reached and sits nowhere a reference
-// lives. Counting the body alone reads a struct built around a *db.Conn
-// and driving everything through it as a module reached once by name, which is
-// the cheapest thing to inline and the furthest from the truth.
 func TestLinter_LintTypePositionIsASymbol(t *testing.T) {
 	for _, test := range []struct {
 		name string
@@ -78,8 +65,6 @@ func TestLinter_LintTypePositionIsASymbol(t *testing.T) {
 			},
 		},
 		{
-			// A type the reduction has to see through two layers of: the
-			// value of a map and a pointer to it.
 			name: "map value",
 			add: func(def *model.Definition) {
 				def.Vars = model.DeclarationList{{
@@ -104,9 +89,6 @@ func TestLinter_LintTypePositionIsASymbol(t *testing.T) {
 	}
 }
 
-// TestLinter_LintTypePositionUnderAnAlias covers the type named through the
-// name the file imports the package under. A type reads "sql.Conn" and which
-// module sql names comes from the import, the same as for a call.
 func TestLinter_LintTypePositionUnderAnAlias(t *testing.T) {
 	root := reached(func(def *model.Definition) {
 		def.Imports = model.StringSet{"a.go": {`sql "example.com/db"`}}
@@ -123,14 +105,8 @@ func TestLinter_LintTypePositionUnderAnAlias(t *testing.T) {
 	}
 }
 
-// TestLinter_LintThinStaysThin covers the finding the type positions must not
-// take away. One file, one symbol and nothing of the module named anywhere
-// else is the dependency a caller is better off inlining. A rule that
-// stopped saying so would be worth nothing.
 func TestLinter_LintThinStaysThin(t *testing.T) {
 	report := lint(t, reached(func(def *model.Definition) {
-		// Types naming no dependency: one built in. One of a package the
-		// file does not import, which resolves to nothing.
 		def.Types = model.DeclarationList{{
 			Kind: model.StructKind, Name: "Store", File: "a.go",
 			Fields: model.FieldList{
@@ -155,14 +131,6 @@ func TestLinter_LintThinStaysThin(t *testing.T) {
 	}
 }
 
-// TestLinter_LintBlankImportIsNotThinInOneFile covers the shape the exemption
-// is for: the one file that imports the driver writes the import twice, once
-// for the init and once for the name, the way a driver with its own error
-// type reaches the code.
-//
-// That is one file and one symbol, the shape the thin rule fires on, and
-// the registration is what keeps it quiet. Nothing else can: the counts say
-// the dependency is cheap and the truth says otherwise.
 func TestLinter_LintBlankImportIsNotThinInOneFile(t *testing.T) {
 	root := &model.DocumentRoot{
 		Modules: []*model.Module{{

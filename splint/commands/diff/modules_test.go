@@ -7,15 +7,12 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// modDefs builds the definitions a model extracted from one module produces,
-// which is a package holding the go.mod it belongs to.
 func modDefs(module *model.Module) []*model.Definition {
 	d := def("example.com/x", "x", false, nil, nil)
 	d.Module = module
 	return []*model.Definition{d}
 }
 
-// mod builds a go.mod holding the given requirements.
 func mod(requires ...model.Require) *model.Module {
 	return &model.Module{Path: "example.com/x", GoVersion: "1.24.0", Requires: requires}
 }
@@ -156,8 +153,6 @@ func TestCompareModules(t *testing.T) {
 }
 
 func TestCompareModulesReportsAModuleOnlyOneRevisionHas(t *testing.T) {
-	// A release that splits a module out has no older go.mod to compare it
-	// against, so everything it requires reads as taken on.
 	got := Compare(nil, modDefs(mod(model.Require{Path: "example.com/a", Version: "v1.0.0"})), false, false)
 
 	want := []ModuleChange{{
@@ -197,8 +192,6 @@ func TestCompareModulesSortsByPath(t *testing.T) {
 }
 
 func TestCompareModulesReportsNothingForAModelWithoutOne(t *testing.T) {
-	// A model extracted from a tree holding no go.mod, or by a version of the
-	// tool that did not record one, has nothing to compare and says so.
 	defs := []*model.Definition{def("example.com/x", "x", false, nil, nil)}
 
 	got := Compare(defs, defs, false, false)

@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// document wraps the imports of one package into the document a linter reads.
 func document(imports model.StringSet) *model.DocumentRoot {
 	return &model.DocumentRoot{Packages: model.DefinitionList{{
 		Package: model.Package{Package: "config", Path: "./config"},
@@ -16,7 +15,6 @@ func document(imports model.StringSet) *model.DocumentRoot {
 	}}}
 }
 
-// lint runs the linter and returns its issues.
 func lint(t *testing.T, linter *importpolicy.Linter, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
 
@@ -40,8 +38,6 @@ func TestLinter_Name(t *testing.T) {
 	}
 }
 
-// TestNew pins the linter a run with no tree setting gets: the default deny
-// list and an allow list nobody wrote.
 func TestNew(t *testing.T) {
 	linter := importpolicy.New()
 	if len(linter.DenyList) != len(importpolicy.DefaultDenyList) {
@@ -57,8 +53,6 @@ func TestNew(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint covers the host from both sides and the two shapes an
-// import literal takes: a path alone and a path under an alias.
 func TestLinter_Lint(t *testing.T) {
 	tests := []struct {
 		title       string
@@ -71,8 +65,6 @@ func TestLinter_Lint(t *testing.T) {
 		{title: "a test assertion library", literal: `"gopkg.in/check.v1"`, denied: true, replacement: "github.com/stretchr/testify"},
 		{title: "a versioned path nothing replaces", literal: `"gopkg.in/thing.v1"`, denied: true},
 		{title: "a path below the host", literal: `"gopkg.in/thing.v1/sub"`, denied: true},
-		// The specific yaml.v3 entry stops at a segment, and the host entry
-		// still covers the path, without a replacement.
 		{title: "a name the specific entry only prefixes", literal: `"gopkg.in/yaml.v30"`, denied: true},
 		{title: "the replacement itself", literal: `"github.com/goccy/go-yaml"`, denied: false},
 	}
@@ -116,9 +108,6 @@ func TestLinter_Lint(t *testing.T) {
 	}
 }
 
-// TestLinter_AllowList covers the list that beats the other: an allowed path
-// stays where the deny list refuses the host around it, and the entry covers a
-// directory rather than a name it prefixes.
 func TestLinter_AllowList(t *testing.T) {
 	linter := importpolicy.New()
 	linter.AllowList = []string{"gopkg.in/yaml.v3"}
@@ -141,8 +130,6 @@ func TestLinter_AllowList(t *testing.T) {
 	}
 }
 
-// TestLinter_DenyOrder pins that the first entry covering a path applies, so a
-// specific replacement sits above the host entry it narrows.
 func TestLinter_DenyOrder(t *testing.T) {
 	linter := &importpolicy.Linter{DenyList: []importpolicy.Deny{
 		{Prefix: "gopkg.in/yaml.v3", Replacement: "github.com/goccy/go-yaml"},
@@ -158,8 +145,6 @@ func TestLinter_DenyOrder(t *testing.T) {
 	}
 }
 
-// TestLinter_Files pins that each import is reported against the file that
-// writes it, and an import of another package stays out of the report.
 func TestLinter_Files(t *testing.T) {
 	root := document(model.StringSet{
 		"config.go": {`yaml "gopkg.in/yaml.v3"`},
@@ -177,8 +162,6 @@ func TestLinter_Files(t *testing.T) {
 	}
 }
 
-// TestLinter_Nothing pins that a tree importing nothing denied reports
-// nothing, and reads an empty document without complaint.
 func TestLinter_Nothing(t *testing.T) {
 	for _, root := range []*model.DocumentRoot{
 		{},

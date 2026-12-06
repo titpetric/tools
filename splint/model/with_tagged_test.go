@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// tagged is a directory with a test file in the build and two kept out: one
-// behind the integration tag, one behind a platform.
 func tagged() *model.DocumentRoot {
 	return &model.DocumentRoot{
 		Packages: model.DefinitionList{
@@ -53,7 +51,6 @@ func TestDocumentRoot_WithTagged(t *testing.T) {
 	assert.Len(t, in.WithTagged("slow").Packages[1].Files, 1, "a tag no file carries adds nothing")
 }
 
-// TestBehindTag reads a constraint that requires the tag.
 func TestBehindTag(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +60,6 @@ func TestBehindTag(t *testing.T) {
 	assert.False(t, model.BehindTag([]string{"integrations"}, "integration"))
 }
 
-// fileNames lists the files by name.
 func fileNames(files model.FileList) []string {
 	names := make([]string, 0, len(files))
 	for _, file := range files {

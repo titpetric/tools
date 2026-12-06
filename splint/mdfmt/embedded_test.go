@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/mdfmt"
 )
 
-// embedTree writes a tree of markdown and the Go that embeds some of it.
 func embedTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 
@@ -26,7 +25,6 @@ func embedTree(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// reached is the markdown Files answers, relative to the root.
 func reached(t *testing.T, dir string) []string {
 	t.Helper()
 

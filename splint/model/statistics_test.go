@@ -19,15 +19,11 @@ func TestNewStatistics(t *testing.T) {
 		t.Error("Empty() said a table with rows is empty")
 	}
 
-	// A table with no rows is a linter that had nothing to count, which a
-	// renderer leaves out and draws no empty box for.
 	if !NewStatistics(labels, nil).Empty() {
 		t.Error("Empty() said a table with no rows is not empty")
 	}
 }
 
-// TestStatisticsOptions covers both options, since the header prints above the
-// table and the footer below it and a caller may want either.
 func TestStatisticsOptions(t *testing.T) {
 	got := NewStatistics(
 		[]string{"Package"},

@@ -15,7 +15,6 @@ func cleanPackages(pkgs []*packages.Package, workDir string) TargetList {
 
 	isDebug := false
 	if isDebug {
-		// This area is sensitive. ID combines test context and package names.
 		for _, pkg := range pkgs {
 			fmt.Printf("- %s [%s, %q]\n", pkg.Name, pkg.Dir, pkg.ID)
 		}

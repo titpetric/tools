@@ -10,7 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// write puts the source of a fixture in the tree.
 func write(t *testing.T, root, name, source string) {
 	t.Helper()
 	path := filepath.Join(root, name)
@@ -22,7 +21,6 @@ func write(t *testing.T, root, name, source string) {
 	}
 }
 
-// definition is one package as the parser records it.
 func definition(pkg model.Package, imports model.StringSet, funcs model.DeclarationList) *model.Definition {
 	return &model.Definition{
 		Package: pkg,
@@ -32,7 +30,6 @@ func definition(pkg model.Package, imports model.StringSet, funcs model.Declarat
 	}
 }
 
-// lint runs the linter and returns the issues it found.
 func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
 	report, err := deprecated.New().Lint(context.Background(), root)
@@ -55,8 +52,6 @@ func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	return issues
 }
 
-// A call from another package and one from the package itself both name the
-// deprecated function, at the line each is written on.
 func TestLinter_Lint(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "lib/lib.go", `package lib
@@ -117,7 +112,6 @@ func Run() {
 	}
 }
 
-// A document with no Deprecated paragraph reports nothing.
 func TestLinter_Clean(t *testing.T) {
 	document := &model.DocumentRoot{Packages: model.DefinitionList{
 		definition(

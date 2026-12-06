@@ -7,15 +7,12 @@ import (
 	"github.com/titpetric/tools/splint/refindex"
 )
 
-// product is the package under test in every case below.
 var product = model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"}
 
-// definition wraps functions into the package a document holds them in.
 func definition(pkg model.Package, funcs ...*model.Declaration) *model.Definition {
 	return &model.Definition{Package: pkg, Funcs: model.DeclarationList(funcs)}
 }
 
-// blackbox is the test package beside the product, importing it by name.
 func blackbox(funcs ...*model.Declaration) *model.Definition {
 	def := definition(model.Package{
 		Package:     "x_test",
@@ -27,8 +24,6 @@ func blackbox(funcs ...*model.Declaration) *model.Definition {
 	return def
 }
 
-// whitebox is the test half of the product package: same directory, the
-// parser's _test suffix on the names.
 func whitebox(funcs ...*model.Declaration) *model.Definition {
 	return definition(model.Package{
 		Package:     "x_test",
@@ -46,9 +41,6 @@ func key(symbol string) refindex.Key {
 	return refindex.Key{ImportPath: "example.com/x", Symbol: symbol}
 }
 
-// TestBuild_References covers the blackbox reach: a reference resolves
-// through the imports of the file that wrote it. A method marks its type
-// as well as itself.
 func TestBuild_References(t *testing.T) {
 	test := testFunc("TestClose")
 	test.References = model.StringSet{"x": []string{"Client.Close"}}
@@ -71,8 +63,6 @@ func TestBuild_References(t *testing.T) {
 	}
 }
 
-// TestBuild_UnresolvableReference covers a reference under a name no import
-// answers for: it resolves to nothing, and never to a wrong package.
 func TestBuild_UnresolvableReference(t *testing.T) {
 	test := testFunc("TestClose")
 	test.References = model.StringSet{"zzz": []string{"Close"}}
@@ -87,8 +77,6 @@ func TestBuild_UnresolvableReference(t *testing.T) {
 	}
 }
 
-// TestBuild_Globals covers the whitebox reach: a bare name and a Type.Method
-// pair both resolve against the product half of the same directory.
 func TestBuild_Globals(t *testing.T) {
 	test := testFunc("TestOpen")
 	test.Globals = model.StringSet{
@@ -108,9 +96,6 @@ func TestBuild_Globals(t *testing.T) {
 	}
 }
 
-// TestBuild_Transitive covers the looser reading: a symbol reached only by a
-// tested caller is transitively tested and not directly. A cycle of
-// product declarations terminates.
 func TestBuild_Transitive(t *testing.T) {
 	a := &model.Declaration{Kind: model.FuncKind, Name: "A", File: "x.go", Globals: model.StringSet{"B": nil}}
 	b := &model.Declaration{Kind: model.FuncKind, Name: "B", File: "x.go", Globals: model.StringSet{"A": nil}}
@@ -134,8 +119,6 @@ func TestBuild_Transitive(t *testing.T) {
 	}
 }
 
-// TestBuild_ProductRefs covers the split: a product reference is a reference
-// and not a test.
 func TestBuild_ProductRefs(t *testing.T) {
 	caller := &model.Declaration{Kind: model.FuncKind, Name: "Run", File: "x.go", Globals: model.StringSet{"Open": nil}}
 

@@ -9,29 +9,16 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-// StatsFilename is the file holding the counters, under the directory the
-// operating system keeps a user's configuration in.
-//
-// They are not kept beside the tree. A tree's own file states the rules its
-// source follows, a decision its authors made and commit;
-// a counter is what one person's runs have done and belongs to that person's
-// machine. Keeping it in the tree meant every run that rewrote a file left the
-// repository dirty and every branch held a different number.
 const StatsFilename = "splint.yml"
 
-// Stats is what runs of splint have counted.
 type Stats struct {
 	Imports StatsImports `yaml:"imports"`
 }
 
-// StatsImports is what the import fixer has counted.
 type StatsImports struct {
-	// Fixed is how many times a .go file has had its import block rewritten,
-	// across every run this user has made, against any tree.
 	Fixed int `yaml:"fixed"`
 }
 
-// StatsPath is the file that holds the counters.
 func StatsPath() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -40,8 +27,6 @@ func StatsPath() (string, error) {
 	return filepath.Join(dir, StatsFilename), nil
 }
 
-// LoadStats reads the counters. A machine that has none reads zeroes and no
-// error.
 func LoadStats() (Stats, error) {
 	var stats Stats
 
@@ -64,12 +49,6 @@ func LoadStats() (Stats, error) {
 	return stats, nil
 }
 
-// AddFixed adds n to imports.fixed and writes the file back.
-//
-// AddFixed edits the file in place and never re-encodes it from the struct,
-// so a comment beside a counter and a key this version does not know both
-// stay. A machine with no file gets one holding the count. Adding nothing
-// writes nothing.
 func AddFixed(n int) error {
 	if n <= 0 {
 		return nil
@@ -106,9 +85,6 @@ func AddFixed(n int) error {
 	return write(path, out)
 }
 
-// bump adds n to imports.fixed, keeping every other key as read. bump
-// replaces an imports that is not a mapping with one, since the counter can
-// only appear under a mapping.
 func bump(document yaml.MapSlice, n int) yaml.MapSlice {
 	for i, item := range document {
 		if key, ok := item.Key.(string); !ok || key != "imports" {
@@ -125,8 +101,6 @@ func bump(document yaml.MapSlice, n int) yaml.MapSlice {
 	return append(document, yaml.MapItem{Key: "imports", Value: bumpFixed(yaml.MapSlice{}, n)})
 }
 
-// bumpFixed adds n to the fixed entry, starting a counter that is missing or
-// unreadable at zero.
 func bumpFixed(imports yaml.MapSlice, n int) yaml.MapSlice {
 	for i, item := range imports {
 		if key, ok := item.Key.(string); !ok || key != "fixed" {
@@ -139,8 +113,6 @@ func bumpFixed(imports yaml.MapSlice, n int) yaml.MapSlice {
 	return append(imports, yaml.MapItem{Key: "fixed", Value: n})
 }
 
-// asInt reads a decoded scalar as a count, and reads anything that is not one
-// as zero.
 func asInt(value any) int {
 	switch v := value.(type) {
 	case int:
@@ -155,8 +127,6 @@ func asInt(value any) int {
 	return 0
 }
 
-// write replaces the file, through a temporary beside it so a run interrupted
-// halfway leaves the file it found and never half of one.
 func write(path string, data []byte) error {
 	temp := path + ".tmp"
 

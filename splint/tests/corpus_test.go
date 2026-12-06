@@ -23,33 +23,12 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// The corpus is the Go module cache, which is every dependency this machine
-// has ever downloaded: thousands of modules written by people who never heard
-// of this formatter, in every shape a Go file comes in.
-//
-// A formatter needs tests against it. A fixture holds the cases
-// somebody thought of; the cache holds the ones nobody did.
 const (
-	// corpusModules is how many modules a run reads, newest path order first.
-	// SPLINT_CORPUS sets it, and 0 reads every module in the cache.
 	corpusModules = 300
 
-	// corpusEnv names the variable that sets corpusModules.
 	corpusEnv = "SPLINT_CORPUS"
 )
 
-// TestCorpusDoesNotCorruptSource runs the fixer over the module cache and
-// checks that nothing but the import declarations changed.
-//
-// The test writes nothing. It applies the plan in memory and compares the
-// result against the source it came from on the two things a formatter must never
-// touch: the file still parses. Every declaration that is not an import
-// prints exactly as it did before. A rewrite that deleted a function, moved a
-// brace or truncated a file fails on the second.
-//
-// The test checks the imports separately, against what the plan said it would
-// add and remove. An import path appearing or vanishing without the plan
-// saying so is a file that stops building.
 func TestCorpusDoesNotCorruptSource(t *testing.T) {
 	harness(t)
 
@@ -70,8 +49,6 @@ func TestCorpusDoesNotCorruptSource(t *testing.T) {
 
 		plan, err := planCorpus(dir, module)
 		if err != nil {
-			// A module the parser cannot read is not a formatter defect. The
-			// cache holds modules for other toolchains and other languages.
 			skipped++
 			continue
 		}
@@ -85,8 +62,6 @@ func TestCorpusDoesNotCorruptSource(t *testing.T) {
 
 			out, ok := fix.Splice(string(source), file.Edits)
 			if !ok {
-				// The edit did not land on an import declaration and nothing
-				// would reach the disk. That is the guard doing its job.
 				continue
 			}
 			if out == string(source) {
@@ -105,7 +80,6 @@ func TestCorpusDoesNotCorruptSource(t *testing.T) {
 	}
 }
 
-// checkFile compares a file against its rewrite.
 func checkFile(t *testing.T, module string, file fix.FileFix, before, after string) {
 	t.Helper()
 
@@ -113,7 +87,6 @@ func checkFile(t *testing.T, module string, file fix.FileFix, before, after stri
 
 	beforeDecls, beforeImports, err := shape(before)
 	if err != nil {
-		// A file that did not parse before is one this cannot judge.
 		return
 	}
 
@@ -135,8 +108,6 @@ func checkFile(t *testing.T, module string, file fix.FileFix, before, after stri
 	}
 }
 
-// firstDifference is where two renderings part, with a little either side, so
-// a failure names a line and never prints two files.
 func firstDifference(before, after string) string {
 	at := 0
 	for at < len(before) && at < len(after) && before[at] == after[at] {
@@ -152,15 +123,6 @@ func firstDifference(before, after string) string {
 	return "\n  at byte " + strconv.Itoa(at) + "\n  before: " + window(before) + "\n  after:  " + window(after)
 }
 
-// shape is what a file holds: every declaration that is not an import, printed
-// so a comparison of two files can use them, plus the imports as "name
-// path" pairs.
-//
-// The name is the one the file reaches the import by: the alias when there is
-// one and the last segment of the path when there is not. That pair decides
-// whether the file compiles: an alias added to a versioned path, or a
-// redundant one taken off, changes the spelling of the import and not its
-// name.
 func shape(source string) (string, []string, error) {
 	fset := token.NewFileSet()
 
@@ -205,8 +167,6 @@ func shape(source string) (string, []string, error) {
 	return out.String(), imports, nil
 }
 
-// expected is the import set a rewrite should leave: the original set, without
-// what the plan removed, with what it added.
 func expected(before []string, added, removed []string) []string {
 	drop := map[string]bool{}
 	for _, one := range removed {
@@ -234,8 +194,6 @@ func expected(before []string, added, removed []string) []string {
 	return out
 }
 
-// literal turns the quoted form a plan reports, `tea "charm.land/x/v2"`, into
-// the "name path" pair shape produces.
 func literal(in string) string {
 	in = strings.TrimSpace(in)
 
@@ -253,7 +211,6 @@ func literal(in string) string {
 	return spec.Ref() + " " + spec.Path
 }
 
-// equal reports two sorted lists holding the same entries.
 func equal(want, got []string) bool {
 	if len(want) != len(got) {
 		return false
@@ -266,7 +223,6 @@ func equal(want, got []string) bool {
 	return true
 }
 
-// planCorpus reads one module and works out what the fixer would write in it.
 func planCorpus(dir, module string) (*fix.Plan, error) {
 	options := splint.Options{
 		SourcePath:     dir,
@@ -280,15 +236,12 @@ func planCorpus(dir, module string) (*fix.Plan, error) {
 		return nil, err
 	}
 
-	// The sorting keys come from the module itself: its own path is the
-	// project group. The test reads every module of the cache under its own.
 	settings := config.Default()
 	settings.Imports.Project = module
 
 	return fix.Build(root, settings.ImportOptions(module), nil), nil
 }
 
-// modulePath is what a module calls itself, read from its go.mod.
 func modulePath(dir string) string {
 	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 	if err != nil {
@@ -297,7 +250,6 @@ func modulePath(dir string) string {
 	return modfile.ModulePath(data)
 }
 
-// modcache is the directory the module cache sits in.
 func modcache(t *testing.T) string {
 	t.Helper()
 
@@ -317,7 +269,6 @@ func modcache(t *testing.T) string {
 	return cache
 }
 
-// corpusLimit is how many modules a run reads.
 func corpusLimit(t *testing.T) int {
 	t.Helper()
 
@@ -334,11 +285,6 @@ func corpusLimit(t *testing.T) int {
 	return limit
 }
 
-// corpus are the module directories of the cache, in path order, up to limit.
-//
-// A module is a directory holding a go.mod. The cache nests them under the
-// host and the path. The download cache under it holds zips and no
-// source, so corpus skips that one.
 func corpus(t *testing.T, cache string, limit int) []string {
 	t.Helper()
 
@@ -363,8 +309,6 @@ func corpus(t *testing.T, cache string, limit int) []string {
 	return found
 }
 
-// walk visits every directory under root, to a depth the cache never exceeds,
-// and stops descending where visit says to.
 func walk(root string, depth int, visit func(string) bool) {
 	if depth > 5 {
 		return

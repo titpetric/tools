@@ -1,11 +1,5 @@
 package render
 
-// The xterm256 palette, held over from worktree so a report from either
-// tool reads the same on the same terminal.
-//
-// The colours are plain escape codes with no styling library behind them: the
-// output is static. A table drawn a single time needs nothing a constant
-// cannot supply.
 const (
 	colorReset     = "\033[0m"
 	colorSeparator = "\033[38;5;238m"
@@ -16,19 +10,11 @@ const (
 	colorGrey      = "\033[38;5;245m"
 	colorRed       = "\033[38;5;167m"
 
-	// colorSymbol is the name a finding is about. worktree's palette lacks it:
-	// nothing there names a symbol. A name has to read apart from
-	// the position and the rule around it.
 	colorSymbol = "\033[38;5;141m"
 
-	// colorSection opens a section of a report. The colour is bold. No
-	// table uses it. A heading reads apart from the column headings under
-	// it.
 	colorSection = "\033[1;38;5;220m"
 )
 
-// paint wraps a value in a colour, and leaves it alone when there is no colour
-// to paint it or nothing to paint.
 func paint(value, color string) string {
 	if color == "" || value == "" {
 		return value

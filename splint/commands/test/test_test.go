@@ -10,8 +10,6 @@ import (
 	"testing"
 )
 
-// repo makes a git checkout with its first commit in it, so a test has a
-// revision to compare a change against.
 func repo(t *testing.T) string {
 	t.Helper()
 
@@ -24,7 +22,6 @@ func repo(t *testing.T) string {
 	return dir
 }
 
-// gitRun runs a git command in dir.
 func gitRun(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 
@@ -36,14 +33,12 @@ func gitRun(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-// commit records every change in dir.
 func commit(t *testing.T, dir, message string) {
 	t.Helper()
 	gitRun(t, dir, "add", "-A")
 	gitRun(t, dir, "commit", "-qm", message)
 }
 
-// write puts source at a path below dir, creating the directories above it.
 func write(t *testing.T, dir, name, source string) {
 	t.Helper()
 
@@ -56,7 +51,6 @@ func write(t *testing.T, dir, name, source string) {
 	}
 }
 
-// list writes the tests a run would start.
 func list(t *testing.T, opts Options) string {
 	t.Helper()
 
@@ -72,7 +66,6 @@ func list(t *testing.T, opts Options) string {
 	return out.String()
 }
 
-// runStart runs the command and returns what it wrote and its exit code.
 func runStart(t *testing.T, opts Options) (string, string, int) {
 	t.Helper()
 
@@ -84,8 +77,6 @@ func runStart(t *testing.T, opts Options) (string, string, int) {
 	return out.String(), said.String(), code
 }
 
-// changedAdd is the repository the selection tests read: one function and its
-// test, committed.
 func changedAdd(t *testing.T) string {
 	t.Helper()
 
@@ -96,8 +87,6 @@ func changedAdd(t *testing.T) string {
 	return dir
 }
 
-// TestWriteHelp covers the page a help request gets: the usage a caller reads
-// and the flags splint itself takes.
 func TestWriteHelp(t *testing.T) {
 	var out bytes.Buffer
 	if err := WriteHelp(&out); err != nil {
@@ -110,8 +99,6 @@ func TestWriteHelp(t *testing.T) {
 	}
 }
 
-// TestParseOptionsForward covers the command line: splint's own flags are
-// read and every other flag is one go test takes.
 func TestParseOptionsForward(t *testing.T) {
 	opts, help, err := ParseOptions([]string{"--split", "./...", "-count=1", "-timeout", "2m", "--base", "main"})
 	if err != nil {
@@ -134,8 +121,6 @@ func TestParseOptionsForward(t *testing.T) {
 	}
 }
 
-// TestParseOptionsSource covers the two spellings of the source path, and the
-// one where the path is attached with an equals sign.
 func TestParseOptionsSource(t *testing.T) {
 	for _, args := range [][]string{{"-i", "tree"}, {"--i", "tree"}, {"-i=tree"}, {"--i=tree"}} {
 		opts, _, err := ParseOptions(args)
@@ -148,8 +133,6 @@ func TestParseOptionsSource(t *testing.T) {
 	}
 }
 
-// TestParseOptionsBooleanFlag covers a forwarded flag that takes no value: the
-// pattern after it stays a pattern.
 func TestParseOptionsBooleanFlag(t *testing.T) {
 	opts, _, err := ParseOptions([]string{"-race", "./...", "-count", "1"})
 	if err != nil {

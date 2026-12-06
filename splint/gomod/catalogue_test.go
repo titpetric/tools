@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// document is a tree of two modules, one requiring the other's dependency, so
-// the catalogue has something to merge.
 func document() *model.DocumentRoot {
 	return &model.DocumentRoot{
 		Modules: []*model.Module{
@@ -27,8 +25,6 @@ func document() *model.DocumentRoot {
 			{
 				Path: "example.com/main/tool",
 				Requires: []model.Require{
-					// The same module, required directly here and indirectly
-					// above. The direct require decides.
 					{Path: "example.com/deep", Version: "v0.4.0"},
 				},
 			},
@@ -40,15 +36,12 @@ func TestCatalogue_Owner(t *testing.T) {
 	c := gomod.NewCatalogue(document())
 
 	tests := map[string]string{
-		// The longest matching module owns the path. A submodule required
-		// on its own resolves to itself.
 		"example.com/x":              "example.com/x",
 		"example.com/x/sub":          "example.com/x",
 		"example.com/x/inner":        "example.com/x/inner",
 		"example.com/x/inner/deeper": "example.com/x/inner",
-		// The match stops at a path boundary: xylophone is a separate module.
-		"example.com/xylophone": "",
-		"example.com/nothing":   "",
+		"example.com/xylophone":      "",
+		"example.com/nothing":        "",
 	}
 
 	for path, want := range tests {
@@ -62,8 +55,6 @@ func TestCatalogue_Owner(t *testing.T) {
 	}
 }
 
-// TestCatalogue_Requires covers the merge: a module required by two of the
-// modules read is one dependency. The catalogue keeps the direct require.
 func TestCatalogue_Requires(t *testing.T) {
 	c := gomod.NewCatalogue(document())
 
@@ -93,7 +84,6 @@ func TestCatalogue_Replaced(t *testing.T) {
 	}
 }
 
-// TestCatalogue_Owns covers how Owns tells code of the tree from a dependency.
 func TestCatalogue_Owns(t *testing.T) {
 	c := gomod.NewCatalogue(document())
 
@@ -107,9 +97,6 @@ func TestCatalogue_Owns(t *testing.T) {
 	}
 }
 
-// TestCatalogue_Sums covers a version two modules of the tree both record.
-// They resolve against one module cache. They share one version. The hash of
-// the source on either side says the build downloads it.
 func TestCatalogue_Sums(t *testing.T) {
 	doc := document()
 	doc.Modules[0].Sums = []model.Sum{
@@ -142,14 +129,11 @@ func TestCatalogueOnNothing(t *testing.T) {
 	}
 }
 
-// TestBase covers the suffix that makes two majors of one module read as two
-// modules. That tells them apart from two unrelated ones.
 func TestBase(t *testing.T) {
 	tests := map[string]string{
-		"example.com/x":     "example.com/x",
-		"example.com/x/v2":  "example.com/x",
-		"example.com/x/v12": "example.com/x",
-		// Not a major version: a directory that happens to start with a v.
+		"example.com/x":        "example.com/x",
+		"example.com/x/v2":     "example.com/x",
+		"example.com/x/v12":    "example.com/x",
 		"example.com/x/view":   "example.com/x/view",
 		"example.com/x/v":      "example.com/x/v",
 		"example.com/x/v2beta": "example.com/x/v2beta",

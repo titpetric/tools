@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/pathmatch"
 )
 
-// TestMatch covers what the two stars are for: a single star that stops at a
-// separator, and ** standing for any number of segments including none.
 func TestMatch(t *testing.T) {
 	tests := []struct {
 		title   string
@@ -49,10 +47,6 @@ func TestMatch(t *testing.T) {
 	}
 }
 
-// TestMatchBadPattern proves Match reports a malformed pattern for any
-// name: the name here matches the readable half of the pattern. An
-// implementation that stopped matching before it reached the rest would return
-// a verdict and drop the error.
 func TestMatchBadPattern(t *testing.T) {
 	for _, pattern := range []string{"[", "parser/[", "a[/b", "**/x[y"} {
 		t.Run(pattern, func(t *testing.T) {
@@ -63,8 +57,6 @@ func TestMatchBadPattern(t *testing.T) {
 	}
 }
 
-// TestValid is the check a loader runs. It reads the whole pattern rather
-// than the part a name happened to reach.
 func TestValid(t *testing.T) {
 	require.NoError(t, pathmatch.Valid("**/*_test.go"))
 	require.NoError(t, pathmatch.Valid("parser/[ps]*.go"))

@@ -9,35 +9,16 @@ import (
 	"strings"
 )
 
-// majorVersion matches the major version a module path ends in, which is not
-// part of the name that reaches the package: a file imports
-// "example.com/thing/v2" as "thing".
-//
-// It starts at v2. A v0 or v1 module holds no suffix. A path ending in
-// /v1 is a directory of that name: prometheus api/prometheus/v1 is package
-// v1.
-//
-// The package compiles it once. Compiling it inside the loop costs more than
-// everything else the loop does.
 var majorVersion = regexp.MustCompile(`/v([2-9]|[1-9][0-9]+)$`)
 
-// dottedVersion matches the major version gopkg.in writes onto the last
-// segment, with no segment separate: a file imports "gopkg.in/yaml.v3" as
-// yaml.
 var dottedVersion = regexp.MustCompile(`\.v[0-9]+$`)
 
-// StringSet is a key based unique string slice. It keeps its values in source
-// order. A document read back is the document written; Get and All read
-// them in a stable order, since Go walks a map at random and a reader of the
-// set decides things from it, such as which of two colliding imports comes first.
 type StringSet map[string][]string
 
-// NewStringSet returns an empty set.
 func NewStringSet() StringSet {
 	return make(StringSet)
 }
 
-// Keys returns the keys of the set, in order.
 func (i *StringSet) Keys() []string {
 	keys := make([]string, 0, len(*i))
 	for key := range *i {
@@ -48,7 +29,6 @@ func (i *StringSet) Keys() []string {
 	return keys
 }
 
-// Add appends the values not yet under key.
 func (i *StringSet) Add(key string, lits ...string) {
 	data := *i
 	if data == nil {
@@ -69,8 +49,6 @@ func (i *StringSet) Add(key string, lits ...string) {
 	*i = data
 }
 
-// Get returns nil for a missing key,
-// and a sorted copy of its values otherwise.
 func (i StringSet) Get(key string) []string {
 	values, ok := i[key]
 	if !ok || values == nil {
@@ -83,7 +61,6 @@ func (i StringSet) Get(key string) []string {
 	return sorted
 }
 
-// All returns every value of the set, its keys walked in order.
 func (i StringSet) All() []string {
 	result := []string{}
 	for _, key := range i.Keys() {
@@ -92,7 +69,6 @@ func (i StringSet) All() []string {
 	return result
 }
 
-// Map returns the short package name to import path, with the conflicts found.
 func (i StringSet) Map(imports []string) (map[string]string, []error) {
 	warnings := []error{}
 	warningSeen := map[string]bool{}
@@ -115,8 +91,6 @@ func (i StringSet) Map(imports []string) (map[string]string, []error) {
 	for _, imported := range imports {
 		var short, long string
 
-		// That name reaches an import written with a name in front of it,
-		// for any path.
 		aliased := strings.Contains(imported, " ")
 		if aliased {
 			line := strings.Split(imported, " ")
@@ -130,17 +104,10 @@ func (i StringSet) Map(imports []string) (map[string]string, []error) {
 			continue
 		}
 
-		// No name reaches a blank import. There is no name to map and no
-		// collision it can be part of. Map records it as an import all the
-		// same. A rule about side effects reads that record.
 		if short == "_" {
 			continue
 		}
 
-		// A major version is not a package name: a file imports
-		// "example.com/x/v2" as x. An alias names the package, because the file
-		// writes the alias: tea reaches tea "charm.land/bubbletea/v2", and
-		// bubbletea never does.
 		if !aliased && majorVersion.MatchString(long) {
 			short = path.Base(majorVersion.ReplaceAllString(long, ""))
 		}
@@ -163,7 +130,6 @@ func (i StringSet) Map(imports []string) (map[string]string, []error) {
 
 		if ok && val != long {
 			warning := "Import conflict for %s, "
-			// Sort val/long so the shorter one sits on the left hand side
 			if len(val) < len(long) {
 				warning += val + " != " + long
 			} else {

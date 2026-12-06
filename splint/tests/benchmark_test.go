@@ -11,16 +11,7 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// benchProject is the tree the benchmarks read. This tree is the largest one
-// to hand. The parse dominates a profile taken over it and the process
-// start-up does not.
-//
-// SPLINT_BENCH names another.
 var benchProject = envOr("SPLINT_BENCH", "phpscript")
-
-// Each parser has a separate benchmark and no shared benchmark with two
-// cases exists. A profile can cover one of them: a run covering both mixes
-// the two into a profile that describes neither.
 
 func BenchmarkSimpleParser(b *testing.B) {
 	benchmark(b, func(options splint.Options) splint.Parser {
@@ -34,8 +25,6 @@ func BenchmarkASTParser(b *testing.B) {
 	})
 }
 
-// benchmark reads the project once per iteration, sources and all, which is
-// the heaviest job either parser gets.
 func benchmark(b *testing.B, parser func(splint.Options) splint.Parser) {
 	b.Helper()
 

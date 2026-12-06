@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/report"
 )
 
-// results is a linter report standing in for a real one, which is all the
-// framework ever sees of a linter.
 type results struct {
 	name   string
 	issues []model.Issue
@@ -47,8 +45,6 @@ func sample() *report.Report {
 	)
 }
 
-// TestNewSortsByPosition covers the order a report reads in: down a tree,
-// never jumping between linters.
 func TestNewSortsByPosition(t *testing.T) {
 	got := sample()
 
@@ -61,7 +57,6 @@ func TestNewSortsByPosition(t *testing.T) {
 	if got.Worst() != model.SeverityError {
 		t.Errorf("Worst() = %v, want error", got.Worst())
 	}
-	// A linter that found nothing is still named: the report says what ran.
 	if len(got.Linters) != 2 {
 		t.Errorf("Linters = %v", got.Linters)
 	}

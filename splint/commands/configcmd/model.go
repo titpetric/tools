@@ -10,17 +10,16 @@ import (
 	settings "github.com/titpetric/tools/splint/config"
 )
 
-// model is the bubbletea model of the setup screen.
 type model struct {
 	dir  string
 	path string
 	raw  []byte
 	cfg  *settings.Config
 
-	groups []section
-	fields []field
-	rows   []row
-	state  []value
+	groups  []section
+	fields  []field
+	rows    []row
+	state   []value
 	initial []value
 
 	collapsed map[string]bool
@@ -35,20 +34,17 @@ type model struct {
 	keys          keyMap
 }
 
-// row is one line the cursor moves over.
 type row struct {
 	section int
 	field   int
 	button  int
 }
 
-// keyMap is the keys the screen answers to.
 type keyMap struct {
-	up, down, left, right, toggle, enter key.Binding
+	up, down, left, right, toggle, enter  key.Binding
 	save, discard, quit, pageUp, pageDown key.Binding
 }
 
-// defaultKeyMap returns the keys the screen answers to.
 func defaultKeyMap() keyMap {
 	return keyMap{
 		up:       key.NewBinding(key.WithKeys("up", "shift+tab")),
@@ -65,7 +61,6 @@ func defaultKeyMap() keyMap {
 	}
 }
 
-// newModel returns the setup screen for a configuration document.
 func newModel(cfg *settings.Config, dir, path string, raw []byte) model {
 	m := model{
 		dir:       dir,
@@ -94,12 +89,10 @@ func newModel(cfg *settings.Config, dir, path string, raw []byte) model {
 	return m
 }
 
-// Init implements tea.Model.
 func (m model) Init() tea.Cmd {
 	return nil
 }
 
-// Update implements tea.Model.
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -112,12 +105,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// Saved reports that the screen wrote the document before it exited.
 func (m model) Saved() bool {
 	return m.saved
 }
 
-// rebuild lists the visible rows: a heading per section, its settings, and the buttons.
 func (m *model) rebuild() {
 	m.rows = nil
 	index := 0
@@ -136,18 +127,15 @@ func (m *model) rebuild() {
 	m.rows = append(m.rows, row{section: -1, field: -1, button: 2})
 }
 
-// onField reports the cursor standing on a setting.
 func (m model) onField() bool {
 	r := m.rows[m.cursor]
 	return r.field >= 0
 }
 
-// onButton reports the button the cursor stands on, or zero.
 func (m model) onButton() int {
 	return m.rows[m.cursor].button
 }
 
-// dirty reports an edit the document does not hold.
 func (m model) dirty() bool {
 	for i, f := range m.fields {
 		if !m.state[i].equal(m.initial[i], f.kind) {
@@ -157,7 +145,6 @@ func (m model) dirty() bool {
 	return false
 }
 
-// focus moves the cursor to a row and keeps it on screen.
 func (m *model) focus(index int) {
 	m.cursor = min(max(index, 0), len(m.rows)-1)
 	m.ensureVisible()
@@ -169,7 +156,6 @@ func (m *model) focus(index int) {
 	}
 }
 
-// ensureVisible scrolls the window so the cursor stays on screen.
 func (m *model) ensureVisible() {
 	rows := m.visibleRows()
 	if m.cursor < m.offset {
@@ -181,17 +167,14 @@ func (m *model) ensureVisible() {
 	m.offset = min(max(m.offset, 0), max(len(m.rows)-rows, 0))
 }
 
-// visibleRows returns the rows that fit inside the frame.
 func (m model) visibleRows() int {
 	return max(m.height-chromeRows, 1)
 }
 
-// pageSize returns the row distance page up and page down move.
 func (m model) pageSize() int {
 	return m.visibleRows()
 }
 
-// handleKey routes one key press.
 func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	m.status = ""
 
@@ -221,7 +204,6 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m.editKey(msg), nil
 }
 
-// editKey handles the keys that depend on the focused row.
 func (m model) editKey(msg tea.KeyPressMsg) model {
 	r := m.rows[m.cursor]
 
@@ -252,7 +234,6 @@ func (m model) editKey(msg tea.KeyPressMsg) model {
 	return m
 }
 
-// toggleSection collapses or expands a section on a left, right or space key.
 func (m *model) toggleSection(msg tea.KeyPressMsg, index int) {
 	title := m.groups[index].title
 	switch {
@@ -267,7 +248,6 @@ func (m *model) toggleSection(msg tea.KeyPressMsg, index int) {
 	m.focus(m.cursor)
 }
 
-// cycle moves an enum to the next or previous option.
 func (m *model) cycle(index, delta int) {
 	f := m.fields[index]
 	options := f.enum
@@ -278,7 +258,6 @@ func (m *model) cycle(index, delta int) {
 	m.state[index].text = options[(at+delta+len(options))%len(options)]
 }
 
-// typeKey edits the text of the focused setting at the caret.
 func (m *model) typeKey(msg tea.KeyPressMsg) {
 	index := m.rows[m.cursor].field
 	v := &m.state[index]
@@ -313,7 +292,6 @@ func (m *model) typeKey(msg tea.KeyPressMsg) {
 	}
 }
 
-// activate is what enter does on the focused row.
 func (m model) activate() (tea.Model, tea.Cmd) {
 	r := m.rows[m.cursor]
 	switch {
@@ -333,7 +311,6 @@ func (m model) activate() (tea.Model, tea.Cmd) {
 	}
 }
 
-// focusButton moves the cursor to the save or discard button.
 func (m *model) focusButton(button int) {
 	for i, r := range m.rows {
 		if r.button == button {
@@ -343,7 +320,6 @@ func (m *model) focusButton(button int) {
 	}
 }
 
-// leave is what escape does, asking once before it drops an edit.
 func (m model) leave() (tea.Model, tea.Cmd) {
 	if !m.dirty() || m.onButton() == 2 {
 		return m, tea.Quit
@@ -353,7 +329,6 @@ func (m model) leave() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// save writes the changed settings and exits.
 func (m model) save() (tea.Model, tea.Cmd) {
 	if !m.dirty() {
 		return m, tea.Quit
@@ -393,7 +368,6 @@ func (m model) save() (tea.Model, tea.Cmd) {
 	return m, tea.Quit
 }
 
-// focusField moves the cursor to the row of a setting.
 func (m *model) focusField(index int) {
 	for i, r := range m.rows {
 		if r.field == index {

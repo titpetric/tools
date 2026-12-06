@@ -6,7 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Reads the depth the YAML walk recorded, so a markdown paragraph is never one.
 func placementFindings(files []*model.ProseFile) []Result {
 	var found []Result
 

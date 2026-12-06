@@ -4,9 +4,6 @@ import (
 	"strings"
 )
 
-// exits counts the returns and program-ending calls of a body outside its
-// function literals, plus the closing brace when the last statement is neither.
-// The body runs from line from to its closing brace on line to.
 func exits(src *source, from, to int) int {
 	if from > to {
 		code := src.codeLine(to)
@@ -34,8 +31,6 @@ func exits(src *source, from, to int) int {
 			continue
 		}
 
-		// A statement of the body opens at depth zero. A line that closes
-		// a block or a call, or follows an operator, continues the one above.
 		if depth == 0 && len(closures) == 0 && !carried && !strings.HasPrefix(trimmed, "}") && !strings.HasPrefix(trimmed, ")") {
 			terminal = endsFunction(trimmed)
 		}
@@ -53,15 +48,11 @@ func exits(src *source, from, to int) int {
 	return count
 }
 
-// closure is a function literal the scan is inside: the depth its func keyword
-// reads at, and whether its body has opened.
 type closure struct {
 	depth  int
 	opened bool
 }
 
-// scanExits counts the exits on one line outside any function literal, and
-// holds the nesting of braces and parens to the next line.
 func scanExits(code string, depth int, closures []closure) (int, int, []closure) {
 	count := 0
 
@@ -103,8 +94,6 @@ func scanExits(code string, depth int, closures []closure) (int, int, []closure)
 		}
 	}
 
-	// A func keyword whose body did not open on its line is a func type, and
-	// no literal: gofmt keeps a literal's brace on the line of its keyword.
 	for n := len(closures); n > 0 && !closures[n-1].opened; n = len(closures) {
 		closures = closures[:n-1]
 	}
@@ -112,8 +101,6 @@ func scanExits(code string, depth int, closures []closure) (int, int, []closure)
 	return count, depth, closures
 }
 
-// exitWord reports whether a word, with the code after it, leaves the
-// function: return, panic, os.Exit and log.Fatal*.
 func exitWord(word, rest string) bool {
 	switch word {
 	case "return":
@@ -128,8 +115,6 @@ func exitWord(word, rest string) bool {
 	return false
 }
 
-// continues reports whether a line ends on an operator, which holds its
-// statement to the next line.
 func continues(line string) bool {
 	if line == "" || strings.HasSuffix(line, "++") || strings.HasSuffix(line, "--") {
 		return false
@@ -137,7 +122,6 @@ func continues(line string) bool {
 	return strings.ContainsAny(line[len(line)-1:], "|&.,+-*/%=<>^!:")
 }
 
-// endsFunction reports whether a statement leaves the function.
 func endsFunction(stmt string) bool {
 	return strings.HasPrefix(stmt, "return") && (len(stmt) == 6 || !isIdentifierByte(stmt[6])) ||
 		strings.HasPrefix(stmt, "panic(") ||

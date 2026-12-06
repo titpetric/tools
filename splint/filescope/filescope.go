@@ -1,41 +1,17 @@
-// Package filescope answers what a file needs from the rest of its package.
-//
-// A declaration that reaches only its own imports and what the file declares
-// beside it counts as extractable: everything it builds from is in one
-// place, and `go build one_file.go` needs exactly that. One that reaches a
-// name declared in another file of the package is not. The file holding
-// it cannot move without that other file.
-//
-// The measure is a fuzzy one and says so. It reads the globals the parse
-// recorded, which are the names a declaration reached that its own file does
-// not declare, and counts the ones the package declares elsewhere. A name
-// neither parser could resolve is a name the package does not declare. It
-// is not counted.
-//
-// Two linters ask. selfcontained counts the coupled declarations of every
-// file, and grouping checks whether a whole file is free of them, because a
-// file that builds alone moves as one unit and where a symbol sits inside it
-// stays the file's own business.
 package filescope
 
 import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Index is every name a package declares, mapped to the file that declares it.
-// It holds no methods: a caller reaches one through its receiver, which is a
-// type the index holds.
 type Index struct {
 	where map[string]string
 
-	// contained memoises SelfContained: grouping asks once per symbol and a
-	// file holding sixty of them would otherwise cost sixty walks.
 	contained map[string]bool
 
 	defs []*model.Definition
 }
 
-// New indexes one package directory: the package and its external test package.
 func New(defs []*model.Definition) *Index {
 	index := &Index{
 		where:     map[string]string{},
@@ -60,9 +36,6 @@ func New(defs []*model.Definition) *Index {
 	return index
 }
 
-// Coupled reports a declaration reaching a name of another file of its package,
-// through a global it uses or the receiver of a method. A name the package
-// does not declare, an unbound local or a builtin, couples nothing.
 func (i *Index) Coupled(decl *model.Declaration) bool {
 	if receiver := model.TypeRef(decl.Receiver); receiver != "" {
 		if file, known := i.where[receiver]; known && file != decl.File {
@@ -79,8 +52,6 @@ func (i *Index) Coupled(decl *model.Declaration) bool {
 	return false
 }
 
-// SelfContained reports a file no declaration of which reaches another file of
-// the package, which is a file `go build` compiles on its own.
 func (i *Index) SelfContained(file string) bool {
 	if answer, known := i.contained[file]; known {
 		return answer

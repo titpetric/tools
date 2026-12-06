@@ -6,20 +6,8 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// slack is how far over the baseline a density runs before the linter says
-// so.
-//
-// The figure clears 1.0. The baseline is one corpus and a tree is another.
-// Two bodies of honest prose differ by a quarter on any of these with neither
-// one wrong. Half again marks a habit.
 const slack = 1.5
 
-// densityFindings reports the measures of sentence shape running above the
-// baseline.
-//
-// These are the half of the measure a rewrite cannot dodge. A banned phrase
-// has a synonym. A sentence of thirty words has no synonym of ten. So the
-// message names both numbers and leaves the wording to the writer.
 func densityFindings(tree, baseline Density) []Result {
 	var found []Result
 
@@ -56,9 +44,8 @@ func densityFindings(tree, baseline Density) []Result {
 		}
 
 		found = append(found, Result{
-			Rule:    RuleDensity,
-			Message: densityMessage(one.name, one.tree, one.baseline, one.unit, one.advice),
-			// No file and no line: the measure is of the tree.
+			Rule:     RuleDensity,
+			Message:  densityMessage(one.name, one.tree, one.baseline, one.unit, one.advice),
 			Position: model.Position{},
 		})
 	}
@@ -66,15 +53,11 @@ func densityFindings(tree, baseline Density) []Result {
 	return found
 }
 
-// densityMessage states the measure, the baseline and the margin, then what
-// to do about it.
 func densityMessage(name string, got, want float64, unit, advice string) string {
 	return fmt.Sprintf("%s runs to %s %s against the baseline's %s, %.1fx. %s",
 		name, trim(got), unit, trim(want), got/want, advice)
 }
 
-// trim writes a measure without a trailing zero. A count of words then reads
-// as a count and a rate reads as a rate.
 func trim(value float64) string {
 	if value == float64(int(value)) {
 		return fmt.Sprintf("%d", int(value))

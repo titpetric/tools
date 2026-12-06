@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// TestScanReportsCoverage covers the coverage merged into the scan: one row per
-// changed symbol, and the share of the tree's tests that ran.
 func TestScanReportsCoverage(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int {\n\treturn helper(a, b)\n}\n\nfunc helper(a, b int) int {\n\treturn a + b\n}\n")
@@ -29,8 +27,6 @@ func TestScanReportsCoverage(t *testing.T) {
 	}
 }
 
-// TestScanMarksInternalMethodIndirect covers an internal method: its coverage
-// is printed as indirect, through the function on the type that calls it.
 func TestScanMarksInternalMethodIndirect(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "w.go", "package t\n\ntype Worker struct{}\n\nfunc (w Worker) Run() { w.step() }\n\nfunc (w Worker) step() {}\n")

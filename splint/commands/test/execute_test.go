@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// TestStatusLines covers the verdicts go test -v writes: a subtest is part of
-// its parent, and a passing subtest does not take back a failing parent.
 func TestStatusLines(t *testing.T) {
 	out := []byte(`--- PASS: TestPass (0.00s)
 --- FAIL: TestFail (0.00s)
@@ -25,8 +23,6 @@ func TestStatusLines(t *testing.T) {
 	}
 }
 
-// TestRunReportsVerdicts covers the lines a run writes: one PASS or FAIL for
-// each test it started, and the exit code that goes with them.
 func TestRunReportsVerdicts(t *testing.T) {
 	dir := changedAdd(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int {\n\treturn b + a\n}\n")
@@ -52,9 +48,6 @@ func TestRunReportsVerdicts(t *testing.T) {
 	}
 }
 
-// TestRunFindsModule covers a tree holding a module per project and no go.mod
-// at its root, the layout a repository of tools uses. go test resolves a module
-// from the directory it runs in, so the run has to start in the package's.
 func TestRunFindsModule(t *testing.T) {
 	dir := t.TempDir()
 	gitRun(t, dir, "init", "-q", "-b", "main")
@@ -77,8 +70,6 @@ func TestRunFindsModule(t *testing.T) {
 	}
 }
 
-// TestSplitRunsOneCommandPerTest covers --split: every test is an invocation of
-// its own.
 func TestSplitRunsOneCommandPerTest(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int { return a + b }\n\nfunc Mul(a, b int) int { return a * b }\n")
@@ -95,9 +86,6 @@ func TestSplitRunsOneCommandPerTest(t *testing.T) {
 	}
 }
 
-// TestRunKeepsCoverageFlagsBeforeArgs covers a forwarded -args: go test hands
-// everything after it to the test binary, where -coverprofile is a flag the
-// binary refuses and the profile never gets written.
 func TestRunKeepsCoverageFlagsBeforeArgs(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int { return a + b }\n")

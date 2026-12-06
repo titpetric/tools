@@ -8,10 +8,8 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// RulePackage is a package clause that names no directory of the tree, which a move left behind.
 const RulePackage = "package"
 
-// packageClause reports every file whose package clause names no directory of the tree.
 func (l *Linter) packageClause(results *Results, metric *Metric, root *model.DocumentRoot, def *model.Definition) {
 	dir := packageName(def, root)
 
@@ -35,7 +33,6 @@ func (l *Linter) packageClause(results *Results, metric *Metric, root *model.Doc
 	}
 }
 
-// packageName is the directory a package sits in, or the module root's name for the root package.
 func packageName(def *model.Definition, root *model.DocumentRoot) string {
 	dir := strings.TrimPrefix(strings.TrimPrefix(def.Package.Path, "."), "/")
 	if dir == "" {

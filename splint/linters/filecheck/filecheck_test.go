@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// document wraps a list of files into the document a linter reads.
 func document(files ...model.File) *model.DocumentRoot {
 	return &model.DocumentRoot{Packages: model.DefinitionList{{
 		Package: model.Package{Package: "view", Path: "./frontend/view"},
@@ -17,14 +16,11 @@ func document(files ...model.File) *model.DocumentRoot {
 	}}}
 }
 
-// lint runs the linter and returns the report, checking the invariants every
-// report owes the framework on the way through.
 func lint(t *testing.T, root *model.DocumentRoot) model.LintReport {
 	t.Helper()
 	return lintWith(t, filecheck.New(), root)
 }
 
-// lintWith is the same against a linter the caller has configured.
 func lintWith(t *testing.T, linter *filecheck.Linter, root *model.DocumentRoot) model.LintReport {
 	t.Helper()
 
@@ -47,8 +43,6 @@ func TestLinter_Name(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint covers the threshold from both sides, including the file
-// sitting exactly on it, which is the one a boundary bug reports.
 func TestLinter_Lint(t *testing.T) {
 	tests := []struct {
 		title  string
@@ -80,7 +74,6 @@ func TestLinter_Lint(t *testing.T) {
 			if issues[0].Symbol != "page.go" {
 				t.Errorf("symbol = %q, want the filename", issues[0].Symbol)
 			}
-			// A file finding names the file and never a line in it.
 			if issues[0].Position.Ref() != "frontend/view/page.go" {
 				t.Errorf("position = %q, want the file under its package", issues[0].Position.Ref())
 			}
@@ -88,8 +81,6 @@ func TestLinter_Lint(t *testing.T) {
 	}
 }
 
-// TestLinter_New_IsTheDefaultCeiling pins what a tree with no filecheck
-// section runs under, which is the number the configuration defaults to as well.
 func TestLinter_New_IsTheDefaultCeiling(t *testing.T) {
 	linter := filecheck.New()
 	if linter.MaxLines != filecheck.DefaultMaxLines {
@@ -100,14 +91,6 @@ func TestLinter_New_IsTheDefaultCeiling(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Allowance covers the three answers an allow list returns: a
-// raised ceiling leaves a long file alone and still reports one past it, a
-// zero turns the rule off at any length. The default covers a
-// file no entry names.
-//
-// The test files come first because the first matching entry applies and
-// parser*.go covers parser_test.go too. That is the ordering an author
-// writes. The entry order exists to express it.
 func TestLinter_Lint_Allowance(t *testing.T) {
 	linter := filecheck.New()
 	linter.Allow = filecheck.Allowances{
@@ -138,9 +121,6 @@ func TestLinter_Lint_Allowance(t *testing.T) {
 		t.Error("reported a short file")
 	}
 
-	// The message has to name the ceiling that applied. A file over a raised
-	// ceiling reported against the default would be a finding a reader cannot
-	// act on: the number is not the one in their file.
 	message, found := reported["parser_huge.go"]
 	if !found {
 		t.Fatalf("reported %v, want the file past its raised ceiling", reported)
@@ -158,9 +138,6 @@ func TestLinter_Lint_Allowance(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_MaxLinesZero turns the rule off for the whole tree, which is
-// the same zero the pollution rules read, and leaves the measurement standing:
-// a tree that stopped judging length still keeps the histogram.
 func TestLinter_Lint_MaxLinesZero(t *testing.T) {
 	linter := filecheck.New()
 	linter.MaxLines = 0
@@ -174,10 +151,6 @@ func TestLinter_Lint_MaxLinesZero(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_FooterNamesTheRule reads the one line of the histogram that
-// quotes the threshold. A tree reading every file under one number prints it;
-// a tree with allowances has no single number to print, and printing the
-// default beside a count not taken against it would be wrong.
 func TestLinter_Lint_FooterNamesTheRule(t *testing.T) {
 	files := []model.File{{Name: "page.go", Lines: 900, Size: 27000}}
 
@@ -194,9 +167,6 @@ func TestLinter_Lint_FooterNamesTheRule(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_SkipsGeneratedFiles proves a generated file is neither
-// reported nor measured, because its length is the generator's and not the
-// author's.
 func TestLinter_Lint_SkipsGeneratedFiles(t *testing.T) {
 	report := lint(t, document(
 		model.File{Name: "page_templ.go", Lines: 5000, Size: 200000, Generated: true},
@@ -215,9 +185,6 @@ func TestLinter_Lint_SkipsGeneratedFiles(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_CountsAFileOnce guards the case that made count return nil:
-// a directory holding an external test package is two definitions naming the
-// same path. A file counted twice is two rows of one histogram bucket.
 func TestLinter_Lint_CountsAFileOnce(t *testing.T) {
 	pkg := model.Package{Package: "view", Path: "./frontend/view"}
 	root := &model.DocumentRoot{Packages: model.DefinitionList{
@@ -237,8 +204,6 @@ func TestLinter_Lint_CountsAFileOnce(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_OnTheRootPackage checks the path of a file in the module
-// root, where there is no directory to put in front of the name.
 func TestLinter_Lint_OnTheRootPackage(t *testing.T) {
 	root := &model.DocumentRoot{Packages: model.DefinitionList{{
 		Package: model.Package{Package: "main", Path: "."},
@@ -254,8 +219,6 @@ func TestLinter_Lint_OnTheRootPackage(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Metrics checks that each measurement survives to the metrics
-// keyed the way a Position names a file.
 func TestLinter_Lint_Metrics(t *testing.T) {
 	report := lint(t, document(
 		model.File{Name: "page.go", Lines: 600, Size: 18000},
@@ -280,9 +243,6 @@ func TestLinter_Lint_Metrics(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Statistics reads the two tables: the histogram has to place
-// every file in exactly one bucket. The longest table has to lead with the
-// longest file.
 func TestLinter_Lint_Statistics(t *testing.T) {
 	report := lint(t, document(
 		model.File{Name: "a.go", Lines: 10, Size: 300},
@@ -328,8 +288,6 @@ func TestLinter_Lint_Statistics(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_OnNothing proves an empty document reports and measures
-// nothing, with no table of zeroes.
 func TestLinter_Lint_OnNothing(t *testing.T) {
 	report := lint(t, &model.DocumentRoot{})
 
@@ -344,8 +302,6 @@ func TestLinter_Lint_OnNothing(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Cancelled proves the linter stops when the context does,
-// so a run over a large tree can stop on interrupt.
 func TestLinter_Lint_Cancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

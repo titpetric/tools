@@ -14,7 +14,6 @@ import (
 	"github.com/titpetric/tools/splint/render"
 )
 
-// Run opens the setup screen on the tree's .splint.yml.
 func Run(ctx context.Context, dir string, w io.Writer) error {
 	path := settings.Path(dir)
 

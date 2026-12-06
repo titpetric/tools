@@ -11,7 +11,6 @@ func TestSplitTop(t *testing.T) {
 		want []string
 	}{
 		{list: "a, b", want: []string{"a", "b"}},
-		// A comma inside a type does not separate two parameters.
 		{list: "fn func(a, b int) error", want: []string{"fn func(a, b int) error"}},
 		{list: "m map[string]int, s []byte", want: []string{"m map[string]int", "s []byte"}},
 		{list: "v struct{ A, B int }, n int", want: []string{"v struct{ A, B int }", "n int"}},
@@ -27,7 +26,6 @@ func TestSplitTop(t *testing.T) {
 
 func TestNamedList(t *testing.T) {
 	tests := map[string]bool{
-		// The last item decides for the whole list, as Go requires.
 		"a, b int":                   true,
 		"name string":                true,
 		"ctx context.Context, n int": true,
@@ -70,8 +68,6 @@ func TestParamGroups(t *testing.T) {
 	}
 }
 
-// TestSignature covers the shape the model records, which writes a parameter
-// with the names in front of it and a result with the type alone.
 func TestSignature(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -82,9 +78,6 @@ func TestSignature(t *testing.T) {
 		{name: "Open", params: "name string", results: "error", want: "Open (name string) error"},
 		{name: "Open", params: "a, b int", results: "", want: "Open (a,b int)"},
 		{name: "Trace", params: "id string", results: "(Trace, bool)", want: "Trace (id string) (Trace, bool)"},
-		// A named result reads as its type. A group sharing one type
-		// is one result: "(name, host string)" is a single field to the
-		// collector. It prints one type and not two.
 		{name: "groupKey", params: "trace Trace", results: "(name, host string)", want: "groupKey (trace Trace) string"},
 		{name: "Read", params: "", results: "(n int, err error)", want: "Read () (int, error)"},
 		{name: "Close", params: "", results: "", want: "Close ()"},
@@ -99,8 +92,6 @@ func TestSignature(t *testing.T) {
 }
 
 func TestGroupTypes(t *testing.T) {
-	// The collector reads one type per field and drops a repeat. A function
-	// taking two strings reports one.
 	got := groupTypes(paramGroups("a string, b string, n int"))
 	want := []string{"string", "int"}
 	if !reflect.DeepEqual(got, want) {
@@ -108,9 +99,6 @@ func TestGroupTypes(t *testing.T) {
 	}
 }
 
-// TestGroupArity covers the number groupTypes cannot answer: how many
-// parameters a caller passes. A group names one per name, a group with no name
-// is still one. The two numbers part company as soon as a type repeats.
 func TestGroupArity(t *testing.T) {
 	tests := map[string]int{
 		"":                                       0,
@@ -134,12 +122,10 @@ func TestSymbolType(t *testing.T) {
 		"*Client":          "*Client",
 		"interface{}":      "any",
 		"interface{ A() }": "any",
-		// An array reads as a slice of its element, matching what the
-		// collector prints.
-		"[16]byte":       "[]byte",
-		"[]byte":         "[]byte",
-		"[N]int":         "[]int",
-		"map[string]int": "map[string]int",
+		"[16]byte":         "[]byte",
+		"[]byte":           "[]byte",
+		"[N]int":           "[]int",
+		"map[string]int":   "map[string]int",
 	}
 
 	for typ, want := range tests {

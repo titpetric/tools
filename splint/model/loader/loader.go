@@ -1,11 +1,3 @@
-// Package loader reads a parsed document back from disk.
-//
-// A document without a root is a bare list of packages, the shape "go-fsck
-// extract" writes, and Decode reads it as a document holding those packages.
-//
-// A document a parser writes is the input a linter runs against. A slow
-// parse runs once and the linters run over its output many times. The
-// linters here run over a document produced elsewhere.
 package loader
 
 import (
@@ -21,17 +13,13 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Format is the encoding of a document.
 type Format string
 
-// The formats a document encodes to.
 const (
 	FormatJSON Format = "json"
 	FormatYAML Format = "yaml"
 )
 
-// FormatOf returns the format a filename names, by extension. Anything
-// unrecognised is JSON, the format the parsers write.
 func FormatOf(filename string) Format {
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".yml", ".yaml":
@@ -41,7 +29,6 @@ func FormatOf(filename string) Format {
 	}
 }
 
-// Load reads a document from a file, in the format its extension names.
 func Load(filename string) (*model.DocumentRoot, error) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
@@ -50,8 +37,6 @@ func Load(filename string) (*model.DocumentRoot, error) {
 	return Decode(data, FormatOf(filename))
 }
 
-// Decode reads a document from bytes, a rooted document or a bare package list,
-// or fails with the error of reading it.
 func Decode(data []byte, format Format) (*model.DocumentRoot, error) {
 	unmarshal := json.Unmarshal
 	if format == FormatYAML {
@@ -75,7 +60,6 @@ func Decode(data []byte, format Format) (*model.DocumentRoot, error) {
 	return fill(&doc), nil
 }
 
-// Save writes a document to a file, in the format its extension names.
 func Save(filename string, doc *model.DocumentRoot) error {
 	file, err := os.Create(filename)
 	if err != nil {
@@ -86,8 +70,6 @@ func Save(filename string, doc *model.DocumentRoot) error {
 	return Write(file, doc, FormatOf(filename))
 }
 
-// Write encodes a document. Write indents JSON. A line diff of two
-// documents of the same tree reads cleanly.
 func Write(w io.Writer, doc *model.DocumentRoot, format Format) error {
 	if format == FormatYAML {
 		encoder := yaml.NewEncoder(w)
@@ -100,9 +82,6 @@ func Write(w io.Writer, doc *model.DocumentRoot, format Format) error {
 	return encoder.Encode(doc)
 }
 
-// fill recomputes what the document does not hold, which is the per
-// declaration import list: the package import set determines it. The
-// encoding leaves it out and fill rebuilds it on the way back in.
 func fill(doc *model.DocumentRoot) *model.DocumentRoot {
 	for _, def := range doc.Packages {
 		def.Fill()

@@ -11,7 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/mdfmt"
 )
 
-// format runs the formatter and fails the test where it refuses.
 func format(t *testing.T, source string) string {
 	t.Helper()
 
@@ -128,7 +127,6 @@ func TestFormatFileRefusesWhatIsNotThere(t *testing.T) {
 	}
 }
 
-// tree writes a fixture of markdown in and under a directory.
 func tree(t *testing.T) string {
 	t.Helper()
 
@@ -217,8 +215,6 @@ func TestFormatKeepsSoftWraps(t *testing.T) {
 		t.Errorf("Format() = %q, want the breaks kept at %q", got, wrapped)
 	}
 
-	// The same input without the setting joins the paragraph, which is the
-	// difference the setting exists for.
 	joined := format(t, wrapped)
 	if joined == wrapped {
 		t.Errorf("Format() kept the breaks with the setting off: %q", joined)
@@ -262,9 +258,6 @@ func TestFormatLeavesAFrontMatterOnlyFileAlone(t *testing.T) {
 	}
 }
 
-// The block passes through as the file holds it. mdox reads it with Hugo's
-// page parser and writes YAML back, which reorders the keys and drops the
-// quoting; over mobius that moved 77 files this leaves alone.
 func TestFormatKeepsFrontMatterVerbatim(t *testing.T) {
 	const front = "---\nname: issue-flow\ndescription: \"A thing.\"\nwhen_to_use: \"Another.\"\n---\n"
 
@@ -281,7 +274,6 @@ func TestFormatRefusesToRewriteACodeSpan(t *testing.T) {
 		t.Errorf("Format() error = %v, want ErrCodeSpan", err)
 	}
 
-	// A plain code span round-trips. The guard then stays out of the way.
 	if _, err := mdfmt.Format(mdfmt.Options{}, []byte("# T\n\nA `name` here.\n")); err != nil {
 		t.Errorf("Format() refused a plain code span: %v", err)
 	}

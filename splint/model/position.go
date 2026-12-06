@@ -6,37 +6,20 @@ import (
 	"strings"
 )
 
-// Position names where an issue is.
-//
-// File is relative to the root the parse started at and never begins with a
-// separator. A rendered line resolves against a checkout:
-// "model/declaration.go:42" is a path GitHub can open, "/model/..." is not.
 type Position struct {
-	// Package is the package the issue is in, named the way the document names
-	// it.
 	Package string `json:"Package,omitempty" yaml:"Package,omitempty"`
 
-	// File is the root relative path of the file.
 	File string `json:"File" yaml:"File"`
 
-	// Line is the 1 indexed line, and is zero for an issue about the file or
-	// the package as a whole.
 	Line int `json:"Line,omitempty" yaml:"Line,omitempty"`
 
-	// EndLine is the last line of the run the issue covers, and is zero for an
-	// issue about one line. A rule that reports a block sets it. An
-	// annotation holds it so a review marks the whole block and not only
-	// the line it opens on.
 	EndLine int `json:"EndLine,omitempty" yaml:"EndLine,omitempty"`
 }
 
-// Path is the file, with no leading separator and no line.
 func (p Position) Path() string {
 	return strings.TrimPrefix(path.Clean(p.File), "/")
 }
 
-// Block is the last line the issue covers, which is the line it opens on for
-// an issue that covers one.
 func (p Position) Block() int {
 	if p.EndLine > p.Line {
 		return p.EndLine
@@ -44,8 +27,6 @@ func (p Position) Block() int {
 	return p.Line
 }
 
-// String reads "package: file.go:line", which names the package once and then
-// the file within it. The path appears in one half only.
 func (p Position) String() string {
 	where := path.Base(p.File)
 	if p.Line > 0 {
@@ -57,8 +38,6 @@ func (p Position) String() string {
 	return p.Package + ": " + where
 }
 
-// Ref is the position as a path a tool resolves against the checkout, which is
-// what a compiler writes and what GitHub Actions reads back.
 func (p Position) Ref() string {
 	if p.Line > 0 {
 		return p.Path() + ":" + strconv.Itoa(p.Line)

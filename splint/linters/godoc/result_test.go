@@ -11,7 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// results runs the linter and returns the concrete report.
 func results(t *testing.T, root *model.DocumentRoot) godoc.Results {
 	t.Helper()
 

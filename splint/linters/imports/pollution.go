@@ -10,46 +10,26 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Spread is how far one import path has reached into the tree.
-//
-// One file is the clean reading. A dependency reached from one file through
-// one name is one place to change on replacement, and one place a reader
-// reads to learn what the tree took on.
 type Spread struct {
-	// Path is the import path.
 	Path string
 
-	// Files is how many files import it, Packages how many packages those
-	// files belong to, and Worst the most files of any one package.
 	Files    int
 	Packages int
 	Worst    int
 
-	// WorstPackage is the package that holds the Worst count.
 	WorstPackage string
 
-	// Local reports a package of the tree, as opposed to a dependency of it.
 	Local bool
 
-	// Std reports a package of the standard library.
 	Std bool
 
-	// packages is the source of the counts, kept so a file importing a
-	// path twice counts once.
 	packages map[string]map[string]bool
 }
 
-// External reports a dependency the tree took on.
 func (s *Spread) External() bool {
 	return !s.Local && !s.Std
 }
 
-// spread reports the external dependencies that have reached more of the tree
-// than one place, and records what every import path reached.
-//
-// The linter counts a package of the tree and never reports it. A model package
-// that every consumer below it imports is the point of a package structure, and
-// a rule that called it pollution would be a rule against writing one.
 func (l *Linter) spread(root *model.DocumentRoot, results *Results) {
 	catalogue := gomod.NewCatalogue(root)
 
@@ -75,10 +55,6 @@ func (l *Linter) spread(root *model.DocumentRoot, results *Results) {
 					byPath[spec.Path] = entry
 				}
 
-				// The count is per directory. A
-				// package and its test half are two definitions of one
-				// directory. A reader asking how many files of a package
-				// reach a dependency counts the tests among them.
 				where := packageDir(def)
 				if entry.packages[where] == nil {
 					entry.packages[where] = map[string]bool{}
@@ -127,7 +103,6 @@ func (l *Linter) spread(root *model.DocumentRoot, results *Results) {
 	}
 }
 
-// packageDir is the directory holding a package, as a reader opens it.
 func packageDir(def *model.Definition) string {
 	dir := strings.TrimPrefix(strings.TrimPrefix(def.Package.Path, "."), "/")
 	if dir == "" {
@@ -136,7 +111,6 @@ func packageDir(def *model.Definition) string {
 	return dir
 }
 
-// plural writes a count and the thing it counts.
 func plural(n int, thing string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, thing)
@@ -144,7 +118,6 @@ func plural(n int, thing string) string {
 	return fmt.Sprintf("%d %ss", n, thing)
 }
 
-// polluted is why the linter reports a dependency, and is empty for one it does not.
 func (l *Linter) polluted(entry *Spread, files int) string {
 	var reasons []string
 
@@ -158,8 +131,6 @@ func (l *Linter) polluted(entry *Spread, files int) string {
 	return strings.Join(reasons, " and ")
 }
 
-// sortSpread orders the paths so a table reads the same every run: the widest
-// reach first, with the path as the tie break.
 func sortSpread(byPath map[string]*Spread) []*Spread {
 	out := make([]*Spread, 0, len(byPath))
 	for _, entry := range byPath {

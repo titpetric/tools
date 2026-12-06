@@ -14,8 +14,6 @@ import (
 	"github.com/titpetric/tools/splint/modproxy"
 )
 
-// lint runs the linter with no proxy. It measures the coupling and sends
-// nothing to the network.
 func lint(t *testing.T, root *model.DocumentRoot) model.LintReport {
 	t.Helper()
 
@@ -26,7 +24,6 @@ func lint(t *testing.T, root *model.DocumentRoot) model.LintReport {
 	return report
 }
 
-// rules is how many findings there are of each rule.
 func rules(report model.LintReport) map[string]int {
 	out := map[string]int{}
 	for issue := range report.All() {
@@ -35,7 +32,6 @@ func rules(report model.LintReport) map[string]int {
 	return out
 }
 
-// document is a module requiring four things and importing two of them.
 func document() *model.DocumentRoot {
 	return &model.DocumentRoot{
 		Modules: []*model.Module{{
@@ -73,9 +69,6 @@ func document() *model.DocumentRoot {
 	}
 }
 
-// TestLinter_Lint covers the counts, which are what say whether a dependency
-// a consumer can remove it: files is the blast radius, packages the spread, and symbols
-// how much of the module the tree uses.
 func TestLinter_Lint(t *testing.T) {
 	metrics := lint(t, document()).Metrics()
 
@@ -102,8 +95,6 @@ func TestLinter_Lint(t *testing.T) {
 func TestLinter_LintRules(t *testing.T) {
 	got := rules(lint(t, document()))
 
-	// One import nothing reaches. One reached from one file through one
-	// symbol. The indirect require line is nobody's choice and the linter skips it.
 	if got[modcheck.RuleUnused] != 1 {
 		t.Errorf("unused = %d, want 1: %v", got[modcheck.RuleUnused], got)
 	}
@@ -115,8 +106,6 @@ func TestLinter_LintRules(t *testing.T) {
 	}
 }
 
-// TestLinter_LintReplace covers the one rule that fails a run: what a replace
-// builds against is not what the go.mod requires.
 func TestLinter_LintReplace(t *testing.T) {
 	root := document()
 	root.Modules[0].Replaces = []model.Replace{{Path: "example.com/deep", NewPath: "../deep"}}
@@ -133,8 +122,6 @@ func TestLinter_LintReplace(t *testing.T) {
 		if issue.Severity != model.SeverityError {
 			t.Errorf("a replace reports at %v, want error: a run has to fail on it", issue.Severity)
 		}
-		// A module is not in a file. The finding names the go.mod, which is
-		// where a reader goes to act on it.
 		if issue.Position.Ref() != "go.mod" {
 			t.Errorf("position = %q", issue.Position.Ref())
 		}
@@ -159,8 +146,6 @@ func TestLinter_LintMajors(t *testing.T) {
 	}
 }
 
-// TestLinter_LintTestOnly covers a dependency a consumer never links, which is
-// a different thing from one the tree uses.
 func TestLinter_LintTestOnly(t *testing.T) {
 	root := &model.DocumentRoot{
 		Modules: []*model.Module{{
@@ -182,8 +167,6 @@ func TestLinter_LintTestOnly(t *testing.T) {
 	}
 }
 
-// TestLinter_LintDriverImport covers the import that reaches no symbol: a
-// file imports a driver for what it registers. There is nothing to inline.
 func TestLinter_LintDriverImport(t *testing.T) {
 	root := &model.DocumentRoot{
 		Modules: []*model.Module{{
@@ -201,9 +184,6 @@ func TestLinter_LintDriverImport(t *testing.T) {
 	}
 }
 
-// TestLinter_LintBlankImportIsNotThin covers the driver imported for its side
-// effect and reached by name as well: no caller can inline the registration, so
-// how little of the rest the tree uses says nothing.
 func TestLinter_LintBlankImportIsNotThin(t *testing.T) {
 	root := &model.DocumentRoot{
 		Modules: []*model.Module{{
@@ -228,9 +208,6 @@ func TestLinter_LintBlankImportIsNotThin(t *testing.T) {
 	}
 }
 
-// blanked is a module blank importing the driver from four places: the program
-// that wires it, a file of that program that is not main.go, a test of a
-// library, and the library itself.
 func blanked() *model.DocumentRoot {
 	return &model.DocumentRoot{
 		Modules: []*model.Module{{
@@ -266,10 +243,6 @@ func blanked() *model.DocumentRoot {
 	}
 }
 
-// TestLinter_LintBlank covers where a blank import may sit: a package
-// imported for its init alone decides what a binary links. A program and a
-// test binary are where that decision belongs. A library deciding it decides it for
-// every consumer.
 func TestLinter_LintBlank(t *testing.T) {
 	report := lint(t, blanked())
 
@@ -284,8 +257,6 @@ func TestLinter_LintBlank(t *testing.T) {
 		if issue.Severity != model.SeverityWarn {
 			t.Errorf("a blank import reports at %v, want warn", issue.Severity)
 		}
-		// The finding names the file that writes the import. The rest of
-		// this linter reports against the go.mod.
 		if issue.Position.Ref() != "a/a.go" {
 			t.Errorf("position = %q, want a/a.go", issue.Position.Ref())
 		}
@@ -295,10 +266,6 @@ func TestLinter_LintBlank(t *testing.T) {
 	}
 }
 
-// TestLinter_LintBlankNestedModule covers a blank import in a module nested
-// below the root. The dot in the recorded path marks the nested module and
-// names no directory, so the finding names the file a reader opens: "tests/",
-// and not the ".tests/" the model spells.
 func TestLinter_LintBlankNestedModule(t *testing.T) {
 	root := &model.DocumentRoot{
 		Modules: []*model.Module{
@@ -341,12 +308,6 @@ func TestLinter_LintBlankNestedModule(t *testing.T) {
 	}
 }
 
-// fakeProxy answers the four questions a lookup asks. Every module weighs a
-// thousand bytes. The one named deep requires thin. The reach of a
-// dependency is something a test can count.
-//
-// The client it returns caches nowhere: a test does not write to the cache the
-// machine it runs on keeps.
 func fakeProxy(t *testing.T) *modproxy.Client {
 	t.Helper()
 
@@ -372,9 +333,6 @@ func fakeProxy(t *testing.T) *modproxy.Client {
 	return &modproxy.Client{Proxy: server.URL, HTTP: server.Client(), Sizes: modproxy.OpenCache("")}
 }
 
-// TestLinter_LintReach covers what a dependency brings in behind it. A go.mod
-// records what the build resolved to and not which require line pulled in what,
-// so the linter reads the graph one dependency's go.mod at a time.
 func TestLinter_LintReach(t *testing.T) {
 	linter := &modcheck.Linter{Proxy: fakeProxy(t)}
 
@@ -392,8 +350,6 @@ func TestLinter_LintReach(t *testing.T) {
 		t.Errorf("deep reaches %d modules weighing %d, want 1 and 2000", deep.Reach, deep.Weight)
 	}
 
-	// A module requiring nothing weighs itself, and deep reaches it
-	// while it reaches nothing.
 	thin := metrics.Packages["example.com/thin"].(modcheck.Dependency)
 	if thin.Reach != 0 || thin.Weight != 1000 {
 		t.Errorf("thin reaches %d modules weighing %d, want 0 and 1000", thin.Reach, thin.Weight)
@@ -413,8 +369,6 @@ func TestLinter_Statistics(t *testing.T) {
 	if len(table.Labels) != 10 || len(table.Rows) != 4 {
 		t.Fatalf("Labels = %v, Rows = %d", table.Labels, len(table.Rows))
 	}
-	// The size column reads as nothing when the run queried nobody, and never as
-	// a zero that looks measured.
 	for _, row := range table.Rows {
 		if row[2] != "-" {
 			t.Errorf("size = %q with no proxy, want %q", row[2], "-")

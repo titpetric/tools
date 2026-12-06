@@ -1,5 +1,3 @@
-// Package funcreturns reports functions returning an error or a bool before
-// the value they qualify, which is the reverse of how every caller reads them.
 package funcreturns
 
 import (
@@ -9,27 +7,20 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Name selects the linter and labels its issues.
 const Name = "func-returns"
 
-// RuleOrder is the one rule this linter reports under.
 const RuleOrder = "order"
 
-// Linter checks the return order of every function.
 type Linter struct{}
 
-// New returns the linter, which reads no settings.
 func New() *Linter {
 	return &Linter{}
 }
 
-// Name selects the linter on a --linters list and labels its issues.
 func (l *Linter) Name() string {
 	return Name
 }
 
-// Lint reports every function returning an error or a bool before the value it
-// qualifies. A function returning one value or none has no order to get wrong.
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	var results Results
 
@@ -66,9 +57,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	return results, nil
 }
 
-// expectedOrder is the returns as they ought to read: the values first, then
-// the bool that says whether they are there, then the error that says why they
-// are not. A caller reads them in that order.
 func expectedOrder(returns []string) []string {
 	var normal []string
 	var bools []string
@@ -92,7 +80,6 @@ func expectedOrder(returns []string) []string {
 	return result
 }
 
-// sameOrder reports whether the returns are already in the expected order.
 func sameOrder(returns, expected []string) bool {
 	if len(returns) != len(expected) {
 		return false

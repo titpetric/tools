@@ -11,7 +11,6 @@ import (
 	settings "github.com/titpetric/tools/splint/config"
 )
 
-// kind names the edit control a field uses.
 type kind int
 
 const (
@@ -26,7 +25,6 @@ const (
 	kindDeny
 )
 
-// field is one setting the screen shows.
 type field struct {
 	title    string
 	key      string
@@ -40,28 +38,23 @@ type field struct {
 	yaml func(*settings.Config) any
 }
 
-// value is the edited state of one setting.
 type value struct {
 	flag bool
 	text string
 }
 
-// state reads the setting out of the configuration.
 func (f field) state(cfg *settings.Config) value {
 	return f.get(cfg)
 }
 
-// apply writes an edited value back into the configuration.
 func (f field) apply(cfg *settings.Config, v value) error {
 	return f.set(cfg, v)
 }
 
-// yamlValue is the value the patch writes for the setting.
 func (f field) yamlValue(cfg *settings.Config) any {
 	return f.yaml(cfg)
 }
 
-// isList reports whether the field takes typing.
 func (f field) isList() bool {
 	switch f.kind {
 	case kindString, kindInt, kindFloat, kindList, kindMap, kindAllowance, kindDeny:
@@ -70,7 +63,6 @@ func (f field) isList() bool {
 	return false
 }
 
-// equal compares two values as the document would hold them.
 func (v value) equal(other value, k kind) bool {
 	switch k {
 	case kindBool:
@@ -82,7 +74,6 @@ func (v value) equal(other value, k kind) bool {
 	}
 }
 
-// entries splits a comma separated value into its entries.
 func entries(text string) []string {
 	var out []string
 	for _, entry := range strings.Split(text, ",") {
@@ -93,7 +84,6 @@ func entries(text string) []string {
 	return out
 }
 
-// boolField holds a boolean setting.
 func boolField(title, key, help string, get func(*settings.Config) bool, set func(*settings.Config, bool)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindBool,
@@ -103,7 +93,6 @@ func boolField(title, key, help string, get func(*settings.Config) bool, set fun
 	}
 }
 
-// boolPtrField holds a boolean behind a pointer and a default.
 func boolPtrField(title, key, help string, get func(*settings.Config) *bool, def bool, set func(*settings.Config, *bool)) field {
 	read := func(cfg *settings.Config) bool {
 		if p := get(cfg); p != nil {
@@ -123,7 +112,6 @@ func boolPtrField(title, key, help string, get func(*settings.Config) *bool, def
 	}
 }
 
-// stringField holds a string setting.
 func stringField(title, key, help string, get func(*settings.Config) string, set func(*settings.Config, string)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindString,
@@ -133,7 +121,6 @@ func stringField(title, key, help string, get func(*settings.Config) string, set
 	}
 }
 
-// intField holds a non-negative count.
 func intField(title, key, help string, get func(*settings.Config) int, set func(*settings.Config, int)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindInt,
@@ -150,7 +137,6 @@ func intField(title, key, help string, get func(*settings.Config) int, set func(
 	}
 }
 
-// floatField holds a share between zero and one.
 func floatField(title, key, help string, get func(*settings.Config) float64, set func(*settings.Config, float64)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindFloat,
@@ -167,7 +153,6 @@ func floatField(title, key, help string, get func(*settings.Config) float64, set
 	}
 }
 
-// enumField holds a choice from a fixed list, with a line about each option.
 func enumField(title, key, help string, options []string, desc map[string]string, get func(*settings.Config) string, set func(*settings.Config, string)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindEnum, enum: options, enumDesc: desc,
@@ -183,7 +168,6 @@ func enumField(title, key, help string, options []string, desc map[string]string
 	}
 }
 
-// listField holds a comma separated string list.
 func listField(title, key, help string, get func(*settings.Config) []string, set func(*settings.Config, []string)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindList,
@@ -193,7 +177,6 @@ func listField(title, key, help string, get func(*settings.Config) []string, set
 	}
 }
 
-// mapField holds a name=path map.
 func mapField(title, key, help string, get func(*settings.Config) map[string]string, set func(*settings.Config, map[string]string)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindMap,
@@ -210,7 +193,6 @@ func mapField(title, key, help string, get func(*settings.Config) map[string]str
 	}
 }
 
-// allowanceField holds a path=max-lines list.
 func allowanceField(title, key, help string, get func(*settings.Config) []settings.FileAllowance, set func(*settings.Config, []settings.FileAllowance)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindAllowance,
@@ -233,7 +215,6 @@ func allowanceField(title, key, help string, get func(*settings.Config) []settin
 	}
 }
 
-// denyField holds a prefix or prefix=replacement list.
 func denyField(title, key, help string, get func(*settings.Config) []settings.DenyEntry, set func(*settings.Config, []settings.DenyEntry)) field {
 	return field{
 		title: title, key: key, help: help, kind: kindDeny,
@@ -260,7 +241,6 @@ func denyField(title, key, help string, get func(*settings.Config) []settings.De
 	}
 }
 
-// joinMap renders a map in key order.
 func joinMap(m map[string]string) string {
 	keys := make([]string, 0, len(m))
 	for key := range m {
@@ -275,7 +255,6 @@ func joinMap(m map[string]string) string {
 	return strings.Join(parts, ", ")
 }
 
-// parseMap reads a name=path map.
 func parseMap(text string) (map[string]string, error) {
 	out := map[string]string{}
 	for _, entry := range entries(text) {
@@ -289,7 +268,6 @@ func parseMap(text string) (map[string]string, error) {
 	return out, nil
 }
 
-// mapSlice writes a map to YAML in key order.
 func mapSlice(m map[string]string) yaml.MapSlice {
 	keys := make([]string, 0, len(m))
 	for key := range m {
@@ -304,7 +282,6 @@ func mapSlice(m map[string]string) yaml.MapSlice {
 	return out
 }
 
-// parseAllowances reads a path=max-lines list.
 func parseAllowances(text string) ([]settings.FileAllowance, error) {
 	var out []settings.FileAllowance
 	for _, entry := range entries(text) {
@@ -319,7 +296,6 @@ func parseAllowances(text string) ([]settings.FileAllowance, error) {
 	return out, nil
 }
 
-// allowanceSlice writes allowances to YAML in order.
 func allowanceSlice(allow []settings.FileAllowance) []yaml.MapSlice {
 	out := make([]yaml.MapSlice, 0, len(allow))
 	for _, entry := range allow {
@@ -331,7 +307,6 @@ func allowanceSlice(allow []settings.FileAllowance) []yaml.MapSlice {
 	return out
 }
 
-// parseDeny reads a prefix or prefix=replacement list.
 func parseDeny(text string) ([]settings.DenyEntry, error) {
 	var out []settings.DenyEntry
 	for _, entry := range entries(text) {
@@ -345,7 +320,6 @@ func parseDeny(text string) ([]settings.DenyEntry, error) {
 	return out, nil
 }
 
-// denySlice writes deny entries to YAML in order.
 func denySlice(deny []settings.DenyEntry) []yaml.MapSlice {
 	out := make([]yaml.MapSlice, 0, len(deny))
 	for _, entry := range deny {

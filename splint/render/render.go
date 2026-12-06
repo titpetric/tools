@@ -8,11 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/report"
 )
 
-// Issues writes what the linters found, the way the reader of it reads.
-//
-// A terminal is a person: they get what each linter found, and then the
-// findings themselves. Anything else is a program. A program that is
-// GitHub Actions turns a workflow command into an annotation on a review.
 func Issues(w io.Writer, found *report.Report) error {
 	if !IsTerminal(w) {
 		return Annotations(w, found)
@@ -42,7 +37,6 @@ func Issues(w io.Writer, found *report.Report) error {
 	return nil
 }
 
-// Stats writes one table per linter, drawn for a terminal and markdown otherwise.
 func Stats(w io.Writer, reports []model.LintReport) error {
 	if IsTerminal(w) {
 		return TerminalStats(w, reports)
@@ -50,8 +44,6 @@ func Stats(w io.Writer, reports []model.LintReport) error {
 	return MarkdownStats(w, reports)
 }
 
-// writeLine writes one line of the frame around the issues, painted where it
-// is going to a terminal.
 func writeLine(w io.Writer, text, color string, colour bool) (int, error) {
 	if colour {
 		text = paint(text, color)
@@ -59,8 +51,6 @@ func writeLine(w io.Writer, text, color string, colour bool) (int, error) {
 	return io.WriteString(w, text+"\n")
 }
 
-// IsTerminal reports whether w is a terminal that takes colour, which TERM=dumb,
-// set by a pager or an editor, is not.
 func IsTerminal(w io.Writer) bool {
 	file, ok := w.(*os.File)
 	if !ok || os.Getenv("TERM") == "dumb" {

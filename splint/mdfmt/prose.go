@@ -9,10 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Prose reads the paragraphs of every markdown file under a root.
-//
-// Each path comes back relative to the root. A document then reads the same
-// from any directory.
 func Prose(root string, recursive bool) ([]*model.ProseFile, error) {
 	files, err := Files(root, recursive)
 	if err != nil {
@@ -33,16 +29,10 @@ func Prose(root string, recursive bool) ([]*model.ProseFile, error) {
 	return found, nil
 }
 
-// isIndented reports a line an indented code block owns.
 func isIndented(line string) bool {
 	return strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "    ")
 }
 
-// ProseFile reads one file's paragraphs.
-//
-// A fence, an indented block, a table and a heading come out. The rest is
-// running text, one block per paragraph, each joined into the sentence a
-// reader reads.
 func ProseFile(root, path string) (*model.ProseFile, error) {
 	handle, err := os.Open(path)
 	if err != nil {
@@ -97,7 +87,6 @@ func ProseFile(root, path string) (*model.ProseFile, error) {
 			continue
 		}
 
-		// A block that starts four spaces in is an example, not a paragraph.
 		if len(lines) == 0 && isIndented(raw) {
 			code = true
 		}

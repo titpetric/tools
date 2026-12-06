@@ -1,4 +1,3 @@
-// Package configcmd edits .splint.yml in a terminal setup screen.
 package configcmd
 
 import (
@@ -9,13 +8,11 @@ import (
 	yaml "github.com/goccy/go-yaml"
 )
 
-// Change is a key and the value to write at it.
 type Change struct {
 	Path  []string
 	Value any
 }
 
-// Patch writes changes into raw, keeping its comments, key order and unknown keys.
 func Patch(raw []byte, changes []Change) ([]byte, error) {
 	crlf := bytes.Contains(raw, []byte("\r\n"))
 	if crlf {
@@ -49,7 +46,6 @@ func Patch(raw []byte, changes []Change) ([]byte, error) {
 	return out, nil
 }
 
-// setPath writes value at a path, keeping the order of the keys around it.
 func setPath(document yaml.MapSlice, path []string, value any) yaml.MapSlice {
 	if len(path) == 0 {
 		return document
@@ -80,7 +76,6 @@ func setPath(document yaml.MapSlice, path []string, value any) yaml.MapSlice {
 	})
 }
 
-// writeFile replaces a file through a temporary beside it, keeping its mode.
 func writeFile(path string, data []byte) error {
 	mode := os.FileMode(0o644)
 	if info, err := os.Stat(path); err == nil {

@@ -83,7 +83,6 @@ func TestGroupDefinitionsByPackage(t *testing.T) {
 	require.NotContains(t, groups, "github.com/user/pkg3", "test package should be excluded")
 }
 
-// splitDefs is a small tree of packages for the split tests.
 func splitDefs(importPaths ...string) model.DefinitionList {
 	var defs model.DefinitionList
 	for _, importPath := range importPaths {

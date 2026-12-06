@@ -1,14 +1,3 @@
-// Package coverprofile folds a Go coverage profile into a parsed document.
-//
-// The profile is the file "go test -coverprofile" writes: a mode line and one
-// line per block, naming the file by import path and the block by the lines and
-// columns it spans, with the statements in it and the times it ran. The model
-// already holds a place for what it says, on model.Complexity, beside the
-// complexity measured over the same declaration.
-//
-// It replaces a summary of the profile taken by a second tool. Reading the
-// profile directly makes the coverage part of extracting a document, with no
-// separate step after it.
 package coverprofile
 
 import (
@@ -19,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Apply reads the profile at filename and writes what it says onto the
-// document.
 func Apply(root *model.DocumentRoot, filename string) error {
 	profiles, err := cover.ParseProfiles(filename)
 	if err != nil {
@@ -31,8 +18,6 @@ func Apply(root *model.DocumentRoot, filename string) error {
 	return nil
 }
 
-// Overlay writes the share of statements that ran onto every function and package,
-// and sets each package to the summed complexity of its declarations.
 func Overlay(root *model.DocumentRoot, profiles []*cover.Profile) {
 	if root == nil {
 		return
@@ -69,9 +54,6 @@ func Overlay(root *model.DocumentRoot, profiles []*cover.Profile) {
 	}
 }
 
-// index keys the blocks of a profile by the file the profile measured them
-// in. A profile names a file by its import path and base name. A package
-// and a declaration of the document spell the same pair between them.
 func index(profiles []*cover.Profile) map[string][]cover.ProfileBlock {
 	out := make(map[string][]cover.ProfileBlock, len(profiles))
 	for _, profile := range profiles {
@@ -83,7 +65,6 @@ func index(profiles []*cover.Profile) map[string][]cover.ProfileBlock {
 	return out
 }
 
-// key names a file the way a profile names it.
 func key(importPath, file string) string {
 	if importPath == "" {
 		return file
@@ -91,11 +72,6 @@ func key(importPath, file string) string {
 	return importPath + "/" + file
 }
 
-// count adds up the blocks that fall inside a line range.
-//
-// A block is inside when it starts inside: a declaration spans from its func
-// keyword to the brace that closes it. Every block of its body opens within
-// those lines and no block of another declaration does.
 func count(blocks []cover.ProfileBlock, from, to int) statements {
 	var out statements
 
@@ -112,19 +88,11 @@ func count(blocks []cover.ProfileBlock, from, to int) statements {
 	return out
 }
 
-// statements is what a profile counts: the statements measured, and the ones
-// that ran.
 type statements struct {
 	covered int
 	total   int
 }
 
-// percent is the share of the statements that ran, weighted by statement the
-// way "go tool cover -func" weights it, and never by block.
-//
-// Nothing to count reports 0. The cover tool never measures a declaration
-// with no statements and reports 0 for it. A report reads the same
-// from either of the two.
 func (s statements) percent() float64 {
 	if s.total == 0 {
 		return 0

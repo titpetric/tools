@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// TestRelevant covers the paths a run reads: Go source of this tree, and no
-// fixture, vendor or hidden file.
 func TestRelevant(t *testing.T) {
 	for _, one := range []struct {
 		path string
@@ -27,8 +25,6 @@ func TestRelevant(t *testing.T) {
 	}
 }
 
-// TestChangesOfACleanTree covers a run before anything moved: the revision and
-// the working tree are the same, so no path changed.
 func TestChangesOfACleanTree(t *testing.T) {
 	dir := repo(t)
 	src, err := newSource(context.Background(), Options{SourcePath: dir, Pattern: "./..."})

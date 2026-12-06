@@ -12,7 +12,6 @@ func TestDeclarationSymbol(t *testing.T) {
 		{decl: Declaration{Name: "Open"}, want: "Open"},
 		{decl: Declaration{Name: "Close", Receiver: "*Client"}, want: "Client.Close"},
 		{decl: Declaration{Name: "Close", Receiver: "Client"}, want: "Client.Close"},
-		// A const block declares its names as a list and holds no single one.
 		{decl: Declaration{Names: []string{"KindA", "KindB"}}, want: "KindA"},
 		{decl: Declaration{}, want: ""},
 	}
@@ -31,7 +30,6 @@ func TestDeclarationPosition(t *testing.T) {
 		path string
 		want string
 	}{
-		// The root package records "." and adds no directory.
 		{path: ".", want: "handler.go"},
 		{path: "./frontend", want: "frontend/handler.go"},
 		{path: "./frontend/view", want: "frontend/view/handler.go"},

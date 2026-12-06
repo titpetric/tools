@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// unexported reports the comments on unexported functions the policy covers.
 func unexported(pkg model.Package, decls model.DeclarationList, generated map[string]bool, policy comments.Policy) []Result {
 	var results []Result
 	for _, decl := range decls {
@@ -39,10 +38,8 @@ func unexported(pkg model.Package, decls model.DeclarationList, generated map[st
 	return results
 }
 
-// internalsMessage names the prose over the one line an unexported function keeps.
 func internalsMessage(lines int) string {
 	return fmt.Sprintf("godoc runs to %d prose lines on an unexported function; keep the one line a rule from outside the file needs and delete the rest", lines)
 }
 
-// deleteMessage is the finding for a comment the policy forbids.
 const deleteMessage = "an unexported function may hold no comment; delete it"

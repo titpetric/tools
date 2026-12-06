@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// def builds a definition holding a single declaration list, the shape the
-// tests compare against.
 func def(importPath, pkg string, testPackage bool, funcs, types model.DeclarationList) *model.Definition {
 	d := &model.Definition{Funcs: funcs, Types: types}
 	d.ImportPath = importPath
@@ -32,8 +30,6 @@ func keysOf(t *testing.T, defs []*model.Definition, includeInternal bool) []stri
 func TestSymbolsFiltersUnexportedNamesIndividually(t *testing.T) {
 	defs := []*model.Definition{
 		def("example.com/x", "x", false, nil, model.DeclarationList{
-			// A grouped declaration reports itself as exported when any one
-			// of its names is. The filter has to check each name on its own.
 			{Kind: "const", Names: []string{"Public", "private"}},
 			{Kind: "type", Name: "Client"},
 			{Kind: "type", Name: "hidden"},
@@ -109,10 +105,8 @@ func TestNormalizeSignature(t *testing.T) {
 		{"Open (chan int) error", "Open (chan int) error"},
 		{"Open (v struct { A int }) error", "Open (struct { A int }) error"},
 		{"Open (m map[string]int, s []byte) (int, error)", "Open (map[string]int, []byte) (int, error)"},
-		// A comma inside a parameter type does not separate parameters.
 		{"Walk (fn func(a, b int) error) error", "Walk (func(a, b int) error) error"},
 		{"Walk (root string, fn func(a, b int) error) error", "Walk (string, func(a, b int) error) error"},
-		// Input with nothing to work with comes back unchanged.
 		{"Open", "Open"},
 		{"Open (name string", "Open (name string"},
 	}
@@ -203,15 +197,12 @@ func TestSymbolsCarriesTheBodyOfATypeOnly(t *testing.T) {
 
 	got := symbols(defs, false, false)
 
-	// The body is the declaration as the source writes it, a different thing
-	// from the fields it decomposes into.
 	tag := got["example.com/x.Tag"].symbol
 	want := "type Tag struct {\n\tMajor, Minor, Patch uint64\n}"
 	if tag.Definition != want {
 		t.Errorf("Tag.Definition = %q, want %q", tag.Definition, want)
 	}
 
-	// A signature names a func; its body is no use to a reader.
 	fn := got["example.com/x.Parse"].symbol
 	if fn.Definition != "" {
 		t.Errorf("Parse.Definition = %q, want it empty", fn.Definition)
@@ -225,8 +216,6 @@ func TestSymbolsReadsTheShapeOfAType(t *testing.T) {
 	defs := []*model.Definition{{
 		Package: model.Package{ImportPath: "example.com/x", Package: "x"},
 		Types: model.DeclarationList{
-			// A struct records no own underlying type, and describes itself by
-			// its fields.
 			{Kind: "type", Name: "Config", Fields: model.FieldList{
 				{Name: "Addr", Type: "string", Tag: `yaml:"addr"`},
 				{Name: "secret", Type: "string"},
@@ -245,8 +234,6 @@ func TestSymbolsReadsTheShapeOfAType(t *testing.T) {
 	if config.Underlying != underlyingStruct {
 		t.Errorf("Config.Underlying = %q, want %q", config.Underlying, underlyingStruct)
 	}
-	// The unexported field is not a promise to anyone. A selector reaches
-	// the embedded one by the last identifier of the type it embeds.
 	want := []Field{
 		{Name: "Addr", Type: "string", Tag: `yaml:"addr"`},
 		{Name: "Module", Type: "platform.Module", Embedded: true},
@@ -263,8 +250,6 @@ func TestSymbolsReadsTheShapeOfAType(t *testing.T) {
 		t.Errorf("Store.Fields = %#v, want the Get method", store.Fields)
 	}
 
-	// The comparison matches a named type on the type its definition names, so
-	// moving that makes a changed symbol.
 	if mode := got["example.com/x.Mode"]; mode.symbol.Underlying != "string" {
 		t.Errorf("Mode.Underlying = %q, want string", mode.symbol.Underlying)
 	} else if mode.normalized != "type Mode string" {
@@ -283,7 +268,6 @@ func TestFieldName(t *testing.T) {
 		{field: model.Field{Type: "*Base"}, want: "Base", embedded: true},
 		{field: model.Field{Type: "platform.Module"}, want: "Module", embedded: true},
 		{field: model.Field{Type: "*a.b.Module"}, want: "Module", embedded: true},
-		// An embedded anonymous interface has no name a selector can reach.
 		{field: model.Field{Type: "interface"}, want: "interface", embedded: true},
 	}
 

@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// TestScanImports covers what the model records an import as: the path in
-// quotes, with an alias in front of it only when the alias says something the
-// path does not.
 func TestScanImports(t *testing.T) {
 	src := newSource("x.go", []byte(`package p
 
@@ -29,15 +26,9 @@ import (
 
 	want := []string{
 		`"fmt"`,
-		// The parser keeps an alias that differs from the base name.
 		`rand "math/rand/v2"`,
-		// One that repeats the base name says nothing and the parser drops it.
 		`"strings"`,
-		// A blank import goes by no name. The underscore is what
-		// records that: the import exists for its side effect alone.
 		`_ "embed"`,
-		// A dot import puts the package's names in this file's scope, which
-		// the literal records even though no name reaches it.
 		`. "errors"`,
 		`alias "example.com/other"`,
 	}
@@ -45,8 +36,6 @@ import (
 		t.Errorf("Imports = %#v, want %#v", file.Imports, want)
 	}
 
-	// A blank or dot import goes by no name. Neither is a name a
-	// reference can match.
 	for _, name := range []string{"fmt", "rand", "strings", "alias"} {
 		if !file.aliases[name] {
 			t.Errorf("aliases missing %q: %#v", name, file.aliases)

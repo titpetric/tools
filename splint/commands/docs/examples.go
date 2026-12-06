@@ -8,12 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// collectExamples returns the example functions of each package, keyed by the
-// import path of the package they document.
-//
-// Examples go in a test package, which the reference otherwise leaves out,
-// and they are the one symbol worth printing whole: an example is its body.
-// They appear only in a document parsed with sources and tests.
 func collectExamples(defs model.DefinitionList) map[string]model.DeclarationList {
 	result := map[string]model.DeclarationList{}
 
@@ -38,10 +32,6 @@ func collectExamples(defs model.DefinitionList) map[string]model.DeclarationList
 	return result
 }
 
-// isExample reports whether a declaration is a godoc example: a function of a
-// test file named Example, ExampleF or ExampleF_suffix, taking no arguments
-// and returning nothing. The character after "Example" is what tells an
-// example from a function that merely starts with the word.
 func isExample(fn *model.Declaration) bool {
 	if fn.Kind != model.FuncKind || !fn.IsTestScope() {
 		return false
@@ -61,12 +51,6 @@ func isExample(fn *model.Declaration) bool {
 	return !unicode.IsLower(rune(suffix[0]))
 }
 
-// renderExamples returns the examples of one package, each wrapped in a
-// <section> named after the function. A reader arrives at the example
-// itself and skips the heading above it.
-//
-// renderExamples leaves out an example with no source behind it: such a
-// document holds no sources. The signature of an example says nothing.
 func renderExamples(items model.DeclarationList) string {
 	var out strings.Builder
 
@@ -94,8 +78,6 @@ func renderExamples(items model.DeclarationList) string {
 	return "## Examples\n\n" + out.String()
 }
 
-// exampleSource returns the example without the doc comment above it, which
-// the section prints as prose in its own right.
 func exampleSource(fn *model.Declaration) string {
 	source := strings.TrimSpace(fn.Source)
 

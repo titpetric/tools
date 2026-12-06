@@ -26,7 +26,6 @@ func (p *collector) collectStructFields(out *model.Declaration, file *ast.File, 
 						continue
 					}
 					for _, name := range field.Names {
-						//fmt.Println(name, p.functionType(name.Name, field.Type.(*ast.FuncType)))
 						out.Fields = append(out.Fields, &model.Field{
 							Name: name.Name,
 							Type: p.functionType(name.Name, field.Type.(*ast.FuncType)),
@@ -34,19 +33,9 @@ func (p *collector) collectStructFields(out *model.Declaration, file *ast.File, 
 					}
 				}
 			case *ast.Ident:
-				// A named type, e.g. type X string. Recording the underlying
-				// type makes a change of it, from string to int,
-				// something a reader of the model can see.
 				out.Type = val.Name
 			default:
 				out.Type = p.symbolType(file, obj.Type)
-				/* plantuml may need this, but data is incorrect
-				item := &model.Field{
-					Name: "type",
-					Type: out.Type,
-				}
-				out.Fields = append(out.Fields, item)
-				*/
 			}
 		default:
 		}
@@ -59,7 +48,7 @@ func (p *collector) parseStruct(structInfo *model.Declaration, file *ast.File, s
 	if spec != nil && spec.TypeParams != nil {
 		names := []string{}
 		if spec != nil && spec.TypeParams != nil {
-			for _, field := range spec.TypeParams.List { // loop over all TypeParam fields
+			for _, field := range spec.TypeParams.List {
 				var constraint string
 				switch t := field.Type.(type) {
 				case *ast.Ident:
@@ -72,8 +61,7 @@ func (p *collector) parseStruct(structInfo *model.Declaration, file *ast.File, s
 					constraint = "unknown"
 				}
 
-				// combine field names with constraint
-				for _, ident := range field.Names { // loop over Names inside this Field
+				for _, ident := range field.Names {
 					names = append(names, ident.Name+" "+constraint)
 				}
 			}
@@ -83,8 +71,6 @@ func (p *collector) parseStruct(structInfo *model.Declaration, file *ast.File, s
 	}
 
 	for _, field := range obj.Fields.List {
-		//pos := p.fileset.Position(field.Pos())
-		//filePos := path.Base(pos.String())
 
 		tagValue := ""
 		if field.Tag != nil {
@@ -94,18 +80,12 @@ func (p *collector) parseStruct(structInfo *model.Declaration, file *ast.File, s
 
 		fieldType := p.symbolType(file, field.Type)
 
-		// One declaration may name two or more fields, as in "Major, Minor uint64",
-		// and each of them is a separate field. An embedded field names none,
-		// and the collector records it with an empty name. The renderers tell it
-		// from a named one.
 		for _, goName := range fieldNames(field) {
 			jsonName := JSONTagName(tagValue)
 			if jsonName == "" {
-				// fields without json tag encode to field name
 				jsonName = goName
 			}
 			if jsonName == "-" {
-				// fields with json `-` don't get encoded
 				jsonName = ""
 			}
 
@@ -135,9 +115,6 @@ func (p *collector) parseStruct(structInfo *model.Declaration, file *ast.File, s
 	return
 }
 
-// fieldNames returns the names one field declaration declares. An embedded
-// field declares none. The function returns the single empty name the
-// collector records it under.
 func fieldNames(field *ast.Field) []string {
 	if len(field.Names) == 0 {
 		return []string{""}

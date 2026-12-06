@@ -7,8 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// defs is a package of two files: store.go declares a type and a helper, and
-// handler.go reaches both of them.
 func defs() []*model.Definition {
 	return []*model.Definition{{
 		Package: model.Package{Package: "scope", ImportPath: "example.com/scope", Path: "./scope"},
@@ -35,8 +33,6 @@ func defs() []*model.Definition {
 	}}
 }
 
-// TestCoupled covers the two reaches: a global the package declares in another
-// file. A receiver declared in another file.
 func TestCoupled(t *testing.T) {
 	index := filescope.New(defs())
 
@@ -80,9 +76,6 @@ func TestCoupled(t *testing.T) {
 	}
 }
 
-// TestSelfContained covers the file question the grouping linter puts:
-// store.go reaches nothing outside itself, handler.go reaches both of
-// store.go's names. A file the package does not hold reaches nothing.
 func TestSelfContained(t *testing.T) {
 	index := filescope.New(defs())
 
@@ -94,16 +87,12 @@ func TestSelfContained(t *testing.T) {
 		if got := index.SelfContained(file); got != want {
 			t.Errorf("SelfContained(%q) = %v, want %v", file, got, want)
 		}
-		// Twice, because the index memoises the result.
 		if got := index.SelfContained(file); got != want {
 			t.Errorf("SelfContained(%q) = %v on the second ask", file, got)
 		}
 	}
 }
 
-// TestSelfContainedReadsEveryDefinition covers the external test package: it
-// forms a second definition of the same directory. A test file reaching the
-// package it tests does not make the file it tests coupled.
 func TestSelfContainedReadsEveryDefinition(t *testing.T) {
 	list := defs()
 	list = append(list, &model.Definition{

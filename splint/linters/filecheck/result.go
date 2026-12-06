@@ -9,31 +9,19 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// lengthBuckets are the upper bounds of the length histogram, doubling the way
-// the gofsck size histogram does. A file moving up a bucket is a file that
-// grew by its own size again. The threshold falls on a boundary, which
-// makes the reported files exactly the two rightmost buckets.
 var lengthBuckets = []int{50, 100, 200, 400, 800}
 
-// longestFiles is how many of the longest files the second table names. The
-// list is one to act on and no inventory: past ten nobody reads further.
 const longestFiles = 10
 
-// Result is one long file, in the terms this linter thinks in.
 type Result struct {
-	// Rule is which of the linter's rules the finding is under.
 	Rule string
 
-	// Symbol is the filename, because a file is what the finding is about,
-	// and Position is the file within its package directory.
 	Symbol   string
 	Position model.Position
 
-	// Message says how long the file ran to.
 	Message string
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	return model.Issue{
 		Linter:   Name,
@@ -45,31 +33,23 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// Results is what the linter found and what it measured.
 type Results struct {
 	findings []Result
 	files    map[string]*Metric
 	order    []string
 
-	// max is the ceiling for files that no allowance covers,
-	// and tuned says the tree stated allowances. The footer names the rule
-	// the count rests on, with no number that held for some of the files
-	// alone.
 	max   int
 	tuned bool
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -80,7 +60,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter measured, per file.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.files {
@@ -89,8 +68,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is how the lengths read: how the tree spreads across the
-// buckets, and then the files a reader would split first.
 func (r Results) Statistics() []model.Statistics {
 	if len(r.order) == 0 {
 		return nil
@@ -98,9 +75,6 @@ func (r Results) Statistics() []model.Statistics {
 	return []model.Statistics{r.histogram(), r.longest()}
 }
 
-// histogram is the spread of file lengths, one row per bucket. This table
-// says what kind of tree this is: weight on the left is a tree of small
-// files, weight on the right is a tree nobody reads in one sitting.
 func (r Results) histogram() model.Statistics {
 	counts := make([]int, len(lengthBuckets)+1)
 	var lines, longest int
@@ -132,11 +106,6 @@ func (r Results) histogram() model.Statistics {
 	)
 }
 
-// ceiling is how the footer names the rule behind the count. One number
-// says it for a tree reading every file under the same rule; a tree that gave
-// some of its paths more room has no single number to print, and
-// printing the default beside a count that ignores it would be
-// the one line of the table that is wrong.
 func (r Results) ceiling() string {
 	if r.tuned {
 		return "the ceiling each runs under"
@@ -144,9 +113,6 @@ func (r Results) ceiling() string {
 	return strconv.Itoa(r.max)
 }
 
-// longest names the files at the top of the distribution, reported
-// or not: a tree under the threshold still has a longest file. That
-// is the one that grows into a finding next.
 func (r Results) longest() model.Statistics {
 	paths := make([]string, len(r.order))
 	copy(paths, r.order)
@@ -180,10 +146,6 @@ func (r Results) longest() model.Statistics {
 	)
 }
 
-// count records one file, and returns the metric a finding on the file
-// lands in. It returns nil for a file already measured: a directory holding an
-// external test package is two definitions of the same path. A file
-// counted twice would be two rows of one histogram bucket.
 func (r *Results) count(path string, file model.File) *Metric {
 	if r.files == nil {
 		r.files = map[string]*Metric{}
@@ -198,14 +160,11 @@ func (r *Results) count(path string, file model.File) *Metric {
 	return metric
 }
 
-// add records one finding against the file that holds it.
 func (r *Results) add(metric *Metric, result Result) {
 	r.findings = append(r.findings, result)
 	metric.Long = true
 }
 
-// bucket is the histogram bucket a length falls in. Anything past the last
-// bound lands in the open bucket above it.
 func bucket(lines int) int {
 	for index, bound := range lengthBuckets {
 		if lines <= bound {
@@ -215,7 +174,6 @@ func bucket(lines int) int {
 	return len(lengthBuckets)
 }
 
-// bucketLabel is the range a bucket covers, read as a reader would say it.
 func bucketLabel(index int) string {
 	if index == len(lengthBuckets) {
 		return strconv.Itoa(lengthBuckets[index-1]+1) + "+"
@@ -227,7 +185,6 @@ func bucketLabel(index int) string {
 	return strconv.Itoa(low) + "-" + strconv.Itoa(lengthBuckets[index])
 }
 
-// mark renders a flag as a column, and reads as nothing when unset.
 func mark(set bool) string {
 	if set {
 		return "yes"
@@ -235,7 +192,6 @@ func mark(set bool) string {
 	return "-"
 }
 
-// percent renders a share, and reads as nothing when the whole is zero.
 func percent(part, whole int) string {
 	if whole == 0 {
 		return "-"

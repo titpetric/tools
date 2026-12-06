@@ -10,23 +10,17 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one return order finding, in the terms this linter thinks in.
 type Result struct {
-	// Rule is which of the return rules the finding is under.
 	Rule string
 
-	// Symbol is the function, receiver and name. Returns are the types it
-	// returns and Expected the order they should read in.
 	Symbol   string
 	Returns  []string
 	Expected []string
 
-	// Position is the location, and Message says what is wrong.
 	Position model.Position
 	Message  string
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	return model.Issue{
 		Linter:   Name,
@@ -42,27 +36,22 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// HeaderLine returns the heading the statistics table shows.
 const HeaderLine = "Return order of every func returning more than one value, by package."
 
-// Results is what the linter found and what it counted.
 type Results struct {
 	findings []Result
 	packages map[string]*Metric
 	order    []string
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -73,7 +62,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -82,7 +70,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the count as one table.
 func (r Results) Statistics() []model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var funcs, considered, passing int
@@ -112,7 +99,6 @@ func (r Results) Statistics() []model.Statistics {
 	)}
 }
 
-// count records what one package held, and returns what to record against.
 func (r *Results) count(pkg model.Package, funcs, considered int) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -134,17 +120,14 @@ func (r *Results) count(pkg model.Package, funcs, considered int) *Metric {
 	return metric
 }
 
-// add records one finding against the package that holds it.
 func (r *Results) add(metric *Metric, result Result) {
 	r.findings = append(r.findings, result)
 }
 
-// pass records a func the linter considered and found nothing wrong with.
 func (r *Results) pass(metric *Metric, count int) {
 	metric.Passing += count
 }
 
-// plural writes a count with the word for it.
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)
@@ -152,7 +135,6 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// percent renders a share, and reads as nothing when the whole is zero.
 func percent(part, whole int) string {
 	if whole == 0 {
 		return "-"

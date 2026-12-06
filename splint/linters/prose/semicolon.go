@@ -6,7 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// semicolonFindings reports a semicolon in prose, never in a fence, an indented block or a code span.
 func semicolonFindings(files []*model.ProseFile) []Result {
 	var found []Result
 	for _, file := range files {
@@ -25,5 +24,4 @@ func semicolonFindings(files []*model.ProseFile) []Result {
 	return found
 }
 
-// semicolonMessage names the rewrite: one sentence, cut to fit.
 const semicolonMessage = "a semicolon joins two sentences. Condense them into one, or end the first and start the next."

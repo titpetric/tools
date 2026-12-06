@@ -1,12 +1,3 @@
-// Package deprecated reports every use of a symbol whose doc comment marks it
-// Deprecated, at the line the use is written on.
-//
-// The doc comment is the Go convention: a paragraph that opens
-// "Deprecated:" and says what to use instead. The parse keeps the doc, so the
-// linter builds the set of marked symbols first and then asks the reference
-// index which declarations reach one. Each reaching file is read again with
-// the AST, because the document records a reference against the declaration
-// and not the line it sits on, and a reader removing a symbol needs the line.
 package deprecated
 
 import (
@@ -25,33 +16,26 @@ import (
 	"github.com/titpetric/tools/splint/refindex"
 )
 
-// Name selects the linter and labels its issues.
 const Name = "deprecated"
 
-// RuleUse is the one rule this linter reports under.
 const RuleUse = "use"
 
-// Linter reports a use of a symbol marked Deprecated.
 type Linter struct{}
 
-// New returns a linter that reads the Deprecated paragraph of every doc comment.
 func New() *Linter {
 	return &Linter{}
 }
 
-// Name selects the linter on a --linters list and labels its issues.
 func (l *Linter) Name() string {
 	return Name
 }
 
-// marked is one symbol a doc comment marked Deprecated.
 type marked struct {
 	key      refindex.Key
 	reason   string
 	position model.Position
 }
 
-// Lint reports every use of a symbol marked Deprecated in its doc comment.
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	results := Results{}
 	symbols := markedSymbols(root)
@@ -95,7 +79,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	return results, nil
 }
 
-// markedSymbols is every declaration whose doc carries a Deprecated paragraph.
 func markedSymbols(root *model.DocumentRoot) []marked {
 	var out []marked
 
@@ -121,7 +104,6 @@ func markedSymbols(root *model.DocumentRoot) []marked {
 	return out
 }
 
-// declarations is the types, constants, variables and funcs of a definition.
 func declarations(def *model.Definition) model.DeclarationList {
 	out := model.DeclarationList{}
 	out = append(out, def.Types...)
@@ -131,7 +113,6 @@ func declarations(def *model.Definition) model.DeclarationList {
 	return out
 }
 
-// deprecatedText returns the reason a doc comment gives, or "" for one that marks nothing.
 func deprecatedText(doc string) string {
 	for _, line := range strings.Split(doc, "\n") {
 		line = strings.TrimSpace(line)
@@ -142,19 +123,16 @@ func deprecatedText(doc string) string {
 	return ""
 }
 
-// sources parses the files a use may sit in, once.
 type sources struct {
 	root  string
 	fset  *token.FileSet
 	files map[string]*ast.File
 }
 
-// newSources returns a reader of root's files.
 func newSources(root *model.DocumentRoot) *sources {
 	return &sources{root: root.Root, fset: token.NewFileSet(), files: map[string]*ast.File{}}
 }
 
-// parsed returns the file at a root relative path, or nil when it does not parse.
 func (s *sources) parsed(name string) *ast.File {
 	if file, known := s.files[name]; known {
 		return file
@@ -167,7 +145,6 @@ func (s *sources) parsed(name string) *ast.File {
 	return file
 }
 
-// uses returns every position a marked symbol is written at in a reference's file.
 func (s *sources) uses(symbol marked, ref refindex.Ref, root string) []model.Position {
 	at := ref.Decl.Position(ref.Pkg)
 	if root == "" {
@@ -245,7 +222,6 @@ func (s *sources) uses(symbol marked, ref refindex.Ref, root string) []model.Pos
 	return found
 }
 
-// importAliases maps the name a file reaches an import by to its path.
 func importAliases(file *ast.File) map[string]string {
 	out := map[string]string{}
 	for _, spec := range file.Imports {

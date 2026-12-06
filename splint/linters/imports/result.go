@@ -9,32 +9,20 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one finding, in the terms this linter thinks in.
 type Result struct {
-	// Rule is which of the import rules the finding is under.
 	Rule string
 
-	// Severity is how much it means. A rule about what a file writes is an
-	// error, because the file is not what the tree says a file is; a rule
-	// about how far something has spread is a warning, because that is a
-	// reading and no defect.
 	Severity model.Severity
 
-	// Position is the location.
 	Position model.Position
 
-	// Symbol is the import or the name the finding is about, and is empty for
-	// a finding about a block.
 	Symbol string
 
-	// Message is the finding in a sentence.
 	Message string
 
-	// Fixable reports a finding splint fix clears.
 	Fixable bool
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	issue := model.Issue{
 		Linter:   Name,
@@ -50,29 +38,23 @@ func (r Result) Issue() model.Issue {
 	return issue
 }
 
-// Results is what the linter found and what it counted.
 type Results struct {
 	findings []Result
 	packages map[string]*Metric
 	order    []string
 
-	// spread is how far every import path of the tree has reached, and files
-	// how many files the count covers.
 	spread []*Spread
 	files  int
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -83,7 +65,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -92,12 +73,10 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the count per package and per dependency.
 func (r Results) Statistics() []model.Statistics {
 	return []model.Statistics{r.perPackage(), r.perDependency()}
 }
 
-// perPackage is what the import rules read in every package.
 func (r Results) perPackage() model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var files, names, collisions, considered, formatted, unused, unresolved int
@@ -136,12 +115,6 @@ func (r Results) perPackage() model.Statistics {
 	)
 }
 
-// perDependency is how far every import path has reached into the tree.
-//
-// One file is the clean reading and the baseline of the column. The table
-// lists a package of the tree and a package of the standard library and
-// never judges them: how far either reaches is a fact about the structure and
-// says nothing about a dependency taken on.
 func (r Results) perDependency() model.Statistics {
 	rows := make([][]string, 0, len(r.spread))
 	external, spread := 0, 0
@@ -172,7 +145,6 @@ func (r Results) perDependency() model.Statistics {
 	)
 }
 
-// count records what one package held, and returns what to record against.
 func (r *Results) count(def *model.Definition, names int) *Metric {
 	path := def.Package.ImportPath
 	if path == "" {
@@ -186,8 +158,6 @@ func (r *Results) count(def *model.Definition, names int) *Metric {
 	return metric
 }
 
-// packageMetric is the metric that counts a package, added when the package
-// has no count yet.
 func (r *Results) packageMetric(path string) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -206,7 +176,6 @@ func (r *Results) packageMetric(path string) *Metric {
 	return metric
 }
 
-// add records one finding against the package that holds it.
 func (r *Results) add(metric *Metric, result Result) {
 	r.findings = append(r.findings, result)
 	if result.Rule == RuleCollision {

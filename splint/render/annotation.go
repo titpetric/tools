@@ -10,11 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/report"
 )
 
-// Annotations writes every finding as a GitHub Actions workflow command:
-//
-//	::warning file=frontend/view/page.go,line=42,title=godoc/missing::Page - exported symbol lacks a godoc comment
-//
-// A report with no findings gets one line saying so.
 func Annotations(w io.Writer, found *report.Report) error {
 	if found.Len() == 0 {
 		_, err := io.WriteString(w, empty(found)+"\n")
@@ -30,7 +25,6 @@ func Annotations(w io.Writer, found *report.Report) error {
 	return nil
 }
 
-// Annotation is one finding as a workflow command.
 func Annotation(issue model.Issue) string {
 	properties := []string{"file=" + escapeProperty(issue.Position.Path())}
 
@@ -53,9 +47,6 @@ func Annotation(issue model.Issue) string {
 		strings.Join(properties, ","), escapeData(message))
 }
 
-// annotationKind is the command that reports a level. GitHub has three
-// and slog has four: debug is not an annotation, and reads as the notice the
-// level below a warning reads as.
 func annotationKind(severity model.Severity) string {
 	switch {
 	case severity >= model.SeverityError:
@@ -66,8 +57,6 @@ func annotationKind(severity model.Severity) string {
 	return "notice"
 }
 
-// escapeData is the escaped form of a message: the runner reads a command up to
-// the first line ending. A percent opens an escape.
 func escapeData(value string) string {
 	return strings.NewReplacer(
 		"%", "%25",
@@ -76,9 +65,6 @@ func escapeData(value string) string {
 	).Replace(value)
 }
 
-// escapeProperty is the escaped form of a property value: the same. The
-// two characters that separate the properties from each other and from the
-// message.
 func escapeProperty(value string) string {
 	return strings.NewReplacer(
 		"%", "%25",

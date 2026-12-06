@@ -8,32 +8,20 @@ import (
 	"strings"
 )
 
-// testID names one test or benchmark.
 type testID struct {
 	Dir  string
 	Name string
 }
 
-// selection is what a run will start.
 type selection struct {
 	Tests   map[testID]bool
 	Benches map[testID]bool
 
-	// Changed is every changed symbol, and TotalTests is how many test
-	// functions the tree holds. The scan compares the first with the tests
-	// that ran from the second.
 	Changed      []changedFunc
 	TotalTests   int
 	TotalBenches int
 }
 
-// selectChanged maps every changed function to the tests that exercise it.
-//
-// A test that changed runs itself. A benchmark that changed runs itself under
-// -benchtime 10s. A changed function runs the tests of its own directory that
-// name it, Test<Func> and for a method on T every Test<T>*, and the tests that
-// reach it through a helper of that package. A test in another package runs
-// when its file imports the changed package and its body writes the name.
 func selectChanged(inv *inventory, changed []changedFunc, verbose bool, said io.Writer) *selection {
 	sel := &selection{Tests: map[testID]bool{}, Benches: map[testID]bool{}, Changed: changed}
 
@@ -62,8 +50,6 @@ func selectChanged(inv *inventory, changed []changedFunc, verbose bool, said io.
 
 		matched := sameDir(inv, one, sel)
 
-		// An internal method is reached through the functions on its type.
-		// Running their tests covers the method without naming it.
 		if !ast.IsExported(one.Name) && one.Receiver != "" {
 			if via := invokers(inv, one, sel); len(via) > 0 {
 				matched = true
@@ -75,9 +61,6 @@ func selectChanged(inv *inventory, changed []changedFunc, verbose bool, said io.
 			matched = true
 		}
 
-		// A name and a call both miss a function whose tests are named for
-		// the behaviour they check. The tests of its package are then the
-		// tests of the change, and running them is the narrow answer left.
 		if !matched {
 			selectPackage(inv, one, sel)
 			if verbose {
@@ -89,8 +72,6 @@ func selectChanged(inv *inventory, changed []changedFunc, verbose bool, said io.
 	return sel
 }
 
-// invokers selects the tests that exercise a function on the changed method's
-// receiver, and reports whether one did.
 func invokers(inv *inventory, one changedFunc, sel *selection) []string {
 	index := inv.Dirs[one.Dir]
 	if index == nil {
@@ -123,8 +104,6 @@ func invokers(inv *inventory, one changedFunc, sel *selection) []string {
 	return out
 }
 
-// changedOf is a changedFunc for a declaration, used to follow an internal
-// method to the functions that call it.
 func changedOf(dir, importPath string, fn *funcDecl) changedFunc {
 	return changedFunc{
 		Dir:        dir,
@@ -138,8 +117,6 @@ func changedOf(dir, importPath string, fn *funcDecl) changedFunc {
 	}
 }
 
-// sameDir selects the tests of the changed function's own directory and
-// reports whether one named or reached it.
 func sameDir(inv *inventory, one changedFunc, sel *selection) bool {
 	index := inv.Dirs[one.Dir]
 	if index == nil {
@@ -159,7 +136,6 @@ func sameDir(inv *inventory, one changedFunc, sel *selection) bool {
 	return matched
 }
 
-// selectPackage selects every test of the changed function's directory.
 func selectPackage(inv *inventory, one changedFunc, sel *selection) {
 	index := inv.Dirs[one.Dir]
 	if index == nil {
@@ -173,8 +149,6 @@ func selectPackage(inv *inventory, one changedFunc, sel *selection) {
 	}
 }
 
-// otherDirs selects the tests whose file imports the changed package and
-// writes the name, and reports whether one did.
 func otherDirs(inv *inventory, one changedFunc, sel *selection) bool {
 	if one.ImportPath == "" {
 		return false
@@ -201,8 +175,6 @@ func otherDirs(inv *inventory, one changedFunc, sel *selection) bool {
 	return matched
 }
 
-// named reports the convention that pairs a test with what it tests:
-// Test<Func>, and for a method on type T every Test<T>*.
 func named(one changedFunc, tf *testFunc) bool {
 	if tf.Kind != kindTest {
 		return false
@@ -213,14 +185,6 @@ func named(one changedFunc, tf *testFunc) bool {
 	return strings.HasPrefix(tf.Name, "Test"+upperFirst(one.Name))
 }
 
-// reaches reports whether a test reaches the changed function through the
-// helpers of its own package.
-//
-// A test reads as a description of what it covers, not as the name of the
-// function under it: TestRunReportsTheFixture calls runArgs, which calls run.
-// The walk follows a test helper's calls and stops at the product code: a
-// function the helper calls is a function the test exercises, and what that
-// function calls in turn is its own business.
 func reaches(index *dirIndex, tf *testFunc, one changedFunc) bool {
 	if tf.Refs[one.Name] {
 		return true
@@ -257,12 +221,10 @@ func reaches(index *dirIndex, tf *testFunc, one changedFunc) bool {
 	return false
 }
 
-// testHelper reports a function a test file declares to help its tests.
 func testHelper(fn *funcDecl) bool {
 	return fn.Kind == kindFunc && strings.HasSuffix(fn.File, "_test.go")
 }
 
-// keys lists a call set in a stable order.
 func keys(set map[string]bool) []string {
 	out := make([]string, 0, len(set))
 	for key := range set {
@@ -272,7 +234,6 @@ func keys(set map[string]bool) []string {
 	return out
 }
 
-// writeList writes what a run would start, one name per line.
 func (s *selection) writeList(w io.Writer) error {
 	for _, id := range s.ids() {
 		if _, err := fmt.Fprintln(w, id.Name); err != nil {
@@ -282,7 +243,6 @@ func (s *selection) writeList(w io.Writer) error {
 	return nil
 }
 
-// ids is every selected test and benchmark in a stable order.
 func (s *selection) ids() []testID {
 	out := make([]testID, 0, len(s.Tests)+len(s.Benches))
 	for id := range s.Tests {

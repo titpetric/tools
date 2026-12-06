@@ -15,11 +15,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// Load reads one package into its definitions.
-//
-// Load skips a file holding a build tag: the loaded syntax is what the
-// default build constraints selected. A tagged file that came through with
-// it would read under constraints its author never meant.
 func Load(in *Target, options splint.Options) ([]*model.Definition, error) {
 	if in == nil || in.Syntax == nil {
 		return nil, fmt.Errorf("no syntax loaded for package: %s", in.Package)
@@ -39,7 +34,6 @@ func Load(in *Target, options splint.Options) ([]*model.Definition, error) {
 	for _, file := range pkg.Syntax {
 		filename := path.Base(fset.Position(file.Pos()).Filename)
 		if !strings.HasSuffix(filename, ".go") {
-			// skip test packages that don't end in .go
 			continue
 		}
 
@@ -49,7 +43,6 @@ func Load(in *Target, options splint.Options) ([]*model.Definition, error) {
 		}
 
 		if tags := BuildTags(src); len(tags) > 0 {
-			// skipped files with build tags
 			continue
 		}
 
@@ -57,8 +50,6 @@ func Load(in *Target, options splint.Options) ([]*model.Definition, error) {
 		facts = append(facts, fileFacts(fset, file, src, options.IncludeImports))
 	}
 
-	// The loader requests types. The collector resolves an identifier
-	// against the package scope and never guesses at it.
 	sink := collector.NewCollector(fset, pkg.TypesInfo, pkg.Types)
 
 	insp := inspector.New(files)
@@ -75,7 +66,6 @@ func Load(in *Target, options splint.Options) ([]*model.Definition, error) {
 		}
 	}
 
-	// Attach the package information to all returned definitions
 	for _, def := range results {
 		def.ImportPath = in.Package.ImportPath
 		def.ID = in.Package.ID
@@ -86,10 +76,6 @@ func Load(in *Target, options splint.Options) ([]*model.Definition, error) {
 	return results, nil
 }
 
-// excludedTests reads the test files the toolchain left out of a package and
-// the constraint each holds. The loader lists a file left out for its name
-// as well, handler_windows_test.go on linux. That one writes no
-// constraint. It stays out of the set.
 func excludedTests(ignored []string) (model.StringSet, error) {
 	var excluded model.StringSet
 	for _, filename := range ignored {

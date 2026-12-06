@@ -12,7 +12,6 @@ var (
 	linkReference = regexp.MustCompile(`^\s*\[[^\]]+\]:\s`)
 )
 
-// CanonicalMarkdown reports the ways a doc comment departs from canonical markdown.
 func CanonicalMarkdown(doc string) []string {
 	doc = strings.TrimRight(doc, "\n")
 	if strings.TrimSpace(doc) == "" {
@@ -90,7 +89,6 @@ func CanonicalMarkdown(doc string) []string {
 	return issues
 }
 
-// fence reports a fenced code block marker, which indents by three spaces at most.
 func fence(line string) string {
 	trimmed := strings.TrimLeft(line, " ")
 	if len(line)-len(trimmed) > 3 {
@@ -105,7 +103,6 @@ func fence(line string) string {
 	return ""
 }
 
-// spaceInCodeSpan reports a space just inside a pair of backticks.
 func spaceInCodeSpan(line string) bool {
 	for i := 0; i < len(line); i++ {
 		if line[i] != '`' {
@@ -124,7 +121,6 @@ func spaceInCodeSpan(line string) bool {
 	return false
 }
 
-// headingLevel reports how many # open a line.
 func headingLevel(line string) (int, bool) {
 	level := 0
 	for level < len(line) && line[level] == '#' {

@@ -4,7 +4,6 @@ import (
 	"testing"
 )
 
-// counts is the skeletons of one block of prose.
 func counts(text string, size int) *Counts {
 	return Count(&Corpus{Blocks: []Block{{File: "a.go", Line: 1, Text: text}}}, size)
 }
@@ -23,9 +22,6 @@ func TestMask(t *testing.T) {
 	}
 }
 
-// Both sentences keep two function words inside one window of three. Spread
-// them further apart and no shape survives at that size. The -n flag exists
-// for that.
 func TestCountShape(t *testing.T) {
 	first := counts("The frame is what the pool reuses.", 3)
 	second := counts("The panel is what the writer opens.", 3)

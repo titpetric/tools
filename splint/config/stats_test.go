@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/config"
 )
 
-// TestAddFixedCreatesTheFile covers the first fix run on a machine that has
-// no counter yet.
 func TestAddFixedCreatesTheFile(t *testing.T) {
 	userConfig(t)
 
@@ -22,8 +20,6 @@ func TestAddFixedCreatesTheFile(t *testing.T) {
 	assert.Equal(t, 3, stats.Imports.Fixed)
 }
 
-// TestAddFixedAccumulates covers the counter being what it says: how many
-// times a file has been rewritten, across runs and across trees.
 func TestAddFixedAccumulates(t *testing.T) {
 	userConfig(t)
 
@@ -36,8 +32,6 @@ func TestAddFixedAccumulates(t *testing.T) {
 	assert.Equal(t, 7, stats.Imports.Fixed)
 }
 
-// TestAddFixedKeepsComments is why AddFixed writes the counter through the
-// node tree and never re-encodes it from the struct.
 func TestAddFixedKeepsComments(t *testing.T) {
 	userConfig(t)
 
@@ -61,8 +55,6 @@ imports:
 	assert.Equal(t, 6, stats.Imports.Fixed)
 }
 
-// TestAddFixedIsNotWrittenBesideTheTree is the change this test file exists
-// for: a run that rewrote a file leaves the tree it rewrote alone.
 func TestAddFixedIsNotWrittenBesideTheTree(t *testing.T) {
 	userConfig(t)
 
@@ -74,7 +66,6 @@ func TestAddFixedIsNotWrittenBesideTheTree(t *testing.T) {
 	assert.Empty(t, entries, "the counter was written into the tree")
 }
 
-// TestLoadStatsWithoutAFile covers a machine that has never run the fixer.
 func TestLoadStatsWithoutAFile(t *testing.T) {
 	userConfig(t)
 
@@ -83,8 +74,6 @@ func TestLoadStatsWithoutAFile(t *testing.T) {
 	assert.Equal(t, 0, stats.Imports.Fixed)
 }
 
-// userConfig points the counter at a directory of the test's own. A run of
-// the suite neither reads nor writes the counter of whoever is running it.
 func userConfig(t *testing.T) string {
 	t.Helper()
 

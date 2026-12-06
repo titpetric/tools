@@ -1,9 +1,3 @@
-// Package testfacts reads what the integration rule needs from the test
-// declarations of a package, the same way for both parsers.
-//
-// The facts come off the source every declaration holds before the parse
-// trims it. The two parsers pass the same text to the same scanner and
-// cannot disagree about what a literal holds.
 package testfacts
 
 import (
@@ -15,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Fill records the string literals of the test declarations, before the sources clear.
 func Fill(def *model.Definition) {
 	for _, decl := range def.Order() {
 		if !decl.IsTestScope() || decl.Source == "" {
@@ -25,17 +18,11 @@ func Fill(def *model.Definition) {
 	}
 }
 
-// literals returns the string literals the source writes, unquoted, sorted and
-// deduplicated. A raw string and an interpreted one read the same. An
-// import path is no literal of a declaration, because the source of a
-// declaration holds no import.
 func literals(source string) []string {
 	fset := token.NewFileSet()
 	file := fset.AddFile("", fset.Base(), len(source))
 
 	var s scanner.Scanner
-	// The source is a declaration out of context. An error means a
-	// fragment the scanner did not expect. The scan goes on past it.
 	s.Init(file, []byte(source), nil, 0)
 
 	seen := map[string]bool{}

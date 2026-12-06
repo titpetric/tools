@@ -9,9 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/resolve"
 )
 
-// tree is two services that each hold a model package, a storage package under
-// one of them. One file that spells out an import the rest of the tree
-// only reaches by name.
 func tree() *model.DocumentRoot {
 	module := &model.Module{
 		Path: "example.com/app",
@@ -61,7 +58,6 @@ func tree() *model.DocumentRoot {
 	return root
 }
 
-// find returns the package of a directory, as the tests name it.
 func find(root *model.DocumentRoot, dir string) *model.Definition {
 	for _, def := range root.Packages {
 		if def.Package.Path == "./"+dir {
@@ -71,8 +67,6 @@ func find(root *model.DocumentRoot, dir string) *model.Definition {
 	return nil
 }
 
-// TestLookupPrefersTheNearestPackage is the claim goimports cannot make: the
-// same name means a different package in each service.
 func TestLookupPrefersTheNearestPackage(t *testing.T) {
 	root := tree()
 	index := resolve.New(root, nil)
@@ -98,8 +92,6 @@ func TestLookupPrefersTheNearestPackage(t *testing.T) {
 	}
 }
 
-// TestLookupLearnsFromTheTree covers a dependency placed by what another file
-// already writes, with no module cache read and nothing asked of the network.
 func TestLookupLearnsFromTheTree(t *testing.T) {
 	root := tree()
 	index := resolve.New(root, nil)
@@ -113,8 +105,6 @@ func TestLookupLearnsFromTheTree(t *testing.T) {
 	assert.Equal(t, resolve.SourceTree, result.Source)
 }
 
-// TestLookupFallsBackToTheModuleRequirement covers a name nothing in the tree
-// writes yet, placed by the last segment of a required module.
 func TestLookupFallsBackToTheModuleRequirement(t *testing.T) {
 	index := resolve.New(tree(), nil)
 
@@ -123,8 +113,6 @@ func TestLookupFallsBackToTheModuleRequirement(t *testing.T) {
 	assert.Equal(t, resolve.SourceModule, result.Source)
 }
 
-// TestLookupAliasWins covers the escape hatch: a name the configuration named
-// resolves to what it says, before any other source.
 func TestLookupAliasWins(t *testing.T) {
 	root := tree()
 	index := resolve.New(root, map[string]string{"model": "example.com/other/model"})
@@ -134,9 +122,6 @@ func TestLookupAliasWins(t *testing.T) {
 	assert.Equal(t, resolve.SourceAlias, result.Source)
 }
 
-// TestLookupReportsAmbiguity covers two paths answering to one name: nothing
-// resolves and the result names both, because a formatter guessing between them
-// writes the wrong import half the time.
 func TestLookupReportsAmbiguity(t *testing.T) {
 	root := tree()
 	root.Packages[7].Files[0].ImportDecls[0].Specs = append(
@@ -150,9 +135,6 @@ func TestLookupReportsAmbiguity(t *testing.T) {
 	assert.Equal(t, []string{"example.com/other/assert", "github.com/stretchr/testify/assert"}, result.Candidates)
 }
 
-// TestLookupFindsNothing covers the name that has to be an error: no
-// configuration names it, no package of the tree holds it, no file writes
-// it and no required module ends in it.
 func TestLookupFindsNothing(t *testing.T) {
 	root := tree()
 
@@ -162,10 +144,6 @@ func TestLookupFindsNothing(t *testing.T) {
 	assert.Empty(t, result.Source)
 }
 
-// TestIndex_Name covers the name a path goes by, and the one case where the
-// path says nothing: a path of the tree's own modules that no package of it
-// answers to. Reading the last segment as the name there drops the import of a
-// package called something else, which the file still reaches.
 func TestIndex_Name(t *testing.T) {
 	index := resolve.New(tree(), nil)
 
@@ -189,9 +167,6 @@ func TestIndex_Name(t *testing.T) {
 	}
 }
 
-// TestIndex_Moved covers the import nobody rewrote after the package behind it
-// moved: the path names no package of the tree and one package of the tree
-// answers to the name from another directory.
 func TestIndex_Moved(t *testing.T) {
 	index := resolve.New(tree(), nil)
 
@@ -222,9 +197,6 @@ func TestIndex_Moved(t *testing.T) {
 		"three packages answer to model and the result names all of them")
 }
 
-// TestMovedKeepsTheFileBuilding covers the package whose directory the path
-// ends in and whose name it does not: the file writes the base name of the
-// path it holds, and a package called something else does not compile under it.
 func TestMovedKeepsTheFileBuilding(t *testing.T) {
 	root := tree()
 	root.Packages = append(root.Packages, &model.Definition{
@@ -241,9 +213,6 @@ func TestMovedKeepsTheFileBuilding(t *testing.T) {
 		"an alias says what the file writes, and cli is what it writes")
 }
 
-// TestMovedReadsARenamedDirectory covers the move no trailing segment places:
-// the directory took a new name and the package clause under it did not. One
-// package of the module writes the name, which is the one the file reaches.
 func TestMovedReadsARenamedDirectory(t *testing.T) {
 	root := tree()
 	root.Packages = append(root.Packages, &model.Definition{
@@ -256,9 +225,6 @@ func TestMovedReadsARenamedDirectory(t *testing.T) {
 	assert.Equal(t, resolve.SourceMoved, result.Source)
 }
 
-// TestMovedLeavesARequiredModuleAlone covers a module the go.mod requires from
-// under the tree's own path: splint sits inside titpetric/tools that way. The
-// tree holds no package under that path, and nothing moved.
 func TestMovedLeavesARequiredModuleAlone(t *testing.T) {
 	root := tree()
 	root.Modules[0].Requires = append(root.Modules[0].Requires, model.Require{Path: "example.com/app/tool", Version: "v1.0.0"})
@@ -266,8 +232,6 @@ func TestMovedLeavesARequiredModuleAlone(t *testing.T) {
 	assert.False(t, resolve.New(root, nil).Moved(model.ImportSpec{Path: "example.com/app/tool/storage"}).Found())
 }
 
-// TestLookupStopsAtTheModule covers a package of another module: code reaches
-// it by importing that module. The walk up does not find it.
 func TestLookupStopsAtTheModule(t *testing.T) {
 	root := tree()
 	nested := &model.Module{Path: "example.com/app/service2/tool"}

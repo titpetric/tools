@@ -12,24 +12,14 @@ import (
 	"strings"
 )
 
-// Baseline is a corpus measured once and kept.
-//
-// The default is the Go standard library: two million words of comments by a
-// team that writes Go for a living. A shape they use freely belongs to the
-// language. One they never use belongs to the writer.
 type Baseline struct {
-	// Name is the tree the prose came from, and Size the gram length. A run
-	// differing on either rebuilds.
 	Name string `json:"name"`
 	Size int    `json:"size"`
 
-	// Counts and Density are the measure.
 	Counts  *Counts `json:"counts"`
 	Density Density `json:"density"`
 }
 
-// CachePath is where the kept measure goes: beside splint.yml, in the
-// configuration directory for the current user.
 func CachePath() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -38,7 +28,6 @@ func CachePath() (string, error) {
 	return filepath.Join(dir, "splint-prose.json"), nil
 }
 
-// LoadBaseline measures a tree, or reads the cache holding the same measure.
 func LoadBaseline(path string, size int) (*Baseline, error) {
 	file, pathErr := CachePath()
 	if pathErr == nil {
@@ -66,7 +55,6 @@ func LoadBaseline(path string, size int) (*Baseline, error) {
 	return baseline, nil
 }
 
-// readBaseline reads the kept measure.
 func readBaseline(file string) (*Baseline, error) {
 	body, err := os.ReadFile(file)
 	if err != nil {
@@ -84,8 +72,6 @@ func readBaseline(file string) (*Baseline, error) {
 	return baseline, nil
 }
 
-// writeBaseline keeps the measure, and says nothing where it cannot: the run
-// that wanted the baseline already holds one.
 func writeBaseline(file string, baseline *Baseline) {
 	body, err := json.Marshal(baseline)
 	if err != nil {
@@ -97,18 +83,12 @@ func writeBaseline(file string, baseline *Baseline) {
 	os.WriteFile(file, body, 0o644)
 }
 
-// The trees whose prose answers to nobody here.
 var baselineSkip = map[string]bool{
 	"vendor":   true,
 	"testdata": true,
 	".git":     true,
 }
 
-// readTree reads the comment blocks of a tree of Go, and builds the baseline.
-//
-// It walks the files and skips the splint parsers. The standard library is no
-// tree splint lints. A parse of it would resolve every package through the
-// toolchain to reach comments the text already holds.
 func readTree(root string) (*Corpus, error) {
 	corpus := &Corpus{}
 
@@ -140,10 +120,6 @@ func readTree(root string) (*Corpus, error) {
 	return corpus, nil
 }
 
-// readGo adds one file's comment blocks.
-//
-// A file that fails to parse drops out. The baseline is two million words and
-// one unreadable file changes no rate it reports.
 func readGo(corpus *Corpus, root, path string) {
 	source, err := os.ReadFile(path)
 	if err != nil {
@@ -170,8 +146,6 @@ func readGo(corpus *Corpus, root, path string) {
 	}
 }
 
-// generated reports whether a file says a program wrote it, in the form
-// cmd/go states.
 func generated(file *ast.File) bool {
 	for _, group := range file.Comments {
 		for _, line := range group.List {
@@ -183,8 +157,6 @@ func generated(file *ast.File) bool {
 	return false
 }
 
-// license reports whether a block is a copyright header. Every file of a
-// large tree repeats the same one, and counting it measures the file count.
 func license(text string) bool {
 	return strings.HasPrefix(text, "Copyright ") || strings.HasPrefix(text, "Use of this source code")
 }

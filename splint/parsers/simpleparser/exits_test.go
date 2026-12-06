@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// TestExits counts the ways each function leaves: a return, a call that ends
-// the program. A body running off its end. A literal's return is its own.
 func TestExits(t *testing.T) {
 	t.Parallel()
 

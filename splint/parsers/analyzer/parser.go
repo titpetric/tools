@@ -12,32 +12,18 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// ParserName is what a document says produced it, and what --parser takes to
-// select it.
 const ParserName = "astparser"
 
-// Parser reads Go source through go/ast and x/tools, which is the exact
-// reading: the toolchain resolves the packages, so what comes out is what the
-// compiler sees.
-//
-// The parser runs slower than simpleparser and stops on source that does not
-// build. A parse moves the process into the tree, where the toolchain
-// resolves a pattern and the loader reads files, and moves it back when it
-// ends. A relative path the caller holds resolves where the command ran.
 type Parser struct {
 	options splint.Options
 
-	// tagged collects the test files behind a build constraint over the
-	// walk, for DocumentRoot.Tagged.
 	tagged model.DefinitionList
 }
 
-// New returns a parser for the options given.
 func New(options splint.Options) *Parser {
 	return &Parser{options: options}
 }
 
-// Parse reads the tree and returns the document, back in the directory it started in.
 func (p *Parser) Parse(ctx context.Context) (*model.DocumentRoot, error) {
 	root, err := filepath.Abs(p.options.SourcePath)
 	if err != nil {
@@ -70,8 +56,6 @@ func (p *Parser) Parse(ctx context.Context) (*model.DocumentRoot, error) {
 	return doc, nil
 }
 
-// definitions reads every package the options reach, recursively when the
-// pattern says so and the one package in the source path when it does not.
 func (p *Parser) definitions(ctx context.Context, doc *model.DocumentRoot, root string) ([]*model.Definition, error) {
 	var defs []*model.Definition
 
@@ -85,9 +69,6 @@ func (p *Parser) definitions(ctx context.Context, doc *model.DocumentRoot, root 
 			return nil, err
 		}
 	} else {
-		// Resolved before walking: the walk moves the process into the tree,
-		// and a relative source path stops resolving to the same place until
-		// Parse puts it back.
 		module, err := FindModule(p.options.SourcePath)
 		if err != nil {
 			return nil, err
@@ -107,8 +88,6 @@ func (p *Parser) definitions(ctx context.Context, doc *model.DocumentRoot, root 
 	return defs, nil
 }
 
-// walkModules reads every module under the root, each rooted at its own go.mod
-// so a package reports the module it actually builds under.
 func (p *Parser) walkModules(ctx context.Context, doc *model.DocumentRoot, root string, modules []Module) ([]*model.Definition, error) {
 	var result []*model.Definition
 
@@ -119,15 +98,11 @@ func (p *Parser) walkModules(ctx context.Context, doc *model.DocumentRoot, root 
 			return nil, err
 		}
 
-		// ListModules already located the go.mod. There is nothing
-		// left to search for; the parser reports a module whose go.mod will not parse
-		// without one, the same as a tree that has none.
 		if module, err := ReadModule(m.Filename); err == nil {
 			setModule(defs, module)
 			doc.AddModule(module)
 		}
 
-		// Paths are relative to the root of the parse.
 		if rel := strings.TrimPrefix(strings.TrimPrefix(m.Dir, root), string(filepath.Separator)); rel != "" {
 			for _, def := range append(defs, p.tagged[from:]...) {
 				def.Package.Path = "." + filepath.Join(rel, strings.TrimPrefix(def.Package.Path, "."))
@@ -139,7 +114,6 @@ func (p *Parser) walkModules(ctx context.Context, doc *model.DocumentRoot, root 
 	return result, nil
 }
 
-// walkPackage reads every package under one source path.
 func (p *Parser) walkPackage(ctx context.Context, sourcePath string) ([]*model.Definition, error) {
 	defer runtime.GC()
 
@@ -164,9 +138,6 @@ func (p *Parser) walkPackage(ctx context.Context, sourcePath string) ([]*model.D
 			return nil, err
 		}
 
-		// The toolchain compiles a white box test into the package it tests. The
-		// listing names it the same. The scope differs. The parser names it as
-		// one here.
 		if pkg.TestPackage && !strings.HasSuffix(pkg.Package, "_test") {
 			pkg.Package += "_test"
 			pkg.ImportPath += "_test"
@@ -190,18 +161,14 @@ func (p *Parser) walkPackage(ctx context.Context, sourcePath string) ([]*model.D
 	return defs, nil
 }
 
-// trim drops what the options leave out: the sources, plus the half of the
-// files that belongs to the other package.
 func (p *Parser) trim(defs []*model.Definition) {
 	for _, def := range defs {
-		// The literals come off the sources. They go first.
 		if p.options.IncludeTestFacts && p.options.IncludeTests {
 			testfacts.Fill(def)
 		}
 		if !p.options.IncludeSources {
 			def.ClearSource()
 		}
-		// The calls are a fact of the integration rule, which follows them.
 		if !p.options.IncludeTestFacts {
 			for _, decl := range def.Funcs {
 				decl.Calls = nil
@@ -219,8 +186,6 @@ func (p *Parser) trim(defs []*model.Definition) {
 	}
 }
 
-// setModule records the go.mod on every package extracted from it. A package
-// that travels alone still has to say what it builds against.
 func setModule(defs []*model.Definition, module *model.Module) {
 	if module == nil {
 		return
@@ -230,8 +195,6 @@ func setModule(defs []*model.Definition, module *model.Module) {
 	}
 }
 
-// unique merges the definitions that name the same package, the shape the
-// two halves of a package with a white box test arrive as.
 func unique(defs []*model.Definition) []*model.Definition {
 	result := make([]*model.Definition, 0, len(defs))
 

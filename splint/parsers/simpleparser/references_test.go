@@ -14,25 +14,17 @@ func TestSelectors(t *testing.T) {
 			{pkg: "http", symbol: "Error"},
 			{pkg: "http", symbol: "StatusNotFound"},
 		}},
-		// A chained selector reaches one package through one symbol; what
-		// follows belongs to the value that returned.
 		{line: "a.B.C()", want: []selector{{pkg: "a", symbol: "B"}}},
-		// A number is not a selector. Neither is a call result.
 		{line: "x := 1.5", want: nil},
 		{line: "f().X", want: nil},
 		{line: "no selector here", want: nil},
-		// A variadic parameter reaches the package of its type. The dot in
-		// front of the name closes a "..." and opens no chain.
 		{line: "func New(opts ...vuego.LoadOption) *Service {", want: []selector{
 			{pkg: "vuego", symbol: "LoadOption"},
 		}},
-		// The "..." does not hide the text beside it either.
 		{line: "func New(baseFS fs.FS, opts ...vuego.LoadOption) *Service {", want: []selector{
 			{pkg: "fs", symbol: "FS"},
 			{pkg: "vuego", symbol: "LoadOption"},
 		}},
-		// Spreading an argument is the same token in the other position, and
-		// reaches nothing on its own.
 		{line: "f(args...)", want: nil},
 		{line: "f(m.Items...)", want: []selector{{pkg: "m", symbol: "Items"}}},
 	}
@@ -44,8 +36,6 @@ func TestSelectors(t *testing.T) {
 	}
 }
 
-// TestFileReferences covers the two things that decide a reference: the name
-// has to be one the file imports. The symbol has to hold a capital.
 func TestFileReferences(t *testing.T) {
 	src := newSource("x.go", []byte(`package p
 
@@ -65,8 +55,6 @@ func f() {
 	}
 }
 
-// TestFileReferencesSkipsShadowedNames covers a parameter named after a
-// package: inside that function the name is the parameter.
 func TestFileReferencesSkipsShadowedNames(t *testing.T) {
 	src := newSource("x.go", []byte(`package p
 
@@ -108,13 +96,6 @@ func TestTrimTypeParams(t *testing.T) {
 	}
 }
 
-// TestBodyLocalsAfterAClosingBrace covers a binding on a line that opens with
-// the brace closing the block above it.
-//
-// "} else if pkg, decl := f(); decl != nil {" binds pkg and decl. The scanner
-// reads one line at a time. That leading brace has no opener on the line;
-// counting it would put the := that follows inside a block that is not there,
-// and both names would read as packages the file reaches without importing.
 func TestBodyLocalsAfterAClosingBrace(t *testing.T) {
 	src := newSource("x.go", []byte(`package x
 

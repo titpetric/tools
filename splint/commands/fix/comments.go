@@ -13,14 +13,12 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// CommentFix is a doc comment run to trim or delete, one indexed and inclusive.
 type CommentFix struct {
 	From int
 	To   int
 	Mode comments.Unexported
 }
 
-// AddComments records the comment rewrites the policy names.
 func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 	if root == nil {
 		return
@@ -77,7 +75,6 @@ func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 	sort.Slice(p.Files, func(i, j int) bool { return p.Files[i].Path < p.Files[j].Path })
 }
 
-// commentFix is the rewrite the policy names for one declaration.
 func commentFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bool) {
 	if decl.IsExported() {
 		if policy.Exported == comments.ExportedGodoc && len(decl.Names) <= 1 && comments.OverBudget(decl) {
@@ -88,7 +85,6 @@ func commentFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bo
 	return unexportedFix(decl, policy)
 }
 
-// unexportedFix is the rewrite for an unexported function or a test function.
 func unexportedFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bool) {
 	if decl.Kind != model.FuncKind {
 		return CommentFix{}, false
@@ -110,7 +106,6 @@ func unexportedFix(decl *model.Declaration, policy comments.Policy) (CommentFix,
 	return CommentFix{}, false
 }
 
-// generatedFiles names the generated files of a definition.
 func generatedFiles(def *model.Definition) map[string]bool {
 	out := map[string]bool{}
 	for _, file := range def.Files {
@@ -121,7 +116,6 @@ func generatedFiles(def *model.Definition) map[string]bool {
 	return out
 }
 
-// applyCommentFixes trims or deletes the doc comments in the plan.
 func applyCommentFixes(text string, fixes []CommentFix) string {
 	lines := strings.Split(text, "\n")
 
@@ -145,7 +139,6 @@ func applyCommentFixes(text string, fixes []CommentFix) string {
 	return strings.Join(lines, "\n")
 }
 
-// trimOneLine keeps the first prose line and the lines that are not prose.
 func trimOneLine(lines []string) []string {
 	if len(lines) > 0 && strings.HasPrefix(strings.TrimSpace(lines[0]), "/*") {
 		return lines
@@ -179,7 +172,6 @@ func trimOneLine(lines []string) []string {
 	return out
 }
 
-// keepDirectives drops every comment line but a directive.
 func keepDirectives(lines []string) []string {
 	var out []string
 	for _, line := range lines {
@@ -190,7 +182,6 @@ func keepDirectives(lines []string) []string {
 	return out
 }
 
-// commentText is a comment line without its marker.
 func commentText(line string) string {
 	text := strings.TrimLeft(line, " \t")
 	switch {
@@ -212,18 +203,15 @@ func commentText(line string) string {
 	return strings.TrimRight(text, " \t")
 }
 
-// indentedExample reports an example a reader sees as code.
 func indentedExample(text string) bool {
 	return strings.HasPrefix(text, "\t") || strings.HasPrefix(text, "    ")
 }
 
-// fence reports a fenced code block marker.
 func fence(text string) bool {
 	text = strings.TrimSpace(text)
 	return strings.HasPrefix(text, "```") || strings.HasPrefix(text, "~~~")
 }
 
-// commentIsDirective reports an instruction to a tool.
 func commentIsDirective(line string) bool {
 	text := strings.TrimSpace(line)
 	switch {
@@ -237,7 +225,6 @@ func commentIsDirective(line string) bool {
 	return false
 }
 
-// commentSpan is one comment token and where it sits.
 type commentSpan struct {
 	start int
 	end   int
@@ -245,7 +232,6 @@ type commentSpan struct {
 	text  string
 }
 
-// scanComments lists the comment tokens of source that may not compile.
 func scanComments(src []byte) []commentSpan {
 	fset := token.NewFileSet()
 	file := fset.AddFile("", fset.Base(), len(src))
@@ -268,7 +254,6 @@ func scanComments(src []byte) []commentSpan {
 	return out
 }
 
-// deleteOrdinaryComments removes every comment but a directive or a cgo preamble.
 func deleteOrdinaryComments(text string) string {
 	src := []byte(text)
 	spans := scanComments(src)
@@ -317,7 +302,6 @@ func deleteOrdinaryComments(text string) string {
 	return string(src)
 }
 
-// preservedLines marks the directive lines and the cgo preamble lines.
 func preservedLines(src []byte, spans []commentSpan) map[int]bool {
 	out := cgoPreambleLines(src, spans)
 	for _, span := range spans {
@@ -332,7 +316,6 @@ func preservedLines(src []byte, spans []commentSpan) map[int]bool {
 	return out
 }
 
-// cgoPreambleLines marks the comment spans directly above import "C".
 func cgoPreambleLines(src []byte, spans []commentSpan) map[int]bool {
 	out := map[int]bool{}
 

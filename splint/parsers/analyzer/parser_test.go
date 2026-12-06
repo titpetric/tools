@@ -12,10 +12,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// TestParseRestoresTheWorkingDirectory covers what a caller still holds after a
-// parse. The parse moves the process into the tree it reads, because the
-// toolchain resolves a pattern from the working directory; leaving it there
-// resolved every relative path the caller had a second time against that tree.
 func TestParseRestoresTheWorkingDirectory(t *testing.T) {
 	before, err := os.Getwd()
 	if err != nil {
@@ -39,9 +35,6 @@ func TestParseRestoresTheWorkingDirectory(t *testing.T) {
 	}
 }
 
-// TestParseOfANonExistentTree covers the parse that never moves anywhere: the
-// directory stays the same. A caller reporting the failure still resolves its
-// own paths.
 func TestParseOfANonExistentTree(t *testing.T) {
 	before, err := os.Getwd()
 	if err != nil {
@@ -64,9 +57,6 @@ func TestParseOfANonExistentTree(t *testing.T) {
 	}
 }
 
-// methodTree is a module built to exercise every reach the reference scan
-// cannot see: a method on a local, a method on a struct field. A method
-// reached across packages.
 var methodTree = map[string]string{
 	"go.mod": "module example.com/tree\n\ngo 1.27.0\n",
 	"x/config.go": `package x
@@ -112,9 +102,6 @@ func Use() error {
 `,
 }
 
-// TestTestDefinitionHoldsNoNonTestDoc covers the package doc a white box test
-// shares with the package it tests. The test scope holds the test files alone,
-// so the doc of a source file is not part of it.
 func TestTestDefinitionHoldsNoNonTestDoc(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
@@ -149,9 +136,6 @@ func TestTestDefinitionHoldsNoNonTestDoc(t *testing.T) {
 	}
 }
 
-// TestMethodReferences covers what the type checker adds to the document: a
-// method call on a local or a field lands in the document, on Globals for the own
-// package and on References for an imported one.
 func TestMethodReferences(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range methodTree {
@@ -175,15 +159,11 @@ func TestMethodReferences(t *testing.T) {
 		t.Fatalf("Parse() error = %v", err)
 	}
 
-	// A method on a struct field of the own package: Ping reaches
-	// Config.Enabled with no selector naming Config anywhere.
 	ping := findFunc(t, doc, "x", "Ping")
 	if got := ping.Globals["Config"]; !slices.Contains(got, "Enabled") {
 		t.Errorf("Ping Globals[Config] = %v, want Enabled", got)
 	}
 
-	// A method on a local of the own package, from the test half: the test
-	// definition records the reach the coverage linter reads.
 	testClose := findFunc(t, doc, "x_test", "TestClose")
 	if got := testClose.Globals["Client"]; !slices.Contains(got, "Close") {
 		t.Errorf("TestClose Globals[Client] = %v, want Close", got)
@@ -192,15 +172,12 @@ func TestMethodReferences(t *testing.T) {
 		t.Errorf("TestClose Globals = %v, want the bare Open in it", testClose.Globals)
 	}
 
-	// A method on a local of an imported package: recorded dotted, under the
-	// name the file imports the package by.
 	use := findFunc(t, doc, "y", "Use")
 	if got := use.References["x"]; !slices.Contains(got, "Client.Close") {
 		t.Errorf("Use References[x] = %v, want Client.Close", got)
 	}
 }
 
-// findFunc is the one function of that name in the package of that name.
 func findFunc(t *testing.T, doc *model.DocumentRoot, pkg, name string) *model.Declaration {
 	t.Helper()
 

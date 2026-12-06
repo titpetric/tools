@@ -9,26 +9,18 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one finding, in the terms this linter thinks in.
 type Result struct {
-	// Rule is which of the linter's rules the finding is under, and Severity
-	// how much it weighs.
 	Rule     string
 	Severity model.Severity
 
-	// Symbol is the test or the file the finding is about, and Position its
-	// location.
 	Symbol   string
 	Position model.Position
 
-	// Reason is how a test crosses the boundary, for the boundary rule.
 	Reason string
 
-	// Message says what is wrong and what to do about it.
 	Message string
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	issue := model.Issue{
 		Linter:   Name,
@@ -44,24 +36,20 @@ func (r Result) Issue() model.Issue {
 	return issue
 }
 
-// Results is what the linter found and what it counted.
 type Results struct {
 	findings []Result
 	packages map[string]*Metric
 	order    []string
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -72,7 +60,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -81,7 +68,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the count as one table, of the packages holding tests.
 func (r Results) Statistics() []model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var tests, crossing, integration int
@@ -116,7 +102,6 @@ func (r Results) Statistics() []model.Statistics {
 	)}
 }
 
-// count returns the metric of a package, recording it on first sight.
 func (r *Results) count(pkg model.Package) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -132,7 +117,6 @@ func (r *Results) count(pkg model.Package) *Metric {
 	return metric
 }
 
-// add records one finding.
 func (r *Results) add(result Result) {
 	r.findings = append(r.findings, result)
 }

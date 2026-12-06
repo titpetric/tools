@@ -6,9 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// fn builds a documented method on a Linter, the shape the rule fires on in
-// practice. The receiver widens the vocabulary. A comment naming the
-// receiver's own type adds nothing.
 func fn(name, doc string, args, returns []string) *model.Declaration {
 	return &model.Declaration{
 		Kind:      model.FuncKind,
@@ -151,7 +148,6 @@ func TestFirstSentence(t *testing.T) {
 	}
 }
 
-// contains is strings.Contains, named so the case above reads as a sentence.
 func contains(haystack, needle string) bool {
 	return len(haystack) >= len(needle) && indexOf(haystack, needle) >= 0
 }

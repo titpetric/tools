@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestBaseName covers the name that reaches a path; that name decides whether
-// a file uses an import and what an alias would have to say.
 func TestBaseName(t *testing.T) {
 	tests := []struct{ path, name string }{
 		{"context", "context"},
@@ -25,9 +23,6 @@ func TestBaseName(t *testing.T) {
 		{"example.com/go-", "go-"},
 		{"example.com/v2", "example.com"},
 
-		// A major version suffix starts at v2. A path ending in /v0 or
-		// /v1 is a directory of that name; prometheus and the kubernetes
-		// api groups use that layout.
 		{"github.com/prometheus/client_golang/api/prometheus/v1", "v1"},
 		{"k8s.io/api/core/v1", "v1"},
 		{"example.com/x/v0", "v0"},
@@ -42,8 +37,6 @@ func TestBaseName(t *testing.T) {
 	}
 }
 
-// TestIsPackageName covers which of those names Go would accept written as an
-// alias. The two that are not are why a path does not always imply a name.
 func TestIsPackageName(t *testing.T) {
 	valid := []string{"context", "http", "pq", "x", "lipgloss", "yaml", "_x", "utf8", "\u00fcber"}
 	invalid := []string{"", "go-yaml", "example.com", "2fast", "a.b", "a/b", "a b"}
@@ -56,7 +49,6 @@ func TestIsPackageName(t *testing.T) {
 	}
 }
 
-// TestCgoAndFree cover the one declaration a formatter may not move.
 func TestCgoAndFree(t *testing.T) {
 	decls := model.ImportDeclList{
 		{Line: 3, EndLine: 3, Specs: []model.ImportSpec{{Path: "C"}}},

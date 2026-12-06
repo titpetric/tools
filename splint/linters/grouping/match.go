@@ -5,19 +5,11 @@ import (
 	"strings"
 )
 
-// allowlist are the filenames that hold anything.
-//
-// A package often collects its data types in one place. That file
-// holds any name.
 var allowlist = []string{
 	"model*.go",
 	"types*.go",
 }
 
-// checkPatterns reports whether any of the acceptable filenames covers the one
-// the symbol is in. A pattern is a glob because a name ending in a star stands
-// for the file and everything that starts like it. The check compares the stem as
-// well so a pattern holding no star still matches an exact name.
 func checkPatterns(patterns []string, base, baseStem string) bool {
 	for _, pattern := range patterns {
 		if matched, err := path.Match(pattern, base); err == nil && matched {
@@ -30,21 +22,9 @@ func checkPatterns(patterns []string, base, baseStem string) bool {
 	return false
 }
 
-// matchFilenames is every filename that may hold a symbol of this name and
-// receiver.
-//
-// The list opens on the fullest name, receiver and name together, and walks
-// back one word at a time, so Service.DiscoveryGet reaches
-// service_discovery_get.go, service_discovery.go and service.go. Each of those
-// also matches its singular and the noun under a doer suffix, which is
-// how Assets reaches asset.go and Checker reaches check.go. Once the walk is
-// down to two words the shorter names hold a star, because a file named for
-// half a symbol is a file the rest of the symbol is in too.
 func matchFilenames(name, receiver, defaultFile string) []string {
 	var result, partials []string
 
-	// A constructor takes its name from what it returns, so New comes off before the
-	// check reads the name: NewServer belongs in server.go.
 	name = strings.TrimPrefix(name, "New")
 
 	if name != "" {
@@ -80,14 +60,10 @@ func matchFilenames(name, receiver, defaultFile string) []string {
 		}
 	}
 
-	// A package keeps its errors together, with no file per type, and
-	// names the file for the collection.
 	if name == "Error" || strings.Contains(receiver, "Err") {
 		result = append(result, "errors.go")
 	}
 
-	// A compound receiver is also at home under its last word, so AnalyzerReport
-	// reaches report.go as well as analyzer_report.go.
 	if receiver != "" {
 		if parts := splitCamelCase(receiver); len(parts) > 1 {
 			result = append(result, matchFilename(parts[len(parts)-1]))
@@ -99,7 +75,6 @@ func matchFilenames(name, receiver, defaultFile string) []string {
 	return append(result, allowlist...)
 }
 
-// matchFilename is one name as a filename.
 func matchFilename(name string) string {
 	return toSnake(name) + ".go"
 }

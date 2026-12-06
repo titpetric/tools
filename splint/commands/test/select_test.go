@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// TestListSelectsReceiverClass covers a method change: every Test<Type>* runs,
-// which is the class of tests bound to the receiver.
 func TestListSelectsReceiverClass(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "w.go", "package t\n\ntype Worker struct{}\n\nfunc (w Worker) Run() {}\n\nfunc (w Worker) Stop() {}\n")
@@ -25,8 +23,6 @@ func TestListSelectsReceiverClass(t *testing.T) {
 	}
 }
 
-// TestListSelectsChangedTest covers the test that changed itself: it runs and
-// its package's other tests stay out.
 func TestListSelectsChangedTest(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int { return a + b }\n")
@@ -40,8 +36,6 @@ func TestListSelectsChangedTest(t *testing.T) {
 	}
 }
 
-// TestListSelectsChangedBenchmark covers the benchmark that changed: it is a
-// benchmark selection, and the run gives it -benchtime 10s.
 func TestListSelectsChangedBenchmark(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int { return a + b }\n")
@@ -55,8 +49,6 @@ func TestListSelectsChangedBenchmark(t *testing.T) {
 	}
 }
 
-// TestListSelectsCrossPackageTest covers a test in another package that calls
-// the changed exported function through the import of its package.
 func TestListSelectsCrossPackageTest(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "p/p.go", "package p\n\nfunc Hello() string { return \"hi\" }\n")

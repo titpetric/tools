@@ -26,8 +26,6 @@ func TestSentences(t *testing.T) {
 	}
 }
 
-// "If" and "when" stay off the list. An API comment states a contract, and
-// those two words are how it states one.
 func TestSubordinators(t *testing.T) {
 	reason := measure("The pool reuses the frame because the call is hot, which keeps it warm.")
 	if reason.Subordinators == 0 {

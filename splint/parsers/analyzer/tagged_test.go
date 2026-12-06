@@ -13,12 +13,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// TestParseTagged covers the second load: a test file behind a build tag
-// comes back typed, under DocumentRoot.Tagged, with the method it calls on a
-// value resolved.
-//
-// The parse moves the process into the tree it reads. This test runs
-// alone.
 func TestParseTagged(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{

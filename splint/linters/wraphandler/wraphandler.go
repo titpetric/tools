@@ -1,8 +1,3 @@
-// Package wraphandler reports an exported handler with no unexported wrapper.
-//
-// The package ports the gofsck analyzer of the same name onto
-// the splint model: the check is the same idea and the reading is different,
-// because a document is not a syntax tree.
 package wraphandler
 
 import (
@@ -13,35 +8,25 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Name selects the linter and labels its issues.
 const Name = "wraphandler"
 
-// RuleUnwrapped is the one rule this linter reports under.
 const RuleUnwrapped = "unwrapped"
 
-// The two argument types a function has to take to be an http.HandlerFunc.
 const (
 	responseWriter = "http.ResponseWriter"
 	requestPointer = "*http.Request"
 )
 
-// Linter reports an exported handler with no unexported wrapper. A handler
-// returns nothing. A test stands up a server to read what it decided; a
-// thin handler over an unexported function of the same name returning an
-// error lets the test call that function.
 type Linter struct{}
 
-// New returns the linter, which reads no settings.
 func New() *Linter {
 	return &Linter{}
 }
 
-// Name selects the linter on a --linters list and labels its issues.
 func (l *Linter) Name() string {
 	return Name
 }
 
-// Lint reports every exported handler with no unexported function behind it.
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	var results Results
 
@@ -77,8 +62,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	return results, nil
 }
 
-// handlers is every exported handler a consumer of the package can mount,
-// the set the linter measures the convention against.
 func handlers(def *model.Definition) model.DeclarationList {
 	var found model.DeclarationList
 	for _, decl := range def.Funcs {
@@ -92,18 +75,11 @@ func handlers(def *model.Definition) model.DeclarationList {
 	return found
 }
 
-// generated reports a declaration in a file nobody wrote. A generator emits
-// the shape its author chose. The person who ran it can act
-// on none of its conventions.
 func generated(def *model.Definition, decl *model.Declaration) bool {
 	file, known := def.Files.Find(decl.File)
 	return known && file.Generated
 }
 
-// isHandler reports the http.HandlerFunc signature: a response writer and a
-// request, with no return value. A function taking the two and returning an
-// error is already the testable half of the pair. This
-// check has nothing to say about it.
 func isHandler(decl *model.Declaration) bool {
 	if decl.Kind != model.FuncKind || len(decl.Returns) > 0 {
 		return false
@@ -114,10 +90,6 @@ func isHandler(decl *model.Declaration) bool {
 	return decl.Arguments[0] == responseWriter && decl.Arguments[1] == requestPointer
 }
 
-// hasWrapper reports the unexported counterpart of a handler: the same name
-// with a lower first letter, on the same receiver, returning an error. The
-// error is what makes it worth calling from a test. A counterpart that
-// returns nothing is another handler and holds none of the work.
 func hasWrapper(def *model.Definition, handler *model.Declaration) bool {
 	name := wrapperName(handler.Name)
 	receiver := handler.ReceiverTypeRef()
@@ -136,8 +108,6 @@ func hasWrapper(def *model.Definition, handler *model.Declaration) bool {
 	return false
 }
 
-// wrapperName is the name the counterpart goes by, which is the handler's with
-// a lower first letter.
 func wrapperName(name string) string {
 	runes := []rune(name)
 	if len(runes) == 0 {
@@ -147,8 +117,6 @@ func wrapperName(name string) string {
 	return string(runes)
 }
 
-// wrapperSymbol names the counterpart the way a reader refers to it. A
-// finding about a method says which type the missing method belongs to.
 func wrapperSymbol(decl *model.Declaration) string {
 	name := wrapperName(decl.Name)
 	if decl.Receiver != "" {

@@ -9,18 +9,14 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// document wraps a set of definitions into the document a linter reads.
 func document(defs ...*model.Definition) *model.DocumentRoot {
 	return &model.DocumentRoot{Packages: model.DefinitionList(defs)}
 }
 
-// definition is one package of a document, files and nothing else: the linter
-// reads the file list and never looks at a declaration.
 func definition(pkg model.Package, files ...model.File) *model.Definition {
 	return &model.Definition{Package: pkg, Files: model.FileList(files)}
 }
 
-// lint runs the linter and returns what it reported.
 func lint(t *testing.T, root *model.DocumentRoot) ([]model.Issue, model.LintReport) {
 	t.Helper()
 
@@ -39,7 +35,6 @@ func lint(t *testing.T, root *model.DocumentRoot) ([]model.Issue, model.LintRepo
 	return issues, report
 }
 
-// metric returns what the report counted against one import path.
 func metric(t *testing.T, report model.LintReport, path string) pairing.Metric {
 	t.Helper()
 
@@ -54,8 +49,6 @@ func metric(t *testing.T, report model.LintReport, path string) pairing.Metric {
 	return found
 }
 
-// TestLinter_Lint covers the shape the fixture arrives in: a package and its
-// tests as two definitions of the same directory, one file paired and one not.
 func TestLinter_Lint(t *testing.T) {
 	root := document(
 		definition(
@@ -83,8 +76,6 @@ func TestLinter_Lint(t *testing.T) {
 		t.Errorf("message = %q", issues[0].Message)
 	}
 
-	// The two definitions are one package, counted once and under the import
-	// path a consumer would name.
 	if keys := report.Metrics().PackageKeys(); len(keys) != 1 {
 		t.Fatalf("counted %v, want one package", keys)
 	}
@@ -94,8 +85,6 @@ func TestLinter_Lint(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Generated covers the files nobody wrote, which are neither
-// reported nor counted on either side of the pairing.
 func TestLinter_Lint_Generated(t *testing.T) {
 	root := document(definition(
 		model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
@@ -115,9 +104,6 @@ func TestLinter_Lint_Generated(t *testing.T) {
 	}
 }
 
-// TestLinter_Allow covers the packages a tree excuses by path, against its
-// import path and its directory: the files stay counted and the linter
-// reports none of them.
 func TestLinter_Allow(t *testing.T) {
 	for _, allow := range []string{"example.com/app/bindings", "bindings"} {
 		root := document(
@@ -151,8 +137,6 @@ func TestLinter_Allow(t *testing.T) {
 	}
 }
 
-// TestLinter_AllowNestedModule covers a package below a nested module, whose
-// directory the parse spells with a leading dot.
 func TestLinter_AllowNestedModule(t *testing.T) {
 	root := document(definition(
 		model.Package{Package: "runner", ImportPath: "example.com/app/tests/runner", Path: ".tests/runner"},
@@ -170,8 +154,6 @@ func TestLinter_AllowNestedModule(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_GeneratedPair covers a test written for a generated file.
-// The linter does not judge the file, yet the file exists. The test beside it pairs.
 func TestLinter_Lint_GeneratedPair(t *testing.T) {
 	root := document(definition(
 		model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
@@ -190,9 +172,6 @@ func TestLinter_Lint_GeneratedPair(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_StandaloneTest covers a test naming a file that is not
-// there, which is an error: somebody deleted or renamed the file and the test that
-// names it stayed behind.
 func TestLinter_Lint_StandaloneTest(t *testing.T) {
 	root := document(definition(
 		model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
@@ -222,9 +201,6 @@ func TestLinter_Lint_StandaloneTest(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_TestPackage covers the exception: a directory declaring a
-// package of test code holds tests that are nobody's counterpart. The count
-// still records them, because the exception covers what the linter reports.
 func TestLinter_Lint_TestPackage(t *testing.T) {
 	for _, name := range []string{"fstest", "testing", "httptest", "tests"} {
 		root := document(definition(
@@ -244,10 +220,6 @@ func TestLinter_Lint_TestPackage(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_ExternalTestPackage covers the name the exception must not
-// read. Every package has an external test scope called "<name>_test". The
-// suffix says where a file compiles and not what the directory is for, so
-// a directory arriving as that half alone is still reported.
 func TestLinter_Lint_ExternalTestPackage(t *testing.T) {
 	root := document(definition(
 		model.Package{Package: "platform_test", ImportPath: "example.com/platform_test", Path: "./platform", TestPackage: true},
@@ -266,10 +238,6 @@ func TestLinter_Lint_ExternalTestPackage(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_TestsDirectory covers the directory the exception reads. A
-// tree that keeps its black box suites under tests/ has nothing there for a
-// test to take its name from. Those files are not orphans; a package whose name
-// merely contains the word is not the same thing and is still reported.
 func TestLinter_Lint_TestsDirectory(t *testing.T) {
 	for name, test := range map[string]struct {
 		pkg  model.Package
@@ -308,8 +276,6 @@ func TestLinter_Lint_TestsDirectory(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Empty covers a document holding nothing, which is a linter
-// with no finding to report and no failure.
 func TestLinter_Lint_Empty(t *testing.T) {
 	issues, report := lint(t, document())
 	if len(issues) != 0 {
@@ -325,8 +291,6 @@ func TestLinter_Lint_Empty(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Cancelled covers the context the framework hands in: a run
-// that the caller cancels reports the cancellation and no partial answer.
 func TestLinter_Lint_Cancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -337,7 +301,6 @@ func TestLinter_Lint_Cancelled(t *testing.T) {
 	}
 }
 
-// TestResults_Statistics covers the table and the one line under it.
 func TestResults_Statistics(t *testing.T) {
 	root := document(
 		definition(
@@ -381,15 +344,12 @@ func TestResults_Statistics(t *testing.T) {
 	}
 }
 
-// TestLinter_Name covers the name that selects the linter.
 func TestLinter_Name(t *testing.T) {
 	if got := pairing.New().Name(); got != pairing.Name {
 		t.Errorf("Name() = %q, want %q", got, pairing.Name)
 	}
 }
 
-// elsewhere builds a directory of one file and one exported symbol. A
-// test in another package that may or may not reference it.
 func elsewhere(referenced string) *model.DocumentRoot {
 	subject := definition(
 		model.Package{Package: "a", ImportPath: "example.com/a", Path: "./a"},
@@ -417,9 +377,6 @@ func elsewhere(referenced string) *model.DocumentRoot {
 	return document(subject, test)
 }
 
-// TestLinter_Lint_TestedElsewhere covers the excuse: a standalone file whose
-// exported surface a test in another package references counts
-// and stays out of the report. One whose surface no test reaches stays a finding.
 func TestLinter_Lint_TestedElsewhere(t *testing.T) {
 	issues, report := lint(t, elsewhere("Load"))
 	for _, issue := range issues {
@@ -443,7 +400,6 @@ func TestLinter_Lint_TestedElsewhere(t *testing.T) {
 	}
 }
 
-// contains reports the footer of the one table saying something.
 func contains(report model.LintReport, want string) bool {
 	for _, table := range report.Statistics() {
 		if strings.Contains(table.Footer, want) {
@@ -453,8 +409,6 @@ func contains(report model.LintReport, want string) bool {
 	return false
 }
 
-// TestLinter_Lint_Tagged covers a test file behind the integration tag: it
-// pairs the file it names. One behind another constraint does not.
 func TestLinter_Lint_Tagged(t *testing.T) {
 	pkg := model.Package{Package: "store", ImportPath: "example.com/store", Path: "./store"}
 	root := document(definition(pkg, model.File{Name: "store.go"}, model.File{Name: "linux.go"}))
@@ -473,9 +427,6 @@ func TestLinter_Lint_Tagged(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_IntegrationName covers a test file named for the
-// integration tag: foo_integration_test.go pairs foo.go the way foo_test.go
-// does, behind the tag or not, and names no foo_integration.go.
 func TestLinter_Lint_IntegrationName(t *testing.T) {
 	pkg := model.Package{Package: "store", ImportPath: "example.com/store", Path: "./store"}
 	tests := model.Package{Package: "store_test", ImportPath: "example.com/store_test", Path: "./store", TestPackage: true}
@@ -497,8 +448,6 @@ func TestLinter_Lint_IntegrationName(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_PackageDoc covers docs.go holding the package prose: it
-// declares nothing. Nothing pairs it, while a docs.go declaring code does.
 func TestLinter_Lint_PackageDoc(t *testing.T) {
 	pkg := model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"}
 

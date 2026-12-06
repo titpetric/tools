@@ -1,11 +1,3 @@
-// Package sizes renders the files of a document as a size report: every file
-// with its byte size, the per directory totals. A histogram over the
-// files.
-//
-// The JSON is the contract go-ddd-stats wrote. A consumer storing these
-// payloads reads old and new rows the same way: Files hold Name, Path,
-// Package and Size, Packages hold the per directory Name, Path, Size, Count
-// and Average. The Histogram buckets run from "< 1 KB" to "> 256 KB".
 package sizes
 
 import (
@@ -19,14 +11,12 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Stats is the whole report.
 type Stats struct {
 	Files     []*File
 	Packages  []*Package
 	Histogram []*Bucket
 }
 
-// File is one file with its size in bytes.
 type File struct {
 	Name    string
 	Path    string
@@ -34,7 +24,6 @@ type File struct {
 	Size    int64
 }
 
-// Package is the files of one directory added up.
 type Package struct {
 	Name    string
 	Path    string
@@ -43,13 +32,11 @@ type Package struct {
 	Average int64
 }
 
-// Bucket is one histogram bar.
 type Bucket struct {
 	Size  string
 	Count int64
 }
 
-// Write renders the report for a document as JSON.
 func Write(w io.Writer, defs model.DefinitionList) error {
 	encoded, err := json.MarshalIndent(Data(defs), "", "  ")
 	if err != nil {
@@ -59,7 +46,6 @@ func Write(w io.Writer, defs model.DefinitionList) error {
 	return err
 }
 
-// Data measures every file the document holds, test files included.
 func Data(defs model.DefinitionList) *Stats {
 	seen := map[string]bool{}
 	stats := &Stats{Files: []*File{}, Packages: []*Package{}, Histogram: histogram(nil)}
@@ -104,15 +90,10 @@ func Data(defs model.DefinitionList) *Stats {
 	return stats
 }
 
-// packageDir turns a package path into the directory the report names: "" for
-// the root, "frontend" for "./frontend", and "generic" for the ".generic" a
-// nested module records under.
 func packageDir(pkgPath string) string {
 	return strings.TrimPrefix(strings.TrimPrefix(pkgPath, "."), "/")
 }
 
-// histogram buckets the files by size, in powers of two from 1 KB to 256 KB
-// with one bucket past the end.
 func histogram(files []*File) []*Bucket {
 	limits := []int64{1 << 10, 2 << 10, 4 << 10, 8 << 10, 16 << 10, 32 << 10, 64 << 10, 128 << 10, 256 << 10}
 
@@ -139,8 +120,6 @@ func histogram(files []*File) []*Bucket {
 	return buckets
 }
 
-// WriteD2 renders the histogram as d2 source, one rectangle per non-empty
-// bucket chained in size order, for `d2 --layout elk - size.svg` to draw.
 func WriteD2(w io.Writer, defs model.DefinitionList) error {
 	stats := Data(defs)
 

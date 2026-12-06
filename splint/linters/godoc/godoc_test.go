@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// document wraps a list of declarations into the document a linter reads.
 func document(pkg model.Package, funcs, consts model.DeclarationList) *model.DocumentRoot {
 	return &model.DocumentRoot{Packages: model.DefinitionList{{
 		Package: pkg,
@@ -18,13 +17,11 @@ func document(pkg model.Package, funcs, consts model.DeclarationList) *model.Doc
 	}}}
 }
 
-// lint runs the linter and returns the issues it found.
 func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
 	return lintWith(t, godoc.New(), root)
 }
 
-// lintWith runs a configured linter and returns the issues it found.
 func lintWith(t *testing.T, linter *godoc.Linter, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
 
@@ -82,17 +79,9 @@ func TestLinterReportsWhatIsWrongWithADoc(t *testing.T) {
 	}
 }
 
-// TestLinterReadsAConstBlock covers the two shapes a set of related constants
-// arrives in.
-//
-// A parenthesised block is one declaration naming many symbols. The
-// comment above it documents the block and no single name. The name
-// check does not apply to it. A run of separate declarations is a block by
-// proximity. A comment on the first of them holds to the rest.
 func TestLinterReadsAConstBlock(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "."}
 
-	// One declaration, two names: the comment names none of them.
 	root := document(pkg, nil, model.DeclarationList{
 		{Kind: model.ConstKind, Names: []string{"KindA", "KindB"}, File: "x.go", Line: 3, Doc: "The kinds of a thing."},
 	})
@@ -100,7 +89,6 @@ func TestLinterReadsAConstBlock(t *testing.T) {
 		t.Errorf("reported %d issues on a documented block: %q", len(issues), issues[0].Message)
 	}
 
-	// The same block with no punctuation is still checked for that.
 	root = document(pkg, nil, model.DeclarationList{
 		{Kind: model.ConstKind, Names: []string{"KindA", "KindB"}, File: "x.go", Line: 3, Doc: "The kinds of a thing"},
 	})
@@ -108,7 +96,6 @@ func TestLinterReadsAConstBlock(t *testing.T) {
 		t.Errorf("reported %#v, want one format issue", issues)
 	}
 
-	// Separate declarations close together: the first documents the run.
 	root = document(pkg, nil, model.DeclarationList{
 		{Kind: model.ConstKind, Name: "KindA", File: "x.go", Line: 3, Doc: "KindA is the first."},
 		{Kind: model.ConstKind, Name: "KindB", File: "x.go", Line: 4},
@@ -118,8 +105,6 @@ func TestLinterReadsAConstBlock(t *testing.T) {
 		t.Errorf("reported %d issues under an opening comment: %q", len(issues), issues[0].Message)
 	}
 
-	// A gap wide enough to be another block is another block. That one
-	// holds no comment at all.
 	root = document(pkg, nil, model.DeclarationList{
 		{Kind: model.ConstKind, Name: "KindA", File: "x.go", Line: 3, Doc: "KindA is the first."},
 		{Kind: model.ConstKind, Name: "KindB", File: "x.go", Line: 40},
@@ -129,8 +114,6 @@ func TestLinterReadsAConstBlock(t *testing.T) {
 	}
 }
 
-// TestLinterSkipsWhatNobodyReads covers the two scopes a doc comment is not a
-// promise in.
 func TestLinterSkipsWhatNobodyReads(t *testing.T) {
 	undocumented := model.DeclarationList{{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 1}}
 
@@ -143,16 +126,12 @@ func TestLinterSkipsWhatNobodyReads(t *testing.T) {
 		}
 	}
 
-	// An unexported symbol is nobody's business either.
 	internal := model.DeclarationList{{Kind: model.FuncKind, Name: "open", File: "x.go", Line: 1}}
 	if issues := lint(t, document(model.Package{Package: "x"}, internal, nil)); len(issues) != 0 {
 		t.Errorf("reported %d issues on an unexported symbol", len(issues))
 	}
 }
 
-// TestLinterSkipsAGeneratedFile covers the one undocumented symbol nobody in the
-// tree can document: the comment on a generated declaration is the generator's
-// to write. A finding on it names work nobody here can do.
 func TestLinterSkipsAGeneratedFile(t *testing.T) {
 	root := document(model.Package{Package: "x", Path: "./x"},
 		model.DeclarationList{
@@ -173,9 +152,6 @@ func TestLinterSkipsAGeneratedFile(t *testing.T) {
 	}
 }
 
-// TestLinterWeighsADocAgainstItsBlocks covers the function comment running to
-// more lines than the body opens blocks, which belongs on the type or in
-// docs.go.
 func TestLinterWeighsADocAgainstItsBlocks(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "./x"}
 	tests := []struct {
@@ -234,7 +210,6 @@ func TestLinterBrevity(t *testing.T) {
 		return &model.Declaration{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 9, Doc: two, Complexity: &model.Complexity{Lines: 9, Blocks: 3}}
 	}
 
-	// Four blocks earn four lines, so two lines pass the default budget.
 	if issues := lint(t, document(pkg, model.DeclarationList{decl()}, nil)); len(issues) != 0 {
 		t.Errorf("default budget reported %#v, want none", issues)
 	}
@@ -253,7 +228,6 @@ func TestLinterBrevity(t *testing.T) {
 		t.Errorf("message = %q, want the budget and where the prose goes", issues[0].Message)
 	}
 
-	// One line is the whole budget, and it passes.
 	one := decl()
 	one.Doc = "Open reads a file."
 	linter2 := godoc.New()

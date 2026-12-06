@@ -64,8 +64,6 @@ func TestCollapseColumn(t *testing.T) {
 	}
 	collapseColumn(rows, 1)
 
-	// The fifth row repeats "a" after "b". That starts a new group and does
-	// not continue the first, so collapseColumn writes the value out again.
 	want := []string{"a", "", "b", "", "a"}
 	for i, row := range rows {
 		if row[1] != want[i] {
@@ -73,7 +71,6 @@ func TestCollapseColumn(t *testing.T) {
 		}
 	}
 
-	// Nothing else in the row moves.
 	if rows[4][2] != "five" || rows[0][0] != "ok" {
 		t.Errorf("collapseColumn touched a column it was not given: %v", rows)
 	}
@@ -87,8 +84,6 @@ func TestCollapseColumnShortRow(t *testing.T) {
 	}
 }
 
-// coveredRoot is a document of one module and two packages, one function
-// covered and one not.
 func coveredRoot() *model.DocumentRoot {
 	module := &model.Module{Path: "example.com/a"}
 

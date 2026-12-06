@@ -11,9 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// document is one package of three functions, on the lines the profiles below
-// name: Half runs one statement of two, None runs neither of its two, and Empty
-// has nothing to run.
 func document() *model.DocumentRoot {
 	decl := func(name string, line, lines, cognitive int) *model.Declaration {
 		return &model.Declaration{
@@ -44,9 +41,6 @@ func document() *model.DocumentRoot {
 	}
 }
 
-// profiles are the blocks of the same file: one of two statements that ran and
-// one that did not inside Half. Two that did not run inside None. Nothing
-// falls in the lines Empty occupies.
 func profiles() []*cover.Profile {
 	return []*cover.Profile{
 		{
@@ -71,8 +65,6 @@ func find(t *testing.T, root *model.DocumentRoot, name string) *model.Declaratio
 	return decl
 }
 
-// TestOverlay covers the coverage of every declaration: the blocks that fall
-// inside its lines, weighted by the statements in them.
 func TestOverlay(t *testing.T) {
 	root := document()
 	coverprofile.Overlay(root, profiles())
@@ -88,9 +80,6 @@ func TestOverlay(t *testing.T) {
 	}
 }
 
-// TestOverlayWeightsByStatement covers what "statement weighted" means: a
-// package of one covered statement in four is 25%, where the mean of the three
-// functions is 16.67%.
 func TestOverlayWeightsByStatement(t *testing.T) {
 	root := document()
 	coverprofile.Overlay(root, profiles())
@@ -104,9 +93,6 @@ func TestOverlayWeightsByStatement(t *testing.T) {
 	}
 }
 
-// TestOverlaySumsComplexity covers the rest of the package complexity: nothing
-// else fills it. A report printing coverage beside complexity reads both
-// off the same struct.
 func TestOverlaySumsComplexity(t *testing.T) {
 	root := document()
 	coverprofile.Overlay(root, profiles())
@@ -123,9 +109,6 @@ func TestOverlaySumsComplexity(t *testing.T) {
 	}
 }
 
-// TestOverlayOfAnotherPackage covers a profile naming a file of a package the
-// document does not hold: the index keys blocks by import path. They reach
-// nothing here.
 func TestOverlayOfAnotherPackage(t *testing.T) {
 	root := document()
 	coverprofile.Overlay(root, []*cover.Profile{{
@@ -138,14 +121,11 @@ func TestOverlayOfAnotherPackage(t *testing.T) {
 	}
 }
 
-// TestOverlayOfNothing covers the calls a caller does not have to guard.
 func TestOverlayOfNothing(t *testing.T) {
 	coverprofile.Overlay(nil, profiles())
 	coverprofile.Overlay(document(), nil)
 }
 
-// TestApply covers reading the profile off disk, in the format "go test
-// -coverprofile" writes.
 func TestApply(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "pkg.cov")
 	written := "mode: set\n" +
@@ -164,8 +144,6 @@ func TestApply(t *testing.T) {
 	}
 }
 
-// TestApplyMissingFile covers the profile that is not there: the error names
-// it. A pipeline says which step did not write it.
 func TestApplyMissingFile(t *testing.T) {
 	err := coverprofile.Apply(document(), filepath.Join(t.TempDir(), "nowhere.cov"))
 	if err == nil {

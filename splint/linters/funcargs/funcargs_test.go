@@ -239,9 +239,6 @@ func TestFuncArgsLinter_SingleArgumentPasses(t *testing.T) {
 	}
 }
 
-// TestFuncArgsLinterOnlyConsidersTwoArguments covers the bound the linter
-// draws: the order of one pair is unambiguous. The expected order of three
-// or more is a heuristic that reports too much to read.
 func TestFuncArgsLinterOnlyConsidersTwoArguments(t *testing.T) {
 	linter := New()
 	defs := model.DefinitionList{
@@ -250,9 +247,7 @@ func TestFuncArgsLinterOnlyConsidersTwoArguments(t *testing.T) {
 			Funcs: []*model.Declaration{
 				{Name: "A", Kind: model.FuncKind, File: "test.go", Line: 1},
 				{Name: "B", Kind: model.FuncKind, Arguments: []string{"time.Duration"}, File: "test.go", Line: 2},
-				// Two arguments in the wrong order is the one case reported.
 				{Name: "C", Kind: model.FuncKind, Arguments: []string{"time.Duration", "string"}, File: "test.go", Line: 3},
-				// The same mistake with a third argument is not.
 				{Name: "D", Kind: model.FuncKind, Arguments: []string{"time.Duration", "string", "int"}, File: "test.go", Line: 4},
 			},
 		},
@@ -307,13 +302,6 @@ func TestFuncArgsLinter_MoreThanTwoArgumentsSkipped(t *testing.T) {
 	}
 }
 
-// TestFuncArgsLinterReadsTheParameterCount covers the difference between the
-// two numbers a declaration holds. Arguments holds the distinct types and no
-// duplicate, so time.Date(year int, month time.Month, day, hour, min, sec,
-// nsec int) records two of them for seven parameters. Reading that list's
-// length as the arity made the linter report the pair reversed, which would
-// put the month before the year in a function that mirrors time.Date
-// one for one.
 func TestFuncArgsLinterReadsTheParameterCount(t *testing.T) {
 	linter := New()
 	defs := model.DefinitionList{
@@ -337,14 +325,6 @@ func TestFuncArgsLinterReadsTheParameterCount(t *testing.T) {
 	}
 }
 
-// lint runs the linter over a list of packages, the shape every case here
-// builds by hand.
-//
-// A declaration that states no ArgumentCount gets one parameter per type in
-// Arguments, which matches what every case above means. A case where the two differ
-// says so itself: the linter skips a declaration whose count is zero, so
-// filling it here keeps an expectation of no findings from passing
-// on a run that read nothing.
 func lint(t *testing.T, linter *Linter, defs model.DefinitionList) model.LintReport {
 	t.Helper()
 

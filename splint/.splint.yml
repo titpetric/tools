@@ -11,6 +11,10 @@ imports:
   aliases:
     yaml: github.com/goccy/go-yaml
 
+comments:
+  exported: none
+  tests: true
+
 # A pairing test file cannot split: every case pairs with the file it names.
 filecheck:
   allow:

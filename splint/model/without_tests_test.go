@@ -6,8 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// withTests is a document of two packages: one holding a file and its test, and
-// the test package the toolchain compiles its tests into.
 func withTests() *model.DocumentRoot {
 	imports := model.NewStringSet()
 	imports.Add("thing.go", `"fmt"`)
@@ -37,8 +35,6 @@ func withTests() *model.DocumentRoot {
 	}
 }
 
-// TestDocumentRoot_WithoutTests covers what a written document keeps: the
-// packages somebody declared. The files the toolchain compiles into them.
 func TestDocumentRoot_WithoutTests(t *testing.T) {
 	out := withTests().WithoutTests()
 
@@ -61,8 +57,6 @@ func TestDocumentRoot_WithoutTests(t *testing.T) {
 	}
 }
 
-// TestDocumentRoot_WithoutTestsLeavesTheOriginal covers the copy: the linters
-// read the document the parse produced. They read it after the write.
 func TestDocumentRoot_WithoutTestsLeavesTheOriginal(t *testing.T) {
 	in := withTests()
 	in.WithoutTests()
@@ -78,8 +72,6 @@ func TestDocumentRoot_WithoutTestsLeavesTheOriginal(t *testing.T) {
 	}
 }
 
-// TestDocumentRoot_WithoutTestsOfNothing covers the call a caller does not
-// have to guard.
 func TestDocumentRoot_WithoutTestsOfNothing(t *testing.T) {
 	var doc *model.DocumentRoot
 	if doc.WithoutTests() != nil {

@@ -9,21 +9,14 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one half of a pairing that has no other half, in the terms this
-// linter thinks in.
 type Result struct {
-	// Rule is which of the linter's rules the finding is under.
 	Rule string
 
-	// Position is the file the finding is about, which has no line: nothing in
-	// the file is wrong, the file is the finding.
 	Position model.Position
 
-	// Message names the file that would have paired with it.
 	Message string
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	return model.Issue{
 		Linter:   Name,
@@ -34,9 +27,6 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// severity is how much a rule means. A file with no test is a gap in the
-// tests; a test with no file names source that is not there, which is a
-// rename or a deletion that stopped halfway.
 func severity(rule string) model.Severity {
 	if rule == RuleOrphan {
 		return model.SeverityError
@@ -44,24 +34,20 @@ func severity(rule string) model.Severity {
 	return model.SeverityWarn
 }
 
-// Results is what the linter found and what it counted.
 type Results struct {
 	findings []Result
 	packages map[string]*Metric
 	order    []string
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -72,7 +58,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -81,7 +66,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the count as one table.
 func (r Results) Statistics() []model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var files, paired, standaloneFiles, standaloneTests, testedElsewhere int
@@ -115,8 +99,6 @@ func (r Results) Statistics() []model.Statistics {
 	)}
 }
 
-// plural counts a thing in a sentence. The one line of summary reads as a
-// sentence when the count happens to be one.
 func plural(count int, word string) string {
 	if count == 1 {
 		return "1 " + word
@@ -124,11 +106,6 @@ func plural(count int, word string) string {
 	return strconv.Itoa(count) + " " + word + "s"
 }
 
-// count records what one package held, and returns what to record against.
-//
-// The key is the import path of the half a consumer imports. The metrics of
-// a package and of its test package land on the one entry. A reader has no
-// "x" and "x_test" pair to add up.
 func (r *Results) count(pkg model.Package, files, tests int) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -150,15 +127,11 @@ func (r *Results) count(pkg model.Package, files, tests int) *Metric {
 	return metric
 }
 
-// add records one file standing alone against the package that holds it.
 func (r *Results) add(metric *Metric, result Result) {
 	r.findings = append(r.findings, result)
 	metric.StandaloneFiles++
 }
 
-// addTest records one test standing alone. StandaloneTests already counts it:
-// the count is of every test naming no file, excused package or not. The
-// finding covers only the ones a reader can act on.
 func (r *Results) addTest(result Result) {
 	r.findings = append(r.findings, result)
 }

@@ -1,13 +1,3 @@
-// Package coverage reports an exported symbol no test reaches.
-//
-// A test reaches a symbol two ways: it references the symbol, which the document
-// records on the References and Globals of the test's functions, or a test
-// holds its name, TestOpen for Open. Either clears the symbol; the report lists
-// the symbols with neither.
-//
-// The package ports the gofsck analyzer of the same name onto
-// the splint model: the check is the same idea and the reading is different,
-// because a document is not a syntax tree.
 package coverage
 
 import (
@@ -19,32 +9,22 @@ import (
 	"github.com/titpetric/tools/splint/refindex"
 )
 
-// Name selects the linter and labels its issues.
 const Name = "coverage"
 
-// RuleUncovered is the one rule this linter reports under.
 const RuleUncovered = "uncovered"
 
-// Linter reports an exported symbol no test reaches. It reads a command and a
-// test package for tests only: neither exports a surface anyone tests. The
-// tests of a package commonly go in a separate package.
 type Linter struct {
-	// Tag is the build tag guarding the integration tests. A test behind it
-	// counts like any other: the file it tests has its test.
 	Tag string
 }
 
-// New returns the linter, reading the tests behind the integration tag.
 func New() *Linter {
 	return &Linter{Tag: "integration"}
 }
 
-// Name selects the linter on a --linters list and labels its issues.
 func (l *Linter) Name() string {
 	return Name
 }
 
-// Lint reports the exported symbols of every package that no test reaches.
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	root = root.WithTagged(l.Tag)
 
@@ -96,7 +76,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	return results, nil
 }
 
-// reachable reports a declaration a test exists for, and no test, deprecated or generated one.
 func reachable(def *model.Definition, decl *model.Declaration) bool {
 	if !decl.IsExported() || decl.IsTestScope() || deprecated(decl.Doc) {
 		return false
@@ -107,7 +86,6 @@ func reachable(def *model.Definition, decl *model.Declaration) bool {
 	return true
 }
 
-// deprecated reports a doc comment with a Deprecated paragraph.
 func deprecated(doc string) bool {
 	for _, line := range strings.Split(doc, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "Deprecated:") {
@@ -117,7 +95,6 @@ func deprecated(doc string) bool {
 	return false
 }
 
-// isConstructor reports a function named New that builds a value.
 func isConstructor(decl *model.Declaration) bool {
 	return decl.Kind == model.FuncKind &&
 		decl.Receiver == "" &&
@@ -125,7 +102,6 @@ func isConstructor(decl *model.Declaration) bool {
 		strings.HasPrefix(decl.Name, "New")
 }
 
-// reached reports a symbol a test gets to, by reference or by name.
 func reached(index *refindex.Index, claimed map[string]bool, def *model.Definition, decl *model.Declaration) bool {
 	symbol := decl.Symbol()
 	if covers(claimed, symbol) {
@@ -137,12 +113,10 @@ func reached(index *refindex.Index, claimed map[string]bool, def *model.Definiti
 	})
 }
 
-// covers reports whether the tests of a package name the symbol, with or without its dot.
 func covers(claimed map[string]bool, symbol string) bool {
 	return claimed[symbol] || claimed[strings.ReplaceAll(symbol, ".", "")]
 }
 
-// claims indexes what the tests of each directory say they test; the directory is the key.
 func claims(root *model.DocumentRoot) map[string]map[string]bool {
 	claimed := map[string]map[string]bool{}
 
@@ -170,7 +144,6 @@ func claims(root *model.DocumentRoot) map[string]map[string]bool {
 	return claimed
 }
 
-// subjects are the symbols one test or benchmark function claims to cover.
 func subjects(name string) []string {
 	base := strings.TrimPrefix(name, "Test")
 	if base == name {
@@ -192,7 +165,6 @@ func subjects(name string) []string {
 	return names
 }
 
-// result builds one finding, naming the test the symbol is missing.
 func result(pkg model.Package, decl *model.Declaration) Result {
 	symbol := decl.Symbol()
 	return Result{
@@ -203,7 +175,6 @@ func result(pkg model.Package, decl *model.Declaration) Result {
 	}
 }
 
-// wanted returns the test name a symbol calls for: TestClient_Close for Client.Close.
 func wanted(symbol string) string {
 	return "Test" + strings.ReplaceAll(symbol, ".", "_")
 }

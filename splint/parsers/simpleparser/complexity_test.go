@@ -5,9 +5,6 @@ import (
 	"testing"
 )
 
-// TestBlocks counts the braces each body opens: a statement block, a function
-// literal, a composite or struct literal. A brace in the signature or inside a
-// string belongs to neither.
 func TestBlocks(t *testing.T) {
 	t.Parallel()
 

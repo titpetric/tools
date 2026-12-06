@@ -5,12 +5,6 @@ import (
 	"strings"
 )
 
-// splitTop splits a list on a separator at nesting depth zero. A comma
-// inside a parameter type does not separate two parameters: "func(a, b int)
-// error" is one argument and not two.
-//
-// Parens, brackets and braces all nest, which covers a func type, a map key, a
-// slice, a generic instantiation and an anonymous struct alike.
 func splitTop(list string, sep byte) []string {
 	var (
 		parts []string
@@ -23,10 +17,6 @@ func splitTop(list string, sep byte) []string {
 		case '(', '[', '{':
 			depth++
 		case ')', ']', '}':
-			// A closer with no opener before it belongs to a bracket that
-			// opened on an earlier line, which a scanner reading one line at a
-			// time cannot see. Letting the depth go negative would put the
-			// rest of the line inside a bracket that is not there.
 			if depth > 0 {
 				depth--
 			}
@@ -44,7 +34,6 @@ func splitTop(list string, sep byte) []string {
 	return parts
 }
 
-// matchBracket returns the index of the bracket closing the one at open.
 func matchBracket(text string, open int) int {
 	depth := 0
 	for i := open; i < len(text); i++ {
@@ -61,8 +50,6 @@ func matchBracket(text string, open int) int {
 	return -1
 }
 
-// matchParen returns the index of the paren closing the one at open, and -1
-// when the line does not close it.
 func matchParen(line string, open int) int {
 	depth := 0
 	for i := open; i < len(line); i++ {
@@ -79,12 +66,6 @@ func matchParen(line string, open int) int {
 	return -1
 }
 
-// paramGroups reads a parameter list into its groups, one entry per group as
-// in the source: "a, b int, c string" is two groups and not three parameters.
-//
-// The group is what the model counts, because the ast collector counts the
-// fields of the parameter list and a field is a group. Each entry is the names
-// it declares, joined by a comma, then the type they share.
 func paramGroups(list string) []paramGroup {
 	list = strings.TrimSpace(list)
 	if list == "" {
@@ -92,9 +73,6 @@ func paramGroups(list string) []paramGroup {
 	}
 
 	items := splitTop(list, ',')
-	// A list written one parameter per line ends on a trailing comma, which
-	// leaves an empty item behind; that item is not a parameter and must not be the
-	// one that decides whether the list has names.
 	for len(items) > 0 && strings.TrimSpace(items[len(items)-1]) == "" {
 		items = items[:len(items)-1]
 	}
@@ -102,9 +80,6 @@ func paramGroups(list string) []paramGroup {
 		return nil
 	}
 
-	// Go requires the whole list named or none of it. The last item decides
-	// for every item: "a, b int" is one group of two names, and "Trace, bool"
-	// is two types with no names at all.
 	if !namedList(items) {
 		groups := make([]paramGroup, 0, len(items))
 		for _, item := range items {
@@ -138,9 +113,6 @@ func paramGroups(list string) []paramGroup {
 	return groups
 }
 
-// namedList reports whether a parameter or result list names what it declares,
-// which the last item of it settles: a named list ends on a name and a type,
-// and an unnamed one ends on a type alone.
 func namedList(items []string) bool {
 	last := strings.TrimSpace(items[len(items)-1])
 	if last == "" {
@@ -154,14 +126,11 @@ func namedList(items []string) bool {
 	return isIdentifier(strings.TrimSpace(last[:space]))
 }
 
-// paramGroup is one field of a parameter or result list: the names it declares
-// and the type they share.
 type paramGroup struct {
 	Names []string
 	Type  string
 }
 
-// String renders the group the way a signature writes it.
 func (g paramGroup) String() string {
 	if len(g.Names) == 0 {
 		return g.Type
@@ -169,17 +138,12 @@ func (g paramGroup) String() string {
 	return strings.Join(g.Names, ",") + " " + g.Type
 }
 
-// splitParam separates one parameter into its name and its type. A parameter
-// with no name at all reports an empty type. That tells a bare
-// name in a group from a type standing alone.
 func splitParam(param string) (name, typ string) {
 	param = strings.TrimSpace(param)
 	if param == "" {
 		return "", ""
 	}
 
-	// A name is one identifier. The type is the text that follows it. A
-	// parameter without a plain identifier and a space is a type on its own.
 	space := indexTop(param, ' ')
 	if space < 0 {
 		if isIdentifier(param) {
@@ -195,7 +159,6 @@ func splitParam(param string) (name, typ string) {
 	return head, strings.TrimSpace(param[space+1:])
 }
 
-// indexTop is the index of the first separator at nesting depth zero.
 func indexTop(list string, sep byte) int {
 	depth := 0
 	for i := 0; i < len(list); i++ {
@@ -203,9 +166,6 @@ func indexTop(list string, sep byte) int {
 		case '(', '[', '{':
 			depth++
 		case ')', ']', '}':
-			// The same as splitTop: "} else if a, b := f(); b != nil {" opens
-			// on the brace that closed the block above it. The := after it
-			// is at the top level of the line.
 			if depth > 0 {
 				depth--
 			}
@@ -218,8 +178,6 @@ func indexTop(list string, sep byte) int {
 	return -1
 }
 
-// isIdentifier reports whether a word is a plain Go identifier, the shape of
-// a parameter name and never of a type expression.
 func isIdentifier(word string) bool {
 	if word == "" {
 		return false
@@ -230,7 +188,6 @@ func isIdentifier(word string) bool {
 		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c == '_':
 		case c >= '0' && c <= '9' && i > 0:
 		case c >= 0x80:
-			// A non ASCII byte is part of a unicode identifier.
 		default:
 			return false
 		}
@@ -238,7 +195,6 @@ func isIdentifier(word string) bool {
 	return !isKeyword(word)
 }
 
-// isKeyword reports whether a word is one no parameter can take as its name.
 func isKeyword(word string) bool {
 	switch word {
 	case "func", "chan", "map", "struct", "interface", "any", "error", "string",
@@ -250,10 +206,6 @@ func isKeyword(word string) bool {
 	return false
 }
 
-// resultGroups reads a result list into its groups.
-//
-// A single result needs no parens, a list of them does, and either may name
-// its results.
 func resultGroups(results string) []paramGroup {
 	results = strings.TrimSpace(results)
 	if results == "" {
@@ -266,9 +218,6 @@ func resultGroups(results string) []paramGroup {
 	return []paramGroup{{Type: results}}
 }
 
-// groupTypes is each group's type, deduplicated, keeping the first of
-// each. The model records these as Arguments and Returns: the ast
-// collector reads one type per field and drops a repeat.
 func groupTypes(groups []paramGroup) []string {
 	var types []string
 	for _, group := range groups {
@@ -281,9 +230,6 @@ func groupTypes(groups []paramGroup) []string {
 	return types
 }
 
-// groupArity counts the parameters the groups declare, the count a caller
-// passes: a group names one parameter per name. A group with no name at
-// all is still one parameter.
 func groupArity(groups []paramGroup) int {
 	count := 0
 	for _, group := range groups {
@@ -296,17 +242,12 @@ func groupArity(groups []paramGroup) int {
 	return count
 }
 
-// signature renders the declaration the way the model records it: the name,
-// the parameter groups in parens. The results after them, bracketed when
-// there is more than one.
 func signature(name string, params, results []paramGroup) string {
 	written := make([]string, 0, len(params))
 	for _, group := range params {
 		written = append(written, group.String())
 	}
 
-	// A result reads as its type: the collector prints the field's type
-	// and drops the names in front of it.
 	var returns string
 	switch len(results) {
 	case 0:
@@ -326,14 +267,6 @@ func signature(name string, params, results []paramGroup) string {
 	return name + " (" + strings.Join(written, ", ") + ")"
 }
 
-// symbolType renders a type the way the ast collector does.
-//
-// The collector walks a type expression and writes each layer back: a pointer,
-// a slice, an ellipsis and a map are rebuilt from what they hold. An
-// interface comes out as "any" with any method set. Anything it has no case
-// for, a func type or a struct written out in place, it prints as the source
-// spells it, so "func(interface{}) error" keeps its interface and
-// "map[string]interface{}" does not.
 func symbolType(typ string) string {
 	typ = strings.TrimSpace(typ)
 
@@ -359,8 +292,6 @@ func symbolType(typ string) string {
 		}
 
 	case strings.HasPrefix(typ, "["):
-		// An array reads as a slice of its element: the collector prints
-		// "[]" and what follows, so "[16]byte" and "[]byte" are the same.
 		if close := matchBracket(typ, 0); close > 0 && indexTop(typ[1:close], ' ') < 0 {
 			return "[]" + symbolType(typ[close+1:])
 		}

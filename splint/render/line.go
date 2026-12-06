@@ -6,16 +6,10 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Line returns a formatted issue line.
 func Line(issue model.Issue) string {
 	return compose(issue, false)
 }
 
-// compose writes one issue, painted when the output goes to a terminal.
-//
-// The parts hold the colour and the punctuation between them does not. A
-// line reads the same with the escapes stripped out of it as without: what a
-// pipe gets and what a terminal gets are one string with one shape.
 func compose(issue model.Issue, colour bool) string {
 	paintIf := func(value, color string) string {
 		if !colour {

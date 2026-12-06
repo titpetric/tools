@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// house is the rule this repository follows: the standard order,
-// titpetric as the company prefix, and splint as the project.
 func house() importfmt.Options {
 	opts := importfmt.NewOptions()
 	opts.Company = []string{"github.com/titpetric/"}
@@ -19,11 +17,6 @@ func house() importfmt.Options {
 	return opts
 }
 
-// TestFormatLiterals takes the imports a file holds and states the block it
-// should hold instead.
-//
-// The input is the literal form Definition.Imports records. A case reads
-// the way a file writes an import.
 func TestFormatLiterals(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -153,8 +146,6 @@ func TestFormatLiterals(t *testing.T) {
 	}
 }
 
-// TestFormatKeepsComments covers the two comments an import can hold, which
-// are the two a rewrite can lose.
 func TestFormatKeepsComments(t *testing.T) {
 	specs := []model.ImportSpec{
 		{Path: "context"},
@@ -172,7 +163,6 @@ func TestFormatKeepsComments(t *testing.T) {
 )`, importfmt.Format(specs, house()))
 }
 
-// TestGroup states which group each shape of import falls into.
 func TestGroup(t *testing.T) {
 	tests := []struct {
 		spec  model.ImportSpec
@@ -196,8 +186,6 @@ func TestGroup(t *testing.T) {
 	}
 }
 
-// TestOrderNamesEveryGroup covers an order that leaves a group out: the
-// imports of that group are still written, after the ones the order named.
 func TestOrderNamesEveryGroup(t *testing.T) {
 	opts := house()
 	opts.Order = []string{importfmt.GroupProject, importfmt.GroupStd}
@@ -218,7 +206,6 @@ func TestOrderNamesEveryGroup(t *testing.T) {
 	}, opts))
 }
 
-// TestParse covers reading the literal form back.
 func TestParse(t *testing.T) {
 	tests := []struct {
 		literal string
@@ -242,9 +229,6 @@ func TestParse(t *testing.T) {
 	}
 }
 
-// TestRefNamesTheImport covers the name a file reaches an import by. That
-// name decides whether the file uses the import and what a missing one
-// resolves to.
 func TestRefNamesTheImport(t *testing.T) {
 	tests := []struct {
 		spec model.ImportSpec
@@ -265,13 +249,6 @@ func TestRefNamesTheImport(t *testing.T) {
 	}
 }
 
-// TestNormalizeAliasesOnlyAVersionedPath covers which paths get an alias
-// written for them.
-//
-// A major version suffix starts at v2: v0 and v1 modules hold none. A
-// path ending there is a directory of that name. Reading /v1 as a version
-// renamed prometheus api/prometheus/v1 to prometheus and moved it in the
-// sort, which is a file the fixer changed and should not have.
 func TestNormalizeAliasesOnlyAVersionedPath(t *testing.T) {
 	tests := []struct{ path, name string }{
 		{"github.com/go-pg/pg/v9", "pg"},
@@ -283,8 +260,6 @@ func TestNormalizeAliasesOnlyAVersionedPath(t *testing.T) {
 		{"example.com/thing/v0", ""},
 		{"github.com/lib/pq", ""},
 
-		// What remains once the version comes off has to be a name Go
-		// would accept, or Normalize writes no alias.
 		{"example.com/v2", ""},
 	}
 
@@ -297,10 +272,6 @@ func TestNormalizeAliasesOnlyAVersionedPath(t *testing.T) {
 	}
 }
 
-// TestNormalizeKeepsAVersionAlias covers an alias spelling the version of a
-// versioned path: aws-sdk-go-v2 writes v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
-// and reaches it as v4. The alias stays where Normalize would otherwise
-// take it off and write signer in its place.
 func TestNormalizeKeepsAVersionAlias(t *testing.T) {
 	opts := importfmt.NewOptions()
 

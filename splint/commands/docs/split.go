@@ -10,16 +10,12 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// PackageDoc holds one package's rendered documentation and where it goes.
 type PackageDoc struct {
 	ImportPath string
 	Filename   string
 	Content    string
 }
 
-// splitFilename names the file split mode writes a package to: the import path
-// with the first matching strip prefix taken off, or with its first segment
-// dropped when the caller passes no prefix, slashes turned to underscores.
 func splitFilename(importPath string, strip []string) string {
 	path := importPath
 
@@ -38,7 +34,6 @@ func splitFilename(importPath string, strip []string) string {
 		}
 	}
 
-	// The root package strips to nothing and takes its own name.
 	if path == "" {
 		path = filepath.Base(importPath)
 	}
@@ -46,8 +41,6 @@ func splitFilename(importPath string, strip []string) string {
 	return strings.ReplaceAll(path, "/", "_") + ".md"
 }
 
-// groupDefinitionsByPackage keys the definitions by import path, leaving the
-// test packages out.
 func groupDefinitionsByPackage(defs model.DefinitionList) map[string]model.DefinitionList {
 	groups := make(map[string]model.DefinitionList)
 	for _, def := range defs {
@@ -59,8 +52,6 @@ func groupDefinitionsByPackage(defs model.DefinitionList) map[string]model.Defin
 	return groups
 }
 
-// renderSplit writes one markdown file per package under OutDir. A
-// README.md listing them.
 func renderSplit(defs model.DefinitionList, opts Options) error {
 	if err := os.MkdirAll(opts.OutDir, 0o755); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
@@ -104,7 +95,6 @@ func renderSplit(defs model.DefinitionList, opts Options) error {
 	return nil
 }
 
-// readme is the table of contents beside the split files.
 func readme(packageDocs []PackageDoc) string {
 	var buf strings.Builder
 

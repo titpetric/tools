@@ -19,7 +19,6 @@ import (
 	. "github.com/titpetric/tools/splint/parsers/analyzer/internal/ast"
 )
 
-// The model types the collector fills, by their short names.
 type (
 	Definition  = model.Definition
 	Declaration = model.Declaration
@@ -29,23 +28,15 @@ type (
 type collector struct {
 	fset *token.FileSet
 
-	// info and scope are what resolve an identifier. A name is a package level
-	// one when the object it uses is in the package scope, which
-	// tells it from a local, a field, a label and a builtin without
-	// tracking a single scope by hand.
-	//
-	// Both are nil for a package the loader could not type check. The
-	// globals of that package are then not collected.
 	info  *types.Info
 	scope *types.Scope
 	pkg   *types.Package
 
 	definition map[string]*Definition
 	seen       map[string]bool
-	pkgPath    string // Current package path for relative file paths
+	pkgPath    string
 }
 
-// NewCollector returns a collector for one package, type checked or not.
 func NewCollector(fset *token.FileSet, info *types.Info, pkg *types.Package) *collector {
 	c := &collector{
 		fset:       fset,
@@ -60,14 +51,6 @@ func NewCollector(fset *token.FileSet, info *types.Info, pkg *types.Package) *co
 	return c
 }
 
-// globals are the package level names a declaration reaches that its own file
-// does not declare.
-//
-// The walk is every identifier of the node. The resolution decides what is
-// worth recording: a local, a parameter, a struct field and a builtin all
-// resolve to something that is not the package scope. The name after a
-// selector resolves to a field or a method and never to the package. What
-// remains is the coupling of one file to the rest of its package.
 func (v *collector) globals(filename string, node ast.Node) model.StringSet {
 	if v.info == nil || v.scope == nil {
 		return nil
@@ -139,7 +122,6 @@ func (v *collector) Clean(verbose bool) []*Definition {
 }
 
 func (v *collector) setSeen(key string) {
-	// fmt.Printf("seen: %s\n", key)
 	v.seen[key] = true
 }
 
@@ -152,7 +134,6 @@ func (v *collector) relativeFile(filename string) string {
 	if v.pkgPath == "" {
 		return filepath.Base(filename)
 	}
-	// Try to make the filename relative to the package path
 	rel, err := filepath.Rel(v.pkgPath, filename)
 	if err != nil {
 		return filepath.Base(filename)
@@ -176,12 +157,8 @@ func (v *collector) collectImports(filename string, decl *ast.GenDecl, def *Defi
 			case base:
 				fmt.Fprintf(os.Stderr, "WARN: removing %s alias for %s)\n", alias, importClean)
 			case "_":
-				// A blank import keeps the underscore in front of
-				// the path: the underscore tells an import for its side effect from one
-				// a name reaches.
 				importLiteral = alias + " " + importLiteral
 			default:
-				// Any other alias stays on the literal, in front of the path.
 				importLiteral = alias + " " + importLiteral
 			}
 		}
@@ -197,17 +174,14 @@ func collectFuncReferences(funcDecl *ast.FuncDecl) map[string][]string {
 		return imports
 	}
 
-	// Traverse the function body and look for package identifiers.
 	ast.Inspect(funcDecl.Body, func(node ast.Node) bool {
 		switch n := node.(type) {
 		case *ast.SelectorExpr:
-			// If it's a SelectorExpr, get the leftmost identifier which is the package name.
 			if ident, ok := n.X.(*ast.Ident); ok {
 				pkgName := ident.Name
 
 				if ident.Obj != nil {
 					if ident.Obj.Kind != ast.Pkg {
-						// pkgName is not a package
 						return true
 					}
 				}
@@ -218,10 +192,9 @@ func collectFuncReferences(funcDecl *ast.FuncDecl) map[string][]string {
 				}
 			}
 		case *ast.Ident:
-			// If it's an identifier, it might be a package name.
 			if obj := n.Obj; obj != nil && obj.Kind == ast.Pkg {
 				pkgName := n.Name
-				imports[pkgName] = nil // No specific symbol, just mark the package as imported.
+				imports[pkgName] = nil
 			}
 		}
 
@@ -264,10 +237,6 @@ func (v *collector) Visit(node ast.Node, push bool, stack []ast.Node) bool {
 			return true
 		}
 
-		// If there's a function declaration in the stack, the
-		// var/const/struct is internal to a function. A func literal is a
-		// function too: the body of one initializing a package level var
-		// declares its own locals, and none of them is a package var.
 		for _, k := range stack {
 			switch k.(type) {
 			case *ast.FuncDecl, *ast.FuncLit:
@@ -320,10 +289,8 @@ func (v *collector) Visit(node ast.Node, push bool, stack []ast.Node) bool {
 		}
 
 	case *ast.FuncDecl:
-		// func name
 		name := node.Name.Name
 		if node.Recv != nil {
-			// func receiver.name
 			name = v.symbolType(file, node.Recv.List[0].Type) + "." + name
 		}
 
@@ -419,10 +386,6 @@ func (v *collector) collectFuncDeclaration(file *ast.File, decl *ast.FuncDecl, f
 	return declaration
 }
 
-// typeParamNames are the names a generic func binds, read off the field list
-// between the name and the parameters. The list leaves the constraints out: the two
-// parsers render an exotic constraint differently. A name is all a
-// consumer reads from the list.
 func typeParamNames(params *ast.FieldList) []string {
 	if params == nil {
 		return nil
@@ -475,9 +438,6 @@ func (p *collector) symbolType(file *ast.File, expr ast.Expr) string {
 	return p.getSource(file, expr)
 }
 
-// argumentCount is how many parameters a caller passes: one per name in a
-// field, or one for a field that names none. functionBindings answers the
-// distinct types instead. Neither number follows from the other.
 func argumentCount(params *ast.FieldList) int {
 	if params == nil {
 		return 0
@@ -494,13 +454,11 @@ func argumentCount(params *ast.FieldList) int {
 }
 
 func (p *collector) functionBindings(file *ast.File, decl *ast.FuncDecl) (args []string, returns []string) {
-	// Traverse arguments
 	for _, field := range decl.Type.Params.List {
 		argType := p.symbolType(file, field.Type)
 		args = appendIfNotExists(args, argType)
 	}
 
-	// Traverse return values
 	if decl.Type.Results != nil {
 		for _, field := range decl.Type.Results.List {
 			returnType := p.symbolType(file, field.Type)
@@ -529,7 +487,6 @@ func (p *collector) functionDef(fun *ast.FuncDecl) string {
 		if len(names) > 0 {
 			params = append(params, fmt.Sprintf("%s %s", strings.Join(names, ","), typeNameBuf.String()))
 		} else {
-			// unnamed parameter: parts of interfaces, unused parameter, like `_` but omitted name.
 			params = append(params, typeNameBuf.String())
 		}
 	}
@@ -577,7 +534,6 @@ func (p *collector) functionType(name string, fun *ast.FuncType) string {
 		if len(names) > 0 {
 			params = append(params, fmt.Sprintf("%s %s", strings.Join(names, ","), typeNameBuf.String()))
 		} else {
-			// unnamed parameter: parts of interfaces, unused parameter, like `_` but omitted name.
 			params = append(params, typeNameBuf.String())
 		}
 	}

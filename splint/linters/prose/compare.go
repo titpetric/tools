@@ -5,7 +5,6 @@ import (
 	"sort"
 )
 
-// Compare ranks the shapes a tree over-uses, by log-likelihood (see docs.go).
 func Compare(tree, baseline *Counts, limits Limits) []Finding {
 	var found []Finding
 
@@ -62,12 +61,6 @@ func Compare(tree, baseline *Counts, limits Limits) []Finding {
 	return found
 }
 
-// likelihood takes Dunning's log-likelihood over the two counts and the two
-// corpus sizes. It measures the distance from the split one shared rate would
-// produce.
-//
-// A count of zero contributes nothing. That falls out as the limit of
-// x*log(x) at zero, with no case to handle.
 func likelihood(count, seen, words, baselineWords int) float64 {
 	if words == 0 || baselineWords == 0 {
 		return 0

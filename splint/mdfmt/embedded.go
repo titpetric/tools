@@ -6,20 +6,8 @@ import (
 	"strings"
 )
 
-// embeds reports whether a Go file in the directory embeds the markdown file
-// at path.
-//
-// Markdown a program reads is data. `//go:embed *.md` beside a set of
-// documents says a package parses them, and formatting a table in one of
-// those breaks whatever reads it. The signal is exact and needs no setting:
-// the directive names the files.
-//
-// Each directory answers once and keeps answering the same. A walk asks
-// about every markdown file it meets. A directory holding forty of them
-// would read its Go forty times.
 type embedCache map[string][]string
 
-// embedded reports whether a directive in dir claims the file at path.
 func (c embedCache) embedded(dir, path string) bool {
 	patterns, known := c[dir]
 	if !known {
@@ -42,11 +30,6 @@ func (c embedCache) embedded(dir, path string) bool {
 	return false
 }
 
-// claims reports whether one embed pattern names the file at rel.
-//
-// A pattern naming a directory takes everything under it. That is what
-// `//go:embed docs` means. The `all:` prefix extends it to the files a
-// plain directive skips.
 func claims(pattern, rel string) bool {
 	pattern = strings.TrimPrefix(pattern, "all:")
 
@@ -57,12 +40,6 @@ func claims(pattern, rel string) bool {
 	return strings.HasPrefix(rel, strings.TrimSuffix(pattern, "/")+"/")
 }
 
-// embedPatterns are the markdown patterns the Go files of one directory
-// embed.
-//
-// It scans the text and parses nothing. A directive is a comment and the
-// parser would answer the same line. A file that fails to parse still states
-// what it embeds.
 func embedPatterns(dir string) []string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -96,9 +73,6 @@ func embedPatterns(dir string) []string {
 	return found
 }
 
-// markdownPattern reports whether an embed pattern could name a markdown
-// file. A pattern ending in another extension names something else. A
-// pattern naming a directory could hold anything.
 func markdownPattern(pattern string) bool {
 	trimmed := strings.TrimSuffix(strings.TrimPrefix(pattern, "all:"), "/")
 

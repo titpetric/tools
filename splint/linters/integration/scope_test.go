@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestScope follows the helpers of the test files: through a method of a
-// test type, past two helpers calling each other, and down to the literal,
-// and stops at a chain longer than the linter's depth.
 func TestScope(t *testing.T) {
 	t.Parallel()
 

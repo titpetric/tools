@@ -1,9 +1,3 @@
-// Package mdfmt formats markdown the one way the tree writes it.
-//
-// The format is whatever goldmark parses and markdownfmt renders, with Go
-// code blocks run through gofmt. No setting changes it. Two documents under
-// one rule read the same. A repository arguing about list markers argues
-// about a list marker.
 package mdfmt
 
 import (
@@ -15,7 +9,6 @@ import (
 	"path/filepath"
 )
 
-// skipDirs are the trees whose markdown belongs to somebody else.
 var skipDirs = map[string]bool{
 	"vendor":       true,
 	"node_modules": true,
@@ -23,23 +16,13 @@ var skipDirs = map[string]bool{
 	"testdata":     true,
 }
 
-// Options are the house rule for how a document comes back.
-//
-// There is one field. It answers the one question two trees disagree about,
-// and the format settles the rest.
 type Options struct {
-	// SoftWraps keeps the line breaks the author put inside a paragraph.
-	// Off, a paragraph comes back as one line.
 	SoftWraps bool
 }
 
-// Format returns the document as the rule writes it.
 func Format(opts Options, source []byte) ([]byte, error) {
 	front, body := frontMatter(source)
 
-	// A file of nothing but front matter is the data of a page a generator
-	// renders. It has no prose. The blank line that separates a block
-	// from a body separates it from nothing.
 	if len(bytes.TrimSpace(body)) == 0 {
 		return front, nil
 	}
@@ -61,14 +44,6 @@ func Format(opts Options, source []byte) ([]byte, error) {
 	return formatted, nil
 }
 
-// frontMatter lifts a leading "---" block off the front of a document and
-// answers it with the body that follows.
-//
-// The renderer otherwise reads the delimiters as a setext heading, turns the
-// whole block into a level two heading and loses the keys.
-//
-// The block passes through as the file holds it. A formatter that reflows YAML
-// no reader sees has changed what nobody asked it to.
 func frontMatter(source []byte) (front, body []byte) {
 	const fence = "---\n"
 
@@ -86,11 +61,6 @@ func frontMatter(source []byte) (front, body []byte) {
 	return source[:cut], bytes.TrimLeft(source[cut:], "\n")
 }
 
-// FormatFile rewrites one file and reports whether the file changed.
-//
-// A file already in the format keeps its modification time: an editor and a
-// build cache both read it, and rewriting bytes that did not change wakes
-// both for nothing.
 func FormatFile(opts Options, path string) (bool, error) {
 	source, err := os.ReadFile(path)
 	if err != nil {
@@ -116,10 +86,6 @@ func FormatFile(opts Options, path string) (bool, error) {
 	return true, os.WriteFile(path, formatted, info.Mode().Perm())
 }
 
-// Files are the markdown files under a root, in the order the walk reaches
-// them. A root naming one file answers that file.
-//
-// The walk drops a file a Go program embeds. See embedded.go.
 func Files(root string, recursive bool) ([]string, error) {
 	info, err := os.Stat(root)
 	if err != nil {
@@ -156,9 +122,6 @@ func Files(root string, recursive bool) ([]string, error) {
 			return nil
 		}
 
-		// A directive names its files relative to its own directory. A
-		// pattern reaches below it. Every directory from the file up to the
-		// root gets the question.
 		for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
 			if cache.embedded(dir, path) {
 				return nil

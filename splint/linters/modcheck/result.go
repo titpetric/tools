@@ -12,27 +12,16 @@ import (
 	"github.com/titpetric/tools/splint/modproxy"
 )
 
-// Result is one finding about the dependencies of a module. A finding about a
-// module names the go.mod it came from, where a reader acts on it. One
-// about an import names the file that writes it.
 type Result struct {
-	// Rule is which of the module rules the finding is under, and Severity is
-	// how much it means: a replace fails a run, a thin dependency is a
-	// suggestion.
 	Rule     string
 	Severity model.Severity
 
-	// Symbol is the module the finding is about, and Message says what is
-	// wrong with it.
 	Symbol  string
 	Message string
 
-	// Position is the file the finding is in, and is empty for a finding about
-	// the module and not about a line of source.
 	Position model.Position
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	position := r.Position
 	if position.File == "" {
@@ -49,31 +38,20 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// Results is what the linter found and what it measured. Its metrics key a
-// dependency by module path as a package, the half of the model a module sits
-// closer to than a file on disk.
 type Results struct {
 	findings []Result
 
-	// deps is every dependency, keyed by module path, and modules is how many
-	// go.mod files the document comes from.
 	deps    map[string]*Dependency
 	modules int
 
-	// sums is every version go.sum records, the source the versions of one
-	// module count from, and sizes is what the proxy answered about
-	// each, keyed "path@version".
 	sums  []model.Sum
 	sizes map[string]int64
 }
 
-// add records one finding.
 func (r *Results) add(result Result) {
 	r.findings = append(r.findings, result)
 }
 
-// ask fills in what only the proxy knows, and leaves it blank when the proxy
-// stays out of reach. A report is worth having either way.
 func (r *Results) ask(ctx context.Context, proxy *modproxy.Client, deps map[string]*Dependency) {
 	if proxy == nil || len(deps) == 0 {
 		return
@@ -101,9 +79,6 @@ func (r *Results) ask(ctx context.Context, proxy *modproxy.Client, deps map[stri
 		}
 	}
 
-	// The linter puts one question to the versions go.sum records: what a
-	// copy of the source weighs. The publish date and the requires list
-	// say nothing about that.
 	unasked := r.unasked()
 	for path, size := range proxy.SizeAll(ctx, unasked) {
 		r.sizes[path+"@"+unasked[path]] = size
@@ -112,12 +87,6 @@ func (r *Results) ask(ctx context.Context, proxy *modproxy.Client, deps map[stri
 	reach(deps)
 }
 
-// unasked is every version go.sum records the source of that the requirements
-// did not already cover, keyed by path.
-//
-// A module linked at two majors is two downloads under two paths. Neither
-// need be a required module of the module under read: the second major can arrive
-// through a dependency. Asking about them is what puts a size on the copies.
 func (r *Results) unasked() map[string]string {
 	out := map[string]string{}
 
@@ -137,16 +106,7 @@ func (r *Results) unasked() map[string]string {
 	return out
 }
 
-// reach walks the module graph and records what each dependency drags in
-// behind it.
-//
-// The walk stops at the modules this build holds. A dependency requires
-// things this build resolved away, and counting those would report a cost
-// nobody pays; the useful number is how much of the build list is here
-// because of one require line.
 func reach(deps map[string]*Dependency) {
-	// A run that queried nobody knows nothing about the graph. A reach of
-	// nothing would read as a measurement where none exists. The column stays blank.
 	answered := false
 	for _, dep := range deps {
 		if len(dep.requires) > 0 {
@@ -182,17 +142,14 @@ func reach(deps map[string]*Dependency) {
 	}
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -203,7 +160,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter measured, one entry per dependency.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, dep := range r.deps {
@@ -212,8 +168,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the dependency table and, where go.sum records more than one
-// version of a module, the table of those.
 func (r Results) Statistics() []model.Statistics {
 	deps := sorted(r.deps)
 	if len(deps) == 0 {
@@ -227,7 +181,6 @@ func (r Results) Statistics() []model.Statistics {
 	return out
 }
 
-// dependencies is the table of what the module depends on.
 func (r Results) dependencies(deps []*Dependency) model.Statistics {
 	rows := make([][]string, 0, len(deps))
 	var size int64
@@ -266,8 +219,6 @@ func (r Results) dependencies(deps []*Dependency) model.Statistics {
 	)
 }
 
-// repeated is the table of modules go.sum records at more than one version,
-// and reports whether there are any.
 func (r Results) repeated() (model.Statistics, bool) {
 	found := duplicates(r.sums, r.sizes)
 	if len(found) == 0 {
@@ -301,8 +252,6 @@ func (r Results) repeated() (model.Statistics, bool) {
 	), true
 }
 
-// repeatedFooter counts the modules recorded more than once, with the bytes
-// of the copies past the first where there are any.
 func repeatedFooter(modules, linked int, overhead int64) string {
 	out := fmt.Sprintf("%d modules recorded at more than one version, %d linked more than once", modules, linked)
 	if overhead > 0 {
@@ -311,9 +260,6 @@ func repeatedFooter(modules, linked int, overhead int64) string {
 	return out + "."
 }
 
-// reached renders how many modules a dependency brings with it, and reads as
-// nothing where the linter never read the graph: a run that queried nobody reports no
-// reach, which is not a reach of zero.
 func reached(count int, weight int64) string {
 	if weight == 0 {
 		return "-"
@@ -321,8 +267,6 @@ func reached(count int, weight int64) string {
 	return strconv.Itoa(count)
 }
 
-// footer is the one line a reader takes away. The footer leaves the size out when the
-// proxy answered for nothing, since a total of nothing is not a total.
 func footer(deps, shipped, unused int, size int64) string {
 	out := fmt.Sprintf("%d dependencies, %d linked by a consumer", deps, shipped)
 	if size > 0 {
@@ -331,7 +275,6 @@ func footer(deps, shipped, unused int, size int64) string {
 	return fmt.Sprintf("%s, %d required and unimported.", out, unused)
 }
 
-// header says what the table is about, counting the modules it read.
 func header(modules int) string {
 	if modules == 1 {
 		return "What the module depends on, and how far each dependency reaches in."
@@ -339,8 +282,6 @@ func header(modules int) string {
 	return fmt.Sprintf("What %d modules depend on, and how far each dependency reaches in.", modules)
 }
 
-// bytes renders a size the way a reader reads one, and reads as nothing when
-// the proxy could not say.
 func bytes(size int64) string {
 	switch {
 	case size <= 0:

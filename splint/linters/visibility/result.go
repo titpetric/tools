@@ -9,32 +9,23 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Results is what the linter counted. It holds no findings.
-//
-// The report interface holds findings and numbers together. A check is
-// free to bring only the numbers. This one does: Len is zero and All returns
-// nothing, and everything the linter has to say is in the table.
 type Results struct {
 	packages map[string]*Metric
 	order    []string
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is none: the linter counts and judges nothing.
 func (r Results) Len() int {
 	return 0
 }
 
-// All returns every finding, of which there are none.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -43,7 +34,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the count as one table, by package path.
 func (r Results) Statistics() []model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var exported, internal int
@@ -71,7 +61,6 @@ func (r Results) Statistics() []model.Statistics {
 	)}
 }
 
-// count records what one package held, and returns what to record against.
 func (r *Results) count(def *model.Definition) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -91,14 +80,10 @@ func (r *Results) count(def *model.Definition) *Metric {
 	return metric
 }
 
-// pair renders the two halves of a count the way the table reads them.
 func pair(exported, internal int) string {
 	return strconv.Itoa(exported) + " / " + strconv.Itoa(internal)
 }
 
-// share is the internal ratio of everything measured together, which is not
-// the average of the per package ratios: a large package weighs what its code
-// weighs.
 func share(packages map[string]*Metric) string {
 	var internal, lines int
 	for _, metric := range packages {

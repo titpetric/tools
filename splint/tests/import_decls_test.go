@@ -14,10 +14,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// scattered writes its imports the way a file that has never been through a
-// formatter writes them: two declarations, a comment above one spec and beside
-// another, a blank line inside a group, an alias that repeats the path and one
-// that does not.
 const scattered = `package scattered
 
 import (
@@ -38,13 +34,6 @@ func Encode(v any) string {
 }
 `
 
-// TestImportDeclsAcrossParsers is the claim the fixer rests on: the two
-// parsers read the same import declarations off the same file.
-//
-// A formatter that read one thing from the ast parser and another from the
-// quick one would rewrite a file differently depending on a flag nobody
-// passed. This test compares the two with each other and holds neither to
-// a hand-written expectation.
 func TestImportDeclsAcrossParsers(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module example.com/scattered\n\ngo 1.27.0\n")
@@ -84,24 +73,14 @@ func TestImportDeclsAcrossParsers(t *testing.T) {
 
 	assert.Equal(t, "strings", specs[3].Path)
 
-	// The comment that belongs to no import is the declaration's. Both
-	// parsers have to agree on it: a rewrite that dropped it on one parser and
-	// kept it on the other would write two different files.
 	assert.Equal(t, "A note belonging to no import at all.", astFile.ImportDecls[0].Tail)
 	assert.Equal(t, "", astFile.ImportDecls[1].Tail)
 
-	// The package clause tells a white box test file from a black box one,
-	// and that decides whether a file may import the package beside it.
 	assert.Equal(t, "scattered", astFile.Package)
 
-	// Uses over-collects. The three package names are in it and
-	// nothing that is not a selector is.
 	assert.Equal(t, []string{"fmt", "json", "strings"}, astFile.Uses)
 }
 
-// TestImportDeclsAreNotFilledUnlessAsked keeps the parity harness honest: a
-// parse without IncludeImports produces the document it
-// always produced.
 func TestImportDeclsAreNotFilledUnlessAsked(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module example.com/scattered\n\ngo 1.27.0\n")
@@ -119,7 +98,6 @@ func TestImportDeclsAreNotFilledUnlessAsked(t *testing.T) {
 	}
 }
 
-// onlyFile returns the one file of the one package a document holds.
 func onlyFile(t *testing.T, doc *model.DocumentRoot) model.File {
 	t.Helper()
 

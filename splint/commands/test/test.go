@@ -1,14 +1,3 @@
-// Package test runs the Go tests a change reaches.
-//
-// A run compares the working tree with a revision, HEAD by default, and keeps
-// the functions whose signature or body moved. A changed test runs itself, a
-// changed benchmark runs under -benchtime 10s, and a changed function runs the
-// tests that name it or reach it through the package's own helpers.
-//
-// A doc comment and a type declaration are not changes here: go build already
-// judges a type, and a comment changes no behaviour. The command is quiet by
-// default and writes one "PASS TestName" or "FAIL TestName" line per test,
-// then the coverage scan of the symbols the change touched.
 package test
 
 import (
@@ -18,32 +7,21 @@ import (
 	"strings"
 )
 
-// Options is what one splint test run asks for.
 type Options struct {
-	// SourcePath is the tree to read, and Pattern says how far below it to
-	// look: "." is the package there and "./..." everything under it.
 	SourcePath string
 	Pattern    string
 
-	// Base is the revision the working tree is compared with.
 	Base string
 
-	// Split runs every test in an invocation of its own.
 	Split bool
 
-	// List writes what a run would start, and starts nothing.
 	List bool
 
-	// Verbose says what was read and which command ran.
 	Verbose bool
 
-	// GoFlags are the flags the command line did not recognise, forwarded to
-	// every go test invocation.
 	GoFlags []string
 }
 
-// valueFlags are the go test flags that take a value in the next argument.
-// A flag not here is a boolean, and the argument after it is a pattern.
 var valueFlags = map[string]bool{
 	"bench": true, "benchtime": true, "blockprofile": true,
 	"blockprofilerate": true, "count": true, "covermode": true,
@@ -56,10 +34,6 @@ var valueFlags = map[string]bool{
 	"tags": true, "timeout": true, "trace": true, "vet": true,
 }
 
-// ParseOptions reads the command line of splint test.
-//
-// Every flag splint does not know is forwarded to go test, and a value flag
-// takes the next argument only when go test documents a value.
 func ParseOptions(args []string) (Options, bool, error) {
 	opts := Options{SourcePath: ".", Pattern: ".", Base: "HEAD"}
 
@@ -141,10 +115,6 @@ func ParseOptions(args []string) (Options, bool, error) {
 	return opts, help, nil
 }
 
-// Run starts the tests the change reaches and reports their verdicts.
-//
-// The exit code is 0 when every selected test passed, 1 when one failed, and
-// an error is the run itself failing, which main reports as 2.
 func Run(ctx context.Context, opts Options, stdout, stderr io.Writer) (int, error) {
 	src, err := newSource(ctx, opts)
 	if err != nil {
@@ -182,7 +152,6 @@ func Run(ctx context.Context, opts Options, stdout, stderr io.Writer) (int, erro
 	return selected.run(ctx, src, opts, stdout, stderr)
 }
 
-// WriteHelp writes the page splint test answers a help request with.
 func WriteHelp(w io.Writer) error {
 	out := `# splint test
 

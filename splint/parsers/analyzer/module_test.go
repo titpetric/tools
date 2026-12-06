@@ -6,11 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/parsers/analyzer"
 )
 
-// TestLoadModules will traverse the folder structure for go.mod files;
-// It reads the go module and matches it against the relative path of
-// the current working directory.
-//
-// Use: `go test -c module_test.go` and then `./internal.test -test.v` from any source tree.
 func TestLoadModules(t *testing.T) {
 	mods, err := analyzer.ListModules(".", "telemetry")
 	if err != nil {

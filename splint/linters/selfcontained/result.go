@@ -9,31 +9,21 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// coupledFiles is how many of the most coupled files the second table names.
-// The list is one to act on, never an inventory.
 const coupledFiles = 10
 
-// Results is what the linter measured. It finds nothing, which the framework
-// allows: an empty report and the tables.
 type Results struct {
-	// files is what each file measured, keyed by the path a position names,
-	// and order is the order the linter measured them in.
 	files map[string]*Metric
 	order []string
 
-	// packages are the directories measured, in document order, each holding
-	// the paths separate files.
 	packages []*packageMetric
 	byPath   map[string]*packageMetric
 }
 
-// packageMetric is one package directory and the files inside it.
 type packageMetric struct {
 	importPath string
 	files      []string
 }
 
-// pkg returns the package a measurement belongs to, adding it on first sight.
 func (r *Results) pkg(importPath string) *packageMetric {
 	if r.byPath == nil {
 		r.byPath = map[string]*packageMetric{}
@@ -48,10 +38,6 @@ func (r *Results) pkg(importPath string) *packageMetric {
 	return one
 }
 
-// file returns what a file measured, adding it on first sight.
-//
-// A directory holding an external test package is two definitions of one path,
-// so the linter records a file once, across the definitions naming it.
 func (r *Results) file(pkg *packageMetric, at model.Position, file model.File) *Metric {
 	path := at.Ref()
 
@@ -70,22 +56,18 @@ func (r *Results) file(pkg *packageMetric, at model.Position, file model.File) *
 	return metric
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are, which is none.
 func (r Results) Len() int {
 	return 0
 }
 
-// All returns nothing: the linter measures and does not judge.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {}
 }
 
-// Metrics is what the linter measured, per file.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.files {
@@ -94,8 +76,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the scope of every package, and then the files that reach
-// furthest outside themselves.
 func (r Results) Statistics() []model.Statistics {
 	if len(r.order) == 0 {
 		return nil
@@ -103,8 +83,6 @@ func (r Results) Statistics() []model.Statistics {
 	return []model.Statistics{r.byPackage(), r.mostCoupled()}
 }
 
-// byPackage is one row per package directory: what it declares, how much of it
-// stands alone, and the share that does not.
 func (r Results) byPackage() model.Statistics {
 	rows := make([][]string, 0, len(r.packages))
 	var all, tests Metric
@@ -151,9 +129,6 @@ func (r Results) byPackage() model.Statistics {
 	)
 }
 
-// mostCoupled names the files reaching furthest outside themselves, which are
-// the ones to read first. The count comes before the share. A file of two
-// symbols does not head the table for having both of them coupled.
 func (r Results) mostCoupled() model.Statistics {
 	paths := make([]string, len(r.order))
 	copy(paths, r.order)
@@ -188,8 +163,6 @@ func (r Results) mostCoupled() model.Statistics {
 	)
 }
 
-// share reads a coupling as a percentage, and reads as nothing for a file or a
-// package that declares nothing to couple.
 func share(metric Metric) string {
 	if metric.Symbols == 0 {
 		return "none"
@@ -197,7 +170,6 @@ func share(metric Metric) string {
 	return fmt.Sprintf("%.1f%%", metric.Coupling())
 }
 
-// mark renders a flag as a column reads it.
 func mark(yes bool) string {
 	if yes {
 		return "yes"

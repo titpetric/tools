@@ -9,9 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// configDefs is a small configuration tree: a root reaching a nested type
-// through a pointer and a slice, an unreferenced type. A typedef over a
-// declared one.
 func configDefs() model.DefinitionList {
 	return model.DefinitionList{{
 		Package: model.Package{ImportPath: "example.com/config", Package: "config"},
@@ -59,9 +56,6 @@ func configDefs() model.DefinitionList {
 	}}
 }
 
-// TestRenderConfig covers the reference: the root first under the title, the
-// reached types after it in reach order, links on declared types. The
-// unreachable type at the end.
 func TestRenderConfig(t *testing.T) {
 	var out strings.Builder
 	err := renderConfig(&out, Options{Root: "Config", Title: "# Configuration"}, configDefs())
@@ -84,8 +78,6 @@ func TestRenderConfig(t *testing.T) {
 	require.True(t, serverAt < asideAt, "an unreached type comes last")
 }
 
-// TestRenderConfigTypedef covers a type with no fields at all; its
-// definition describes it.
 func TestRenderConfigTypedef(t *testing.T) {
 	var out strings.Builder
 	err := renderConfig(&out, Options{Root: "Config"}, configDefs())
@@ -95,8 +87,6 @@ func TestRenderConfigTypedef(t *testing.T) {
 	require.Contains(t, out.String(), "# Config\n", "without a title the root keeps its heading")
 }
 
-// TestRenderConfigUnknownRoot covers the refusal: a root nothing declares is
-// a reference of nothing.
 func TestRenderConfigUnknownRoot(t *testing.T) {
 	var out strings.Builder
 	err := renderConfig(&out, Options{Root: "Nowhere"}, configDefs())

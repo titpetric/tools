@@ -15,14 +15,8 @@ import (
 	"github.com/titpetric/tools/splint/model/loader"
 )
 
-// fixture is the module of code built to fail checks. These tests have
-// something to find.
-//
-// The test binary resolves it once, as an absolute path. A test that moves
-// the process to read a separate tree still points at the same fixture.
 var fixture = absolute("testdata")
 
-// absolute resolves a path at startup, before anything has moved.
 func absolute(path string) string {
 	out, err := filepath.Abs(path)
 	if err != nil {
@@ -31,7 +25,6 @@ func absolute(path string) string {
 	return out
 }
 
-// runArgs runs the command as the shell would and returns what it wrote.
 func runArgs(t *testing.T, args ...string) (string, int) {
 	t.Helper()
 
@@ -43,16 +36,12 @@ func runArgs(t *testing.T, args ...string) (string, int) {
 	return out.String(), code
 }
 
-// TestRunReportsTheFixture covers the whole of a plain run: the parser reads
-// the tree, every linter reads the document, then the run writes what they found.
 func TestRunReportsTheFixture(t *testing.T) {
 	got, code := runArgs(t, "-i", fixture, "./...")
 
 	if code != exitFound {
 		t.Errorf("run() exited %d, want %d: a fixture that fails checks has to fail them", code, exitFound)
 	}
-	// Redirected output is for a program: one workflow command per finding,
-	// the form GitHub Actions turns into an annotation on a review.
 	if !strings.Contains(got, "::warning file=undocumented.go,line=9,title=godoc/missing::Undocumented - ") {
 		t.Fatalf("run() wrote no findings:\n%s", got)
 	}
@@ -61,8 +50,6 @@ func TestRunReportsTheFixture(t *testing.T) {
 	}
 }
 
-// TestRunJSON covers the flag that skips the rendering: the same findings,
-// for a reader that is a program.
 func TestRunJSON(t *testing.T) {
 	got, code := runArgs(t, "--json", "-i", fixture, "./...")
 
@@ -87,10 +74,6 @@ func TestRunJSON(t *testing.T) {
 	}
 }
 
-// TestRunFlagsAfterThePattern covers the command line written the way a person
-// writes it: the flag package stops at the first operand. The parser has to
-// keep reading flags after the pattern; otherwise a flag there turns into a
-// second pattern and the run silently differs from the command line.
 func TestRunFlagsAfterThePattern(t *testing.T) {
 	before, code := runArgs(t, "-i", fixture, "--linters", "godoc", "./...")
 	if code != exitFound {
@@ -106,8 +89,6 @@ func TestRunFlagsAfterThePattern(t *testing.T) {
 	}
 }
 
-// TestRunYAML covers the second encoding: the same findings, written the way a
-// person writes a document.
 func TestRunYAML(t *testing.T) {
 	got, code := runArgs(t, "--yaml", "-i", fixture, "./...")
 
@@ -126,14 +107,11 @@ func TestRunYAML(t *testing.T) {
 		t.Fatalf("-yaml wrote no issues:\n%s", got)
 	}
 
-	// A severity is a level. It reads as the word in both encodings.
 	if !strings.Contains(got, "Severity: WARN") {
 		t.Errorf("-yaml wrote a severity as something other than the word:\n%s", got)
 	}
 }
 
-// TestRunOneEncoding covers a command line naming both: they are two encodings
-// of one result. A run cannot write both to one stream.
 func TestRunOneEncoding(t *testing.T) {
 	var out bytes.Buffer
 	_, err := run(context.Background(), []string{"--json", "--yaml", "-i", fixture, "./..."}, &out, &out)
@@ -145,8 +123,6 @@ func TestRunOneEncoding(t *testing.T) {
 	}
 }
 
-// TestRunStatsJSON covers the measurements as data: the numbers behind the
-// tables, without the tables.
 func TestRunStatsJSON(t *testing.T) {
 	got, code := runArgs(t, "--json", "--stats", "-i", fixture, "./...")
 
@@ -177,12 +153,9 @@ func TestRunStatsJSON(t *testing.T) {
 	t.Error("-json -stats did not write godoc")
 }
 
-// TestRunStats covers the flag that reports what the linters measured and
-// omits what they found.
 func TestRunStats(t *testing.T) {
 	got, code := runArgs(t, "--stats", "-i", fixture, "./...")
 
-	// Statistics are not findings. A run that prints them exits clean.
 	if code != exitClean {
 		t.Errorf("run() exited %d, want %d", code, exitClean)
 	}
@@ -192,7 +165,6 @@ func TestRunStats(t *testing.T) {
 	if !strings.Contains(got, "|--") {
 		t.Fatalf("-stats wrote no table:\n%s", got)
 	}
-	// One blank line between tables and no more.
 	if strings.Contains(got, "\n\n\n") {
 		t.Errorf("-stats left more than one blank line between tables:\n%q", got)
 	}
@@ -202,8 +174,6 @@ func TestRunParsers(t *testing.T) {
 	ast, _ := runArgs(t, "-i", fixture, "--parser=astparser", "./...")
 	simple, _ := runArgs(t, "-i", fixture, "--parser=simpleparser", "./...")
 
-	// The two parsers produce the same document. The linters reading it
-	// have to reach the same conclusions.
 	if ast != simple {
 		t.Errorf("the parsers disagree about the fixture:\n--- ast ---\n%s\n--- simple ---\n%s", ast, simple)
 	}
@@ -224,17 +194,11 @@ func TestRunUnknownLinter(t *testing.T) {
 	if err == nil {
 		t.Fatal("run() accepted a linter that does not exist")
 	}
-	// A typo in a flag is a linter silently not running. The run reports it.
 	if !strings.Contains(err.Error(), "nope") || !strings.Contains(err.Error(), "godoc") {
 		t.Errorf("run() error = %v", err)
 	}
 }
 
-// TestRunOutputAndInput covers the two halves of reading a document back: a
-// run writes one; another run lints it without parsing anything.
-// The written document holds the test packages only under --include-tests.
-// The linters read them either way. The two runs report the same findings
-// only when the document holds what the parse read.
 func TestRunOutputAndInput(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "model.json")
 
@@ -243,7 +207,7 @@ func TestRunOutputAndInput(t *testing.T) {
 		t.Fatalf("--output wrote nothing: %v", err)
 	}
 
-	loaded, _ := runArgs(t, "--input", path)
+	loaded, _ := runArgs(t, "-i", fixture, "--input", path)
 	if parsed != loaded {
 		t.Errorf("a document read back reports differently:\n--- parsed ---\n%s\n--- loaded ---\n%s", parsed, loaded)
 	}
@@ -266,7 +230,6 @@ func TestRunSchema(t *testing.T) {
 	if !strings.Contains(schema.Schema, "json-schema.org") {
 		t.Errorf("$schema = %q", schema.Schema)
 	}
-	// The fixture declares a User and a Thing. The schema describes them.
 	for _, want := range []string{"User", "Thing"} {
 		if _, ok := schema.Definitions[want]; !ok {
 			t.Errorf("definitions have no %q: %v", want, keys(schema.Definitions))
@@ -295,15 +258,10 @@ func keys[V any](m map[string]V) []string {
 	return out
 }
 
-// tinyProfile covers the body of Do and no other function. The line and column
-// range is the block the toolchain records for the body of the function
-// declared on line 5 of the module's one source file.
 const tinyProfile = `mode: set
 example.com/tiny/tiny.go:5.16,7.2 1 1
 `
 
-// TestAppendCoverage covers the overlay end to end: the parse reads the
-// profile. The document holds what it said.
 func TestAppendCoverage(t *testing.T) {
 	root := t.TempDir()
 	tree := writeTree(t, root, "tree")
@@ -336,9 +294,6 @@ func TestAppendCoverage(t *testing.T) {
 	}
 }
 
-// TestAppendCoverageWithInput covers the combination the command line refuses: the
-// overlay reads the line ranges a parse recorded, and -input is the flag that
-// skips the parse.
 func TestAppendCoverageWithInput(t *testing.T) {
 	var out bytes.Buffer
 	_, err := run(context.Background(), []string{"--append-coverage=pkg.cov", "--input", "doc.json"}, &out, &out)
@@ -350,8 +305,6 @@ func TestAppendCoverageWithInput(t *testing.T) {
 	}
 }
 
-// TestAppendCoverageMissingProfile covers the profile that is not there: the
-// run fails and writes no document.
 func TestAppendCoverageMissingProfile(t *testing.T) {
 	var out bytes.Buffer
 	_, err := run(context.Background(), []string{"-i", fixture, "--append-coverage=nowhere.cov", "./..."}, &out, &out)
@@ -363,9 +316,6 @@ func TestAppendCoverageMissingProfile(t *testing.T) {
 	}
 }
 
-// tinySourceV2 removes Do and adds Redo. A diff of the tinyModule tree
-// against the tinySourceV2 tree holds
-// one removed and one added symbol and reads as breaking.
 const tinySourceV2 = `// Package tiny is one package with one function in it.
 package tiny
 
@@ -375,8 +325,6 @@ func Redo() int {
 }
 `
 
-// TestDiffCommand covers the verb end to end: two trees extracted with the
-// linters off, diffed as JSON. The breaking verdict read back.
 func TestDiffCommand(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, "old")
@@ -417,8 +365,6 @@ func TestDiffCommand(t *testing.T) {
 	}
 }
 
-// TestDiffRequiresBothFiles covers the refusal: a diff with one side is not a
-// comparison.
 func TestDiffRequiresBothFiles(t *testing.T) {
 	var out bytes.Buffer
 	if _, err := run(context.Background(), []string{"diff", "--old", "old.json"}, &out, &out); err == nil {
@@ -426,8 +372,6 @@ func TestDiffRequiresBothFiles(t *testing.T) {
 	}
 }
 
-// TestDocsCommand covers the reference end to end: the parse includes sources
-// with any command line. The markdown holds the declaration.
 func TestDocsCommand(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, "tree")
@@ -441,8 +385,6 @@ func TestDocsCommand(t *testing.T) {
 	}
 }
 
-// TestDocsSplit covers split mode: one file per package under --out, plus a
-// README listing them.
 func TestDocsSplit(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, "tree")
@@ -456,8 +398,6 @@ func TestDocsSplit(t *testing.T) {
 	}
 }
 
-// TestCoverageCommand covers the report end to end: the parse folds the
-// profile in and the report names the function with its coverage.
 func TestCoverageCommand(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, "tree")
@@ -475,8 +415,6 @@ func TestCoverageCommand(t *testing.T) {
 	}
 }
 
-// TestCoverageTemplate covers --template: the page is the template with the
-// two tables in it, more than the function table alone.
 func TestCoverageTemplate(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, "tree")
@@ -499,10 +437,6 @@ func TestCoverageTemplate(t *testing.T) {
 	}
 }
 
-// TestWrittenDocumentHasNoTestPackages covers --include-tests. The parse always
-// reads the test files, because the pairing and coverage linters have nothing
-// to check without them; the document a run writes holds them only when the
-// flag is on.
 func TestWrittenDocumentHasNoTestPackages(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "model.json")
 	runArgs(t, "-i", fixture, "--output", path, "./...")
@@ -528,15 +462,12 @@ func TestWrittenDocumentHasNoTestPackages(t *testing.T) {
 		}
 	}
 
-	// The linters still read them: the fixture has a file with no test beside
-	// it, a finding only when the parse reads the tests.
 	found, _ := runArgs(t, "-i", fixture, "--linters", "pairing", "./...")
 	if !strings.Contains(found, "pairing/unpaired") {
 		t.Error("the pairing linter found nothing, so the parse did not read the tests")
 	}
 }
 
-// TestWrittenDocumentKeepsTestPackages covers a command line that sets the flag.
 func TestWrittenDocumentKeepsTestPackages(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "model.json")
 	runArgs(t, "-i", fixture, "--include-tests", "--output", path, "./...")
@@ -557,14 +488,10 @@ func TestWrittenDocumentKeepsTestPackages(t *testing.T) {
 	}
 }
 
-// TestNoImplicitInput covers a splint.json beside a tree: the run parses
-// the tree and ignores the file. A job that extracts twice reports
-// the tree in front of it on the second run too.
 func TestNoImplicitInput(t *testing.T) {
 	root := t.TempDir()
 	tree := writeTree(t, root, "tree")
 
-	// A document describing nothing. A run that reads it reports nothing.
 	empty := model.NewDocumentRoot(tree, "astparser")
 	if err := loader.Save(filepath.Join(tree, saveFile), empty); err != nil {
 		t.Fatal(err)
@@ -576,15 +503,11 @@ func TestNoImplicitInput(t *testing.T) {
 	}
 }
 
-// tinyModule is a module of one package, written where a test needs it. The
-// tests read the fixture module in place and never write to it; a test about
-// where a document lands needs a tree it owns.
 const tinyModule = `module example.com/tiny
 
 go 1.27.0
 `
 
-// tinySource is one documented function, on lines a coverage profile can name.
 const tinySource = `// Package tiny is one package with one function in it.
 package tiny
 
@@ -594,8 +517,6 @@ func Do() int {
 }
 `
 
-// writeTree writes tinyModule into a new directory under root and returns
-// the path to it.
 func writeTree(t *testing.T, root, name string) string {
 	t.Helper()
 
@@ -614,8 +535,6 @@ func writeTree(t *testing.T, root, name string) string {
 	return dir
 }
 
-// runIn runs the command with the process in dir, the way a shell would run it
-// there, and returns what it wrote.
 func runIn(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 
@@ -628,10 +547,6 @@ func runIn(t *testing.T, dir string, args ...string) string {
 	return out.String()
 }
 
-// TestSaveWithASourcePath covers -save and -i together. The parse moves the
-// process into the tree it reads. The output path must not join onto the
-// source path a second time on the way back out: that bug made "-i tree -save ."
-// write tree/tree/splint.json, a directory that does not exist.
 func TestSaveWithASourcePath(t *testing.T) {
 	root := t.TempDir()
 	tree := writeTree(t, root, "tree")
@@ -646,9 +561,6 @@ func TestSaveWithASourcePath(t *testing.T) {
 	}
 }
 
-// TestSaveRunsNoLinter covers --save as the extract: the run is there for the
-// document it writes. No linter runs. A tree the linters would report
-// exits clean.
 func TestSaveRunsNoLinter(t *testing.T) {
 	root := t.TempDir()
 	tree := writeTree(t, root, "tree")
@@ -667,8 +579,6 @@ func TestSaveRunsNoLinter(t *testing.T) {
 	}
 }
 
-// TestOutputWithASourcePath covers the other flag naming a file: -output is
-// relative to the directory the command started in, for any tree it reads.
 func TestOutputWithASourcePath(t *testing.T) {
 	root := t.TempDir()
 	tree := writeTree(t, root, "tree")
@@ -682,7 +592,6 @@ func TestOutputWithASourcePath(t *testing.T) {
 		t.Error("-output wrote into the tree it read; want the working directory")
 	}
 
-	// The same path names the same file on the way back in.
 	doc, err := loader.Load(filepath.Join(root, "doc.json"))
 	if err != nil {
 		t.Fatalf("the written document does not load: %v", err)
@@ -694,8 +603,6 @@ func TestOutputWithASourcePath(t *testing.T) {
 	runIn(t, root, "--input", "doc.json")
 }
 
-// countedModule is tinyModule with a type, a method and a test. The
-// symbol rendering has something reached and something not.
 var countedModule = map[string]string{
 	"go.mod": `module example.com/tiny
 
@@ -727,7 +634,6 @@ func TestAdd(t *testing.T) {
 `,
 }
 
-// writeCounted writes the module into a new directory under root.
 func writeCounted(t *testing.T, root string) {
 	t.Helper()
 
@@ -742,8 +648,6 @@ func writeCounted(t *testing.T, root string) {
 	}
 }
 
-// TestDocsSymbol covers the symbol rendering: the declaration godoc style,
-// and how many tests reach it.
 func TestDocsSymbol(t *testing.T) {
 	root := t.TempDir()
 	writeCounted(t, root)
@@ -762,8 +666,6 @@ func TestDocsSymbol(t *testing.T) {
 	}
 }
 
-// TestDocsSymbolUntested covers the count at zero: a method nothing reaches
-// says so.
 func TestDocsSymbolUntested(t *testing.T) {
 	root := t.TempDir()
 	writeCounted(t, root)
@@ -775,8 +677,6 @@ func TestDocsSymbolUntested(t *testing.T) {
 	}
 }
 
-// TestDocsSymbolVerbose covers the reference listing: one line per reference,
-// the tests marked as tests, at the position of the referencing declaration.
 func TestDocsSymbolVerbose(t *testing.T) {
 	root := t.TempDir()
 	writeCounted(t, root)
@@ -790,8 +690,6 @@ func TestDocsSymbolVerbose(t *testing.T) {
 	}
 }
 
-// TestDocsSymbolMissing covers the error: the run names a symbol the document
-// does not hold as missing and renders nothing for it.
 func TestDocsSymbolMissing(t *testing.T) {
 	root := t.TempDir()
 	writeCounted(t, root)
@@ -804,8 +702,6 @@ func TestDocsSymbolMissing(t *testing.T) {
 	}
 }
 
-// TestCommentsPolicy covers the policy end to end: the linter reports every
-// comment a tree allows none of, and the fixer deletes them.
 func TestCommentsPolicy(t *testing.T) {
 	root := t.TempDir()
 	tree := writeTree(t, root, "tree")
@@ -834,7 +730,6 @@ func TestCommentsPolicy(t *testing.T) {
 	}
 }
 
-// TestConfigCommand covers the setup screen on a run that is not a terminal.
 func TestConfigCommand(t *testing.T) {
 	var out bytes.Buffer
 	_, err := run(context.Background(), []string{"config", "-i", t.TempDir()}, &out, &out)

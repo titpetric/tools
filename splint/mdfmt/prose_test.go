@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/mdfmt"
 )
 
-// proseFile writes one markdown file and reads its paragraphs back.
 func proseFile(t *testing.T, body string) []string {
 	t.Helper()
 
@@ -36,9 +35,6 @@ func proseFile(t *testing.T, body string) []string {
 	return text
 }
 
-// A fence holds code, a table holds measurements, a heading labels a section.
-// None of the three is a sentence. A rule about sentences that reads them
-// reports noise.
 func TestProseFileReadsTheRunningTextAlone(t *testing.T) {
 	got := proseFile(t, "# A heading\n\nThe frame holds\na value.\n\n```go\nfunc beside() {}\n```\n\n"+
 		"| Column | Count |\n|---|---|\n| a | 1 |\n\nThe pool reuses it.\n")

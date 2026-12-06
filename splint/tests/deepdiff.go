@@ -7,16 +7,8 @@ import (
 	"strings"
 )
 
-// KeyedList is a list rendered as a map from identity to element. A
-// comparison lines two documents up by what a thing is, and never by where it
-// sits.
-//
-// KeyedList has its own named type so the walk can tell it from a map the
-// model declares: the path names an element of a keyed list in brackets, "Funcs[Open]", so
-// the summary can drop the key and count every element under the field.
 type KeyedList map[string]any
 
-// Diff walks the encoded forms of two values and returns every place they disagree, after normalise.
 func Diff(left, right any, normalise func(path string, a, b any) (any, any)) []Difference {
 	var found []Difference
 	walk("", encode(left), encode(right), normalise, &found)
@@ -24,12 +16,6 @@ func Diff(left, right any, normalise func(path string, a, b any) (any, any)) []D
 	return found
 }
 
-// encode renders a value as the generic tree its JSON form describes, which is
-// what makes the walk indifferent to the types behind it.
-//
-// encode passes a tree that is already generic through: encoding it again
-// would turn a KeyedList back into its underlying map. The walk would no
-// longer line two documents up by identity.
 func encode(value any) any {
 	switch value.(type) {
 	case KeyedList, map[string]any, []any, string, float64, bool, nil:
@@ -48,9 +34,6 @@ func encode(value any) any {
 	return out
 }
 
-// Scalars is how many leaves a tree has, the base of a difference rate: a
-// rate over declarations says nothing about a field only
-// some declarations hold.
 func Scalars(value any) int {
 	switch v := value.(type) {
 	case KeyedList:
@@ -77,7 +60,6 @@ func Scalars(value any) int {
 	return 1
 }
 
-// walk compares two encoded values and records where they part company.
 func walk(path string, left, right any, normalise func(string, any, any) (any, any), found *[]Difference) {
 	if normalise != nil {
 		left, right = normalise(path, left, right)
@@ -132,7 +114,6 @@ func walk(path string, left, right any, normalise func(string, any, any) (any, a
 	}
 }
 
-// record adds one difference.
 func record(path string, left, right any, found *[]Difference) {
 	*found = append(*found, Difference{
 		Path:  path,
@@ -141,13 +122,10 @@ func record(path string, left, right any, found *[]Difference) {
 	})
 }
 
-// equal compares two scalars, treating a missing value and a zero one as
-// different: a field that is absent on one side is a difference worth seeing.
 func equal(left, right any) bool {
 	return render(left) == render(right)
 }
 
-// render writes a scalar for comparison and for the report.
 func render(value any) string {
 	switch v := value.(type) {
 	case nil:
@@ -170,8 +148,6 @@ func render(value any) string {
 	return string(data)
 }
 
-// unionKeys returns every key either map holds, in order. The walk
-// visits a key only one side has and never skips it.
 func unionKeys[M ~map[string]any](left, right M) []string {
 	seen := make(map[string]bool, len(left)+len(right))
 	keys := make([]string, 0, len(left)+len(right))
@@ -189,7 +165,6 @@ func unionKeys[M ~map[string]any](left, right M) []string {
 	return keys
 }
 
-// join adds one element to a path.
 func join(path, key string) string {
 	if path == "" {
 		return key
@@ -197,7 +172,6 @@ func join(path, key string) string {
 	return path + "." + key
 }
 
-// Field is a path without its array indices: "Fields[2].Tag" is "Fields[].Tag".
 func Field(path string) string {
 	var out strings.Builder
 
@@ -218,7 +192,6 @@ func Field(path string) string {
 	return out.String()
 }
 
-// clip shortens a value to something a report line holds.
 func clip(value string) string {
 	value = strings.ReplaceAll(value, "\n", "\\n")
 	if len(value) > 90 {

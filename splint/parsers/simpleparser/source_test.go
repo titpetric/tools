@@ -5,12 +5,6 @@ import (
 	"testing"
 )
 
-// TestStrip covers what the stripped view is for: a brace, a keyword or a
-// backtick that is inside a string or a comment never reads as code.
-//
-// The assertion is on the shape and not on a column count. Every byte that
-// is not code becomes a space and the length never changes. A position
-// in the stripped line works against the raw line.
 func TestStrip(t *testing.T) {
 	tests := []struct {
 		line string
@@ -35,7 +29,6 @@ func TestStrip(t *testing.T) {
 		if fields := strings.Join(strings.Fields(got), " "); fields != test.code {
 			t.Errorf("strip(%q) left %q, want the code %q", test.line, fields, test.code)
 		}
-		// Nothing but code survives. No quote, tick or slash remains.
 		if strings.ContainsAny(got, "`\"'") || strings.Contains(got, "//") {
 			t.Errorf("strip(%q) = %q, which still holds a literal or a comment", test.line, got)
 		}
@@ -60,9 +53,6 @@ func TestStripBlockCommentAcrossLines(t *testing.T) {
 	}
 }
 
-// TestStripRawStringAcrossLines covers a template written as a raw string: a
-// brace or a keyword inside one is text, and reading it as code would close a
-// declaration in the middle of the template.
 func TestStripRawStringAcrossLines(t *testing.T) {
 	first, _, open := strip("const header = `stateDiagram-v2", openState{})
 	if !open.raw {
@@ -89,13 +79,9 @@ func TestStripRawStringAcrossLines(t *testing.T) {
 	}
 }
 
-// TestSourceInsideARawString covers the same through the source view, which is
-// what the scanner reads.
 func TestSourceInsideARawString(t *testing.T) {
 	src := newSource("x.go", []byte("var t = `\nfunc notAFunc() {\n}\n`\n\nfunc Real() {\n}\n"))
 
-	// The line inside the raw string holds no code. Nothing on it opens or
-	// closes a declaration.
 	if got := strings.TrimSpace(src.codeLine(1)); got != "" {
 		t.Errorf("codeLine(1) = %q, want the raw string blanked", got)
 	}
@@ -108,8 +94,6 @@ func TestSourceInsideARawString(t *testing.T) {
 }
 
 func TestSourceSplit(t *testing.T) {
-	// A backtick inside a comment is not a struct tag. That is the whole
-	// reason the source records the comment position.
 	src := newSource("x.go", []byte("\tParent string // `extends Name`, for printing\n"))
 
 	code, comment := src.split(0)
@@ -127,7 +111,6 @@ func TestSourceText(t *testing.T) {
 	if got := src.text(0, 1); got != "one\ntwo" {
 		t.Errorf("text(0, 1) = %q", got)
 	}
-	// The text call clips a range past the end, and does not refuse it.
 	if got := src.text(2, 99); got != "three\n" {
 		t.Errorf("text(2, 99) = %q", got)
 	}

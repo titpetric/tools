@@ -12,9 +12,6 @@ import (
 	"github.com/titpetric/tools/splint/linters/imports"
 )
 
-// ignoreTree writes a module whose one package reaches four dependencies from
-// two files each. The default thresholds report every one of them that the
-// ignore list does not cover.
 func ignoreTree(t *testing.T) string {
 	t.Helper()
 
@@ -39,8 +36,6 @@ import (
 	return dir
 }
 
-// reported are the import paths the pollution rule names, read from the
-// messages since the symbol is the owning module.
 func reported(t *testing.T, tune func(*imports.Linter)) []string {
 	t.Helper()
 
@@ -55,17 +50,12 @@ func reported(t *testing.T, tune func(*imports.Linter)) []string {
 	return out
 }
 
-// TestPollutionIgnoresTheDefaultList covers the defaults: the golang.org/x
-// modules and pflag stay out of the report, and golang.org/xx, which only
-// shares the letters, does not.
 func TestPollutionIgnoresTheDefaultList(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, []string{"golang.org/xx/thing"}, reported(t, nil))
 }
 
-// TestPollutionIgnoreCleared covers an empty list, which checks every
-// dependency again.
 func TestPollutionIgnoreCleared(t *testing.T) {
 	t.Parallel()
 
@@ -77,8 +67,6 @@ func TestPollutionIgnoreCleared(t *testing.T) {
 	}, reported(t, func(l *imports.Linter) { l.Pollution.Ignore = []string{} }))
 }
 
-// TestPollutionIgnoreReplaced covers a list of the tree's own, which takes
-// the place of the default. The rule reports golang.org/x/term again.
 func TestPollutionIgnoreReplaced(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +77,6 @@ func TestPollutionIgnoreReplaced(t *testing.T) {
 	}, reported(t, func(l *imports.Linter) { l.Pollution.Ignore = []string{"golang.org/x/sync"} }))
 }
 
-// TestPollutionIgnores covers the prefix match: a path segment boundary, a
-// trailing slash read the same as none, and an empty entry covering nothing.
 func TestPollutionIgnores(t *testing.T) {
 	t.Parallel()
 

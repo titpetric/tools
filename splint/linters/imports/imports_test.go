@@ -23,7 +23,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// lint runs the linter over one package's import set.
 func lint(t *testing.T, set model.StringSet) []model.Issue {
 	t.Helper()
 
@@ -39,8 +38,6 @@ func lint(t *testing.T, set model.StringSet) []model.Issue {
 	return model.Issues(report)
 }
 
-// TestLinterFindsANameMeaningTwoThings covers what the compiler cannot: two
-// files of one package reaching different modules under the same short name.
 func TestLinterFindsANameMeaningTwoThings(t *testing.T) {
 	issues := lint(t, model.StringSet{
 		"a.go": {`"example.com/one/model"`},
@@ -56,7 +53,6 @@ func TestLinterFindsANameMeaningTwoThings(t *testing.T) {
 	if issues[0].Rule != imports.RuleCollision {
 		t.Errorf("rule = %q", issues[0].Rule)
 	}
-	// A collision belongs to the package and to neither of the two files.
 	if issues[0].Position.Ref() != "frontend/view" {
 		t.Errorf("position = %q, want the package", issues[0].Position.Ref())
 	}
@@ -94,26 +90,13 @@ func TestLinterOnTheRootPackage(t *testing.T) {
 	}
 }
 
-// The fixture: source written the way a file nobody ever formatted
-// writes it. The same source as the formatter should leave it.
-//
-// testdata/output is what `atkins fix` writes, for reading a change by eye.
-// This test writes its own copy into a temporary directory so a run of it
-// neither depends on that directory nor leaves one behind.
 const (
 	inputDir  = "testdata/input"
 	goldenDir = "testdata/golden"
 
-	// cgoFile is the fixture that only one of the two parsers is always given.
 	cgoFile = "cgo/cgo.go"
 )
 
-// TestFixGolden runs the fixer over the fixture and reports every file that
-// does not come out the way testdata/golden says it should.
-//
-// The test runs both parsers over the same input. A formatter that read one thing
-// from the exact parser and another from the quick one would rewrite a file
-// differently depending on a flag nobody passed.
 func TestFixGolden(t *testing.T) {
 	for _, parser := range []string{simpleparser.ParserName, analyzer.ParserName} {
 		t.Run(parser, func(t *testing.T) {
@@ -125,11 +108,6 @@ func TestFixGolden(t *testing.T) {
 			changed, _, err := fix.Apply(plan)
 			require.NoError(t, err)
 
-			// The ast parser receives a cgo file only when the toolchain
-			// compiles one. Under CGO_ENABLED=0 a file importing "C" is not
-			// part of the package at all. The parser never sees it and the
-			// fixer has nothing to write. The quick parser reads the text and
-			// always sees it.
 			wanted := []string{
 				"blackbox/blackbox_test.go",
 				cgoFile,
@@ -152,11 +130,6 @@ func TestFixGolden(t *testing.T) {
 			}
 			assert.Equal(t, wanted, changed)
 
-			// cgo/cgo.go is in that list because the block beside its
-			// import of "C" takes the same formatting as any other. What must not move
-			// is the "C" declaration itself, which testdata/golden holds
-			// exactly where the preamble above it put it.
-
 			assert.Equal(t, []fix.Skip{{
 				Name: "broken/broken.go",
 				Unresolved: []importfmt.Unresolved{
@@ -170,8 +143,6 @@ func TestFixGolden(t *testing.T) {
 	}
 }
 
-// TestFixIsIdempotent is the property a formatter has to have: running it over
-// a tree it has already written changes nothing.
 func TestFixIsIdempotent(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "tree")
 	copyTree(t, goldenDir, dir)
@@ -184,15 +155,9 @@ func TestFixIsIdempotent(t *testing.T) {
 	assert.Empty(t, formatted, "the formatter reformatted a tree it had already written")
 }
 
-// planFor parses a tree and works out what the fixer would write.
 func planFor(t *testing.T, parser, dir string) *fix.Plan {
 	t.Helper()
 
-	// The fixture is a copy of a module the toolchain loads, and the load must
-	// not write into it: a go that adds a go.sum or an indirect requirement to
-	// the copy would rewrite files the golden tree does not hold. The module
-	// mode an environment exports is not part of what this test states, so pin
-	// the one that reads the module and writes nothing.
 	t.Setenv("GOFLAGS", "-mod=readonly")
 
 	options := splint.Options{
@@ -218,11 +183,6 @@ func planFor(t *testing.T, parser, dir string) *fix.Plan {
 	return fix.Build(root, settings.ImportOptions(importfmt.Project(root)), settings.Imports.Aliases)
 }
 
-// compareTree reports every file of the tree that is not what the golden tree
-// says. Every file that is in one tree and not the other.
-//
-// A parse that never saw the cgo file leaves it as the input wrote it, which
-// is the right answer for a parser the toolchain kept that file from.
 func compareTree(t *testing.T, golden, got string, sawCgo bool) {
 	t.Helper()
 
@@ -242,7 +202,6 @@ func compareTree(t *testing.T, golden, got string, sawCgo bool) {
 	}
 }
 
-// names are the files of a tree, relative to it and in order.
 func names(t *testing.T, dir string) []string {
 	t.Helper()
 
@@ -257,8 +216,6 @@ func names(t *testing.T, dir string) []string {
 		}
 		relative = filepath.ToSlash(relative)
 
-		// A fix run against the tree writes its count into the tree. That file is
-		// not source and the golden tree does not hold one.
 		if relative == config.Filename {
 			return nil
 		}
@@ -270,8 +227,6 @@ func names(t *testing.T, dir string) []string {
 	return out
 }
 
-// copyTree writes a copy of a tree. A test has a tree it may
-// rewrite.
 func copyTree(t *testing.T, from, to string) {
 	t.Helper()
 
@@ -297,8 +252,6 @@ func copyTree(t *testing.T, from, to string) {
 	}))
 }
 
-// read returns a file, with the trailing newline left on: a formatter that
-// dropped one would be writing a file no other tool writes.
 func read(t *testing.T, path string) string {
 	t.Helper()
 
@@ -307,8 +260,6 @@ func read(t *testing.T, path string) string {
 	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
 
-// fixture lints a tree and returns the issues, keyed by the rule they are
-// under and the file they are in.
 func fixture(t *testing.T, dir string, tune func(*imports.Linter)) map[string][]model.Issue {
 	t.Helper()
 
@@ -338,8 +289,6 @@ func fixture(t *testing.T, dir string, tune func(*imports.Linter)) map[string][]
 	return byRule
 }
 
-// files are the files a set of issues is about, in the order of the
-// report.
 func files(issues []model.Issue) []string {
 	out := make([]string, 0, len(issues))
 	for _, issue := range issues {
@@ -348,13 +297,9 @@ func files(issues []model.Issue) []string {
 	return out
 }
 
-// TestRulesOverTheUnformattedFixture states what each rule reports over the
-// source nobody has formatted yet.
 func TestRulesOverTheUnformattedFixture(t *testing.T) {
 	byRule := fixture(t, inputDir, nil)
 
-	// The order is the walk order of the packages, which is by import
-	// path: the root package first, then the ones under it.
 	assert.Equal(t, []string{
 		"comments.go",
 		"main.go",
@@ -372,8 +317,6 @@ func TestRulesOverTheUnformattedFixture(t *testing.T) {
 		"service2/storage/store.go",
 	}, files(byRule[imports.RuleFormat]))
 
-	// generated.go, goyaml.go and whitebox/whitebox_test.go are each a file a
-	// rewrite would damage. The linter reports none of them.
 	for _, issue := range byRule[imports.RuleFormat] {
 		assert.NotContains(t, []string{"generated.go", "goyaml.go", "whitebox/whitebox_test.go"},
 			issue.Position.Path(), "a file a rewrite would damage was reported as fixable")
@@ -393,9 +336,6 @@ func TestRulesOverTheUnformattedFixture(t *testing.T) {
 	assert.Contains(t, unresolved.Message, "nope.Value")
 }
 
-// TestAMovedPackageIsReportedAtItsNewPath covers the import of a path the
-// tree's own module holds no package at, where one package answers to the
-// name from somewhere else: the package moved and the import did not.
 func TestAMovedPackageIsReportedAtItsNewPath(t *testing.T) {
 	byRule := fixture(t, inputDir, nil)
 
@@ -411,18 +351,9 @@ func TestAMovedPackageIsReportedAtItsNewPath(t *testing.T) {
 	assert.True(t, ok, "a moved import is one command away")
 	assert.Equal(t, imports.FixCommand, fix)
 
-	// The golden tree imports the path the package sits at. Nothing moved.
 	assert.Empty(t, fixture(t, goldenDir, nil)[imports.RuleMoved])
 }
 
-// TestAPathThatDoesNotSpellItsPackage is the case that breaks a formatter
-// reading the last segment of an import path as the package name.
-//
-// goyaml.go imports github.com/goccy/go-yaml and writes yaml. The last segment
-// of that path is go-yaml, which is not a Go identifier. The name the import
-// goes by is a guess. Reporting the import as unused would take out an
-// import the file needs, and reporting yaml as unresolved would be an error
-// against a file that builds. The linter reports neither and leaves the file alone.
 func TestAPathThatDoesNotSpellItsPackage(t *testing.T) {
 	for _, dir := range []string{inputDir, goldenDir} {
 		byRule := fixture(t, dir, nil)
@@ -436,14 +367,6 @@ func TestAPathThatDoesNotSpellItsPackage(t *testing.T) {
 	}
 }
 
-// TestAnIndirectRequirementIsNotASecondImport covers the module a go.mod
-// requires whose last path segment is the name a file writes for a different
-// package.
-//
-// goyaml.go imports github.com/goccy/go-yaml and writes yaml, while the module
-// graph of a real project also requires gopkg.in/yaml.v3: reading that
-// requirement as the import the name needs would add a second yaml to a file
-// that builds.
 func TestAnIndirectRequirementIsNotASecondImport(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "tree")
 	copyTree(t, inputDir, dir)
@@ -461,8 +384,6 @@ func TestAnIndirectRequirementIsNotASecondImport(t *testing.T) {
 	}
 }
 
-// TestFixableIssuesSayWhatClearsThem covers the attribute a report holds so
-// a reader knows a finding is one command away.
 func TestFixableIssuesSayWhatClearsThem(t *testing.T) {
 	byRule := fixture(t, inputDir, nil)
 
@@ -472,48 +393,31 @@ func TestFixableIssuesSayWhatClearsThem(t *testing.T) {
 		assert.Equal(t, imports.FixCommand, fix)
 	}
 
-	// A file nothing can place is not fixable: writing the block would leave
-	// out an import the file needs.
 	for _, issue := range byRule[imports.RuleUnresolved] {
 		_, ok := issue.Attr(imports.FixAttr)
 		assert.False(t, ok, "an unresolved name is not something a rewrite clears")
 	}
 }
 
-// TestTheFormattedFixturePasses is the other half of the golden test, read
-// through the linter: the tree the formatter writes reports nothing.
 func TestTheFormattedFixturePasses(t *testing.T) {
 	byRule := fixture(t, goldenDir, nil)
 
 	assert.Empty(t, files(byRule[imports.RuleFormat]))
 	assert.Empty(t, files(byRule[imports.RuleUnused]))
 
-	// broken.go is in the golden tree unchanged, because the fixer had nothing to
-	// write into it. The linter still reports it.
 	assert.Equal(t, []string{"broken/broken.go"}, files(byRule[imports.RuleUnresolved]))
 }
 
-// TestPollutionLeavesLocalPackagesAlone is the rule the prompt draws the line
-// at: a package of the tree reaching many consumers is a package structure,
-// and the linter reports only a dependency the tree took on.
 func TestPollutionLeavesLocalPackagesAlone(t *testing.T) {
 	byRule := fixture(t, goldenDir, func(l *imports.Linter) {
-		// One file of one package is enough to trip it. The linter reports
-		// every import it can.
 		l.Pollution = imports.Pollution{PerPackage: 1, FileShare: 0.01, Tests: true}
 	})
 
-	// The symbol is the dependency reported. Every package of this tree is
-	// under example.com/imports and more than one file reaches
-	// each of them. Any of them showing up here would be the rule judging
-	// a package structure.
 	for _, issue := range byRule[imports.RulePollution] {
 		assert.NotContains(t, issue.Symbol, "example.com/imports",
 			"a package of the tree was reported as pollution")
 	}
 
-	// Two dependencies this tree took on, and with the rule set to report one
-	// file the report names both of them.
 	var reported []string
 	for _, issue := range byRule[imports.RulePollution] {
 		reported = append(reported, issue.Symbol)
@@ -522,13 +426,6 @@ func TestPollutionLeavesLocalPackagesAlone(t *testing.T) {
 	assert.ElementsMatch(t, []string{"github.com/stretchr/testify", "github.com/goccy/go-yaml"}, reported)
 }
 
-// TestPollutionCountsAPackageAndItsTestsTogether covers what the default
-// reports: two files of one directory reaching one dependency, one of them a
-// test file.
-//
-// A package and its test half are two definitions of one directory in the
-// model. The count is per directory. Counting them apart would let a
-// dependency reach every test of a package without the rule saying so.
 func TestPollutionCountsAPackageAndItsTestsTogether(t *testing.T) {
 	byRule := fixture(t, goldenDir, nil)
 
@@ -536,8 +433,6 @@ func TestPollutionCountsAPackageAndItsTestsTogether(t *testing.T) {
 	assert.Contains(t, byRule[imports.RulePollution][0].Message, "2 of them in client alone")
 }
 
-// TestPollutionSkipsTestFilesWhenAsked covers the knob the count is noisy
-// without: a package whose test files all reach one dependency.
 func TestPollutionSkipsTestFilesWhenAsked(t *testing.T) {
 	counted := fixture(t, goldenDir, func(l *imports.Linter) {
 		l.Pollution = imports.Pollution{PerPackage: 2, Tests: true}

@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Title upper-cases the first byte of s.
 func Title(s string) string {
 	if s == "" {
 		return s
@@ -27,7 +26,6 @@ func getRefName(baseType, pkgName string, stripPrefix []string) string {
 }
 
 func handleMapField(fieldType string, pkgInfo *model.Definition, dependencies map[string]bool) {
-	// e.g. "map[string]RequestHeadersRewriteConfig"
 	inside := fieldType[len("map["):]
 	parts := strings.SplitN(inside, "]", 2)
 	if len(parts) != 2 {
@@ -40,7 +38,6 @@ func handleMapField(fieldType string, pkgInfo *model.Definition, dependencies ma
 		if !dependencies[valueType] {
 			dependencies[valueType] = true
 			if !strings.Contains(valueType, ".") {
-				// find its definition, parse deeper
 				for _, depType := range pkgInfo.Types {
 					if depType.Name == valueType {
 						CollectTypeDefinitionDeps(depType, pkgInfo, dependencies)
@@ -109,7 +106,6 @@ func getJSONType(goType string) *JSONSchema {
 				},
 			}
 		}
-		// custom type => $ref
 		return &JSONSchema{
 			Type: "object",
 			AdditionalProperties: &JSONSchema{
@@ -186,7 +182,6 @@ func getBaseJSONType(goType string) string {
 func getBaseType(fieldType string) string {
 	baseType := strings.TrimPrefix(fieldType, "[]")
 	baseType = strings.TrimPrefix(baseType, "*")
-	// Handle the special case of "[]*SomeType"
 	if strings.HasPrefix(fieldType, "[]*") {
 		baseType = strings.TrimPrefix(fieldType, "[]*")
 	}
@@ -220,7 +215,6 @@ func buildAliasMap(imports []string) map[string]string {
 			path := strings.Trim(parts[1], "\"")
 			aliasMap[alias] = path
 		} else {
-			// No alias; deduce one from the import path
 			impPath := strings.Trim(imp, "\"")
 			segs := strings.Split(impPath, "/")
 			aliasMap[segs[len(segs)-1]] = impPath
@@ -229,11 +223,6 @@ func buildAliasMap(imports []string) map[string]string {
 	return aliasMap
 }
 
-// ptr returns a pointer to a value, as a schema field holding an optional
-// number needs.
-//
-// ptr stays unexported: a generic helper this small is the package's own business,
-// and the grouping rules would otherwise ask it to have a file to itself.
 func ptr[T any](v T) *T {
 	return &v
 }
@@ -253,7 +242,6 @@ func parseJSONTag(tagValue string) string {
 func convertQualifiedType(qType, pkgName string) (string, string) {
 	parts := strings.SplitN(qType, ".", 2)
 	if len(parts) < 2 {
-		// Return the input unchanged if it isn't in the expected format.
 		return pkgName, qType
 	}
 	pkg := parts[0]

@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// PackageTarget returns the package name a directory's files should declare, and reports false for a main clause, a directory Go ignores or a base name Go rejects, a major-version directory such as v2, and a clause that already matches.
 func PackageTarget(dir, clause string, test bool) (string, bool) {
 	if clause == "" || clause == "main" || !packageDirName(dir) {
 		return "", false
@@ -22,7 +21,6 @@ func PackageTarget(dir, clause string, test bool) (string, bool) {
 	return target, true
 }
 
-// packageDirName reports a directory Go names a package after.
 func packageDirName(dir string) bool {
 	if dir == "" || dir[0] == '_' || dir[0] == '.' {
 		return false
@@ -34,7 +32,6 @@ func packageDirName(dir string) bool {
 	return IsPackageName(dir) && !token.IsKeyword(dir) && !majorVersionDir(dir)
 }
 
-// majorVersionDir reports a v2, v3 and the like, which a module uses in its path and not as a package name.
 func majorVersionDir(dir string) bool {
 	if len(dir) < 2 || dir[0] != 'v' {
 		return false

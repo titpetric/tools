@@ -12,25 +12,15 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// dbRelationship describes a database relationship read off a foreign key
-// field.
 type dbRelationship struct {
 	fromType   string
 	fromField  string
 	toType     string
 	isOneToOne bool
-	isExternal bool // the target type is not declared in the tree
+	isExternal bool
 }
 
-// detectDBRelationships scans a type for database relationships.
-//
-// It looks for fields with an "ID" suffix and checks whether the target type
-// has its own ID field. A target with an ID is a 1:N relationship; one
-// without makes the foreign key the only key, which is 1:1. A foreign key no
-// declared type answers to becomes a conceptual type.
 func detectDBRelationships(t *model.Declaration, allTypes map[string]*model.Declaration) []dbRelationship {
-	// A declaration in a grouped type block holds its names in Names, and
-	// an arrow from a nameless source is a line plantuml stops on.
 	if t.Name == "" {
 		return nil
 	}
@@ -38,8 +28,6 @@ func detectDBRelationships(t *model.Declaration, allTypes map[string]*model.Decl
 	var relations []dbRelationship
 
 	for _, f := range t.Fields {
-		// A foreign key field takes its name from what it points at: UserID,
-		// PostId or post_id.
 		var baseName string
 		fieldNameLower := strings.ToLower(f.Name)
 
@@ -55,8 +43,6 @@ func detectDBRelationships(t *model.Declaration, allTypes map[string]*model.Decl
 			continue
 		}
 
-		// The db tag names the column. The column names the target more
-		// reliably than the field does.
 		var targetTypeName string
 		var exists bool
 
@@ -72,17 +58,12 @@ func detectDBRelationships(t *model.Declaration, allTypes map[string]*model.Decl
 			targetTypeName, exists = tryTypeMatches(baseName, allTypes)
 		}
 
-		// A target the tree does not declare becomes a conceptual type,
-		// which handles OwnerID -> Owner where no Owner exists.
 		isExternal := false
 		if !exists {
 			targetTypeName = toPascalCase(baseName)
 			isExternal = true
 		}
 
-		// A source with its own ID can repeat the foreign key across rows,
-		// which is 1:N. One without has the foreign key as its only key,
-		// which is 1:1.
 		relations = append(relations, dbRelationship{
 			fromType:   t.Name,
 			fromField:  f.Name,
@@ -95,8 +76,6 @@ func detectDBRelationships(t *model.Declaration, allTypes map[string]*model.Decl
 	return relations
 }
 
-// hasIDField reports a type with an "ID" or "Id" field, which is its primary
-// key.
 func hasIDField(t *model.Declaration) bool {
 	for _, f := range t.Fields {
 		if f.Name == "ID" || f.Name == "Id" {
@@ -106,8 +85,6 @@ func hasIDField(t *model.Declaration) bool {
 	return false
 }
 
-// toPascalCase converts snake_case to PascalCase: "user_profile" becomes
-// "UserProfile".
 func toPascalCase(s string) string {
 	parts := strings.Split(s, "_")
 	for i, part := range parts {
@@ -118,9 +95,6 @@ func toPascalCase(s string) string {
 	return strings.Join(parts, "")
 }
 
-// tryTypeMatches finds the type a column base names, trying the full name
-// first and then progressively shorter suffixes: "actor_user" is ActorUser
-// where the tree declares one, and User otherwise.
 func tryTypeMatches(baseName string, allTypes map[string]*model.Declaration) (string, bool) {
 	candidate := toPascalCase(baseName)
 	if _, exists := allTypes[candidate]; exists {
@@ -138,7 +112,6 @@ func tryTypeMatches(baseName string, allTypes map[string]*model.Declaration) (st
 	return "", false
 }
 
-// hideSet keys the type names the diagram leaves out.
 func hideSet(hide []string) map[string]bool {
 	out := make(map[string]bool, len(hide))
 	for _, name := range hide {
@@ -147,9 +120,6 @@ func hideSet(hide []string) map[string]bool {
 	return out
 }
 
-// renderPlantUML writes a class diagram of the types: one class per struct,
-// its fields, the methods on it. An arrow for every field, embed and
-// method that reaches a type the document declares.
 func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error {
 	var links []string
 	externalTypes := make(map[string]bool)
@@ -215,7 +185,6 @@ func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error 
 				continue
 			}
 
-			// Model mode draws the data alone.
 			if opts.Model && strings.HasPrefix(t.Type, "interface") {
 				continue
 			}
@@ -252,7 +221,6 @@ func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error 
 				for _, f := range t.Fields {
 					typeRef := f.TypeRef()
 
-					// An embedded field is inheritance and draws no field.
 					if f.Name == "" {
 						if strings.Contains(typeRef, ".") {
 							packageName, typeName, _ := strings.Cut(typeRef, ".")
@@ -286,8 +254,6 @@ func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error 
 								addLink(fmt.Sprintf("%q --> %q : .%s", namespace+name, p.Namespace(".")+typeName, f.Name))
 							}
 						} else if _, ok := model.ToType(typeRef); ok && isTypeName(typeRef) {
-							// An anonymous struct or interface is a shape
-							// with no declared type for an arrow to land on.
 							addLink(fmt.Sprintf("%q --> %q : .%s", namespace+name, namespace+typeRef, f.Name))
 						}
 					}
@@ -304,8 +270,6 @@ func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error 
 				}
 
 				for _, sig := range allFuncs[namespace+t.Name] {
-					// A method reaching a declared type in an argument or a
-					// return draws one arrow, named for the method.
 					methodLink := func() string {
 						for _, argType := range append(append([]string{}, sig.Returns...), sig.Arguments...) {
 							typeRef := model.TypeRef(argType)
@@ -335,8 +299,6 @@ func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error 
 		}
 	}
 
-	// The diagram draws conceptual types as interfaces. A foreign key
-	// pointing outside the tree still lands somewhere.
 	if len(externalTypes) > 0 {
 		fmt.Fprintln(w)
 		for _, typeName := range slices.Sorted(maps.Keys(externalTypes)) {
@@ -356,15 +318,10 @@ func renderPlantUML(w io.Writer, opts Options, defs model.DefinitionList) error 
 	return nil
 }
 
-// isTypeName reports a reference that names a declared type. An anonymous
-// struct or interface spells its shape out instead, whitespace and braces
-// included. A diagram has nothing to point an arrow at.
 func isTypeName(name string) bool {
 	return name != "" && !strings.ContainsAny(name, " \t\n{}")
 }
 
-// exportedName reports a name that opens on an upper case letter, which is
-// what makes it visible outside its package.
 func exportedName(name string) bool {
 	for _, r := range name {
 		return unicode.IsUpper(r)
@@ -372,7 +329,6 @@ func exportedName(name string) bool {
 	return false
 }
 
-// dbTagName is the column a field maps to, which is the name in its db tag.
 func dbTagName(tag string) string {
 	value := reflect.StructTag(tag).Get("db")
 	name, _, _ := strings.Cut(value, ",")

@@ -14,7 +14,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// packageTree writes one file into a directory of a temporary tree and returns the tree.
 func packageTree(t *testing.T, dir, name, source string) string {
 	t.Helper()
 
@@ -25,7 +24,6 @@ func packageTree(t *testing.T, dir, name, source string) string {
 	return root
 }
 
-// packagePlan parses a tree and works out what the fixer would write.
 func packagePlan(t *testing.T, root string) *Plan {
 	t.Helper()
 
@@ -41,8 +39,6 @@ func packagePlan(t *testing.T, root string) *Plan {
 	return Build(document, importfmt.NewOptions(), nil)
 }
 
-// TestPackageFixRenamesAMovedDirectory covers the real case: a directory moved
-// and the package clause left naming where it was.
 func TestPackageFixRenamesAMovedDirectory(t *testing.T) {
 	root := packageTree(t, "toolchain/testcmd", "cover.go", "package test\n\nfunc Cover() {}\n")
 
@@ -57,9 +53,6 @@ func TestPackageFixRenamesAMovedDirectory(t *testing.T) {
 	assert.Equal(t, "package testcmd\n\nfunc Cover() {}\n", read(t, filepath.Join(root, "toolchain", "testcmd", "cover.go")))
 }
 
-// TestPackageFixRenamesTheExternalTestPackage covers a second package clause in
-// one directory: the external test package takes the directory name and keeps
-// its _test suffix.
 func TestPackageFixRenamesTheExternalTestPackage(t *testing.T) {
 	root := packageTree(t, "toolchain/testcmd", "cover_test.go", "package test_test\n\nfunc TestCover() {}\n")
 
@@ -74,8 +67,6 @@ func TestPackageFixRenamesTheExternalTestPackage(t *testing.T) {
 	assert.Equal(t, "package testcmd_test\n\nfunc TestCover() {}\n", read(t, filepath.Join(root, "toolchain", "testcmd", "cover_test.go")))
 }
 
-// TestPackageFixLeavesAnAlreadyCorrectClause covers the file the rule has
-// nothing to write into.
 func TestPackageFixLeavesAnAlreadyCorrectClause(t *testing.T) {
 	root := packageTree(t, "toolchain/testcmd", "cover.go", "package testcmd\n\nfunc Cover() {}\n")
 
@@ -89,8 +80,6 @@ func TestPackageFixLeavesAnAlreadyCorrectClause(t *testing.T) {
 	assert.Equal(t, "package testcmd\n\nfunc Cover() {}\n", read(t, filepath.Join(root, "toolchain", "testcmd", "cover.go")))
 }
 
-// TestPackageFixSkipsADirectoryGoCannotName covers the narrow half: a
-// directory the rule cannot name a package after is left alone.
 func TestPackageFixSkipsADirectoryGoCannotName(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -115,15 +104,11 @@ func TestPackageFixSkipsADirectoryGoCannotName(t *testing.T) {
 	}
 }
 
-// TestRenamePackageClauseKeepsTheComment covers the edit: the identifier
-// changes and the rest of the line, a comment included, stays as it was.
 func TestRenamePackageClauseKeepsTheComment(t *testing.T) {
 	out, ok := renamePackageClause("package old // keep me\n\nfunc F() {}\n", PackageFix{From: "old", To: "new"})
 	require.True(t, ok)
 	assert.Equal(t, "package new // keep me\n\nfunc F() {}\n", out)
 
-	// A file that changed since the parse is not rewritten to a name the
-	// clause no longer holds.
 	out, ok = renamePackageClause("package other\n", PackageFix{From: "old", To: "new"})
 	assert.False(t, ok)
 	assert.Equal(t, "package other\n", out)

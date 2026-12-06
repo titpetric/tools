@@ -1,13 +1,3 @@
-// Package yamlprose reads the prose out of a YAML file.
-//
-// A configuration file holds writing. A comment explains a decision. A field
-// like desc, help or summary states a sentence somebody reads in a help page
-// or a report. Both answer to the rules a doc comment answers to. No
-// linter has read either.
-//
-// The reader walks the YAML tree and matches no pattern. The file's own shape
-// decides what a comment attaches to. A quoted value holding a # stays a
-// value. No schema reaches this package: a key is a key.
 package yamlprose
 
 import (
@@ -22,7 +12,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// The trees whose configuration belongs to somebody else.
 var skipDirs = map[string]bool{
 	"vendor":       true,
 	"node_modules": true,
@@ -30,7 +19,6 @@ var skipDirs = map[string]bool{
 	"testdata":     true,
 }
 
-// Prose reads the comments and the sentence-shaped values of every YAML file in a tree.
 func Prose(root string, recursive bool) ([]*model.ProseFile, error) {
 	files, err := Files(root, recursive)
 	if err != nil {
@@ -51,7 +39,6 @@ func Prose(root string, recursive bool) ([]*model.ProseFile, error) {
 	return found, nil
 }
 
-// ProseFile reads one file's prose, and answers no blocks and no error for a file it cannot parse.
 func ProseFile(root, path string) (*model.ProseFile, error) {
 	source, err := os.ReadFile(path)
 	if err != nil {
@@ -80,7 +67,6 @@ func ProseFile(root, path string) (*model.ProseFile, error) {
 	return file, nil
 }
 
-// A mapping and its own entries are one level; the value under an entry is the next.
 func walk(file *model.ProseFile, node ast.Node, depth int) {
 	if node == nil {
 		return
@@ -111,7 +97,6 @@ func walk(file *model.ProseFile, node ast.Node, depth int) {
 	}
 }
 
-// A contiguous run of # lines is one group, which is the block every rule measures.
 func comment(file *model.ProseFile, node ast.Node, depth int) {
 	if node == nil {
 		return
@@ -127,7 +112,6 @@ func comment(file *model.ProseFile, node ast.Node, depth int) {
 		line  int
 	)
 
-	// A bare # ends a paragraph, the way a blank line ends one in markdown.
 	flush := func() {
 		add(file, model.ProseBlock{Line: line, Comment: true, Depth: depth}, strings.Join(lines, " "))
 		lines, line = nil, 0
@@ -140,7 +124,6 @@ func comment(file *model.ProseFile, node ast.Node, depth int) {
 
 		text := strings.TrimSpace(one.Token.Value)
 
-		// A shebang is a comment to YAML and an instruction to the kernel.
 		if text == "" || strings.HasPrefix(text, "!") {
 			flush()
 			continue
@@ -155,7 +138,6 @@ func comment(file *model.ProseFile, node ast.Node, depth int) {
 	flush()
 }
 
-// A path, a version and a shell command are data no rule about writing judges.
 func sentence(file *model.ProseFile, line int, value string) {
 	if !Sentence(value) {
 		return
@@ -172,8 +154,6 @@ func add(file *model.ProseFile, block model.ProseBlock, text string) {
 	file.Blocks = append(file.Blocks, block)
 }
 
-// Files returns the YAML files of a tree, in the order the walk reaches them.
-// A root naming one file answers that file alone.
 func Files(root string, recursive bool) ([]string, error) {
 	info, err := os.Stat(root)
 	if err != nil {
@@ -218,7 +198,6 @@ func Files(root string, recursive bool) ([]string, error) {
 	return found, nil
 }
 
-// isYAML reports whether a path names a YAML file, by either spelling.
 func isYAML(path string) bool {
 	switch filepath.Ext(path) {
 	case ".yml", ".yaml":

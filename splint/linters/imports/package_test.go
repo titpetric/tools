@@ -12,8 +12,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestAPackageClauseNamesItsDirectory covers the move the import rules cannot
-// see: a directory renamed and the package clause left naming where it was.
 func TestAPackageClauseNamesItsDirectory(t *testing.T) {
 	dir := clauseTree(t, map[string]string{
 		"toolchain/testcmd/cover.go":      "package test\n\nfunc Cover() {}\n",
@@ -48,7 +46,6 @@ func TestAPackageClauseNamesItsDirectory(t *testing.T) {
 	}
 }
 
-// clauseTree writes a temporary tree of files for the package clause rule.
 func clauseTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 

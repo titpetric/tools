@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestPlantUMLSkipsAnonymousTypes covers the arrow that broke a diagram: a
-// field declared with an anonymous struct spells its shape out, newlines and
-// braces included, and plantuml stops on the line.
 func TestPlantUMLSkipsAnonymousTypes(t *testing.T) {
 	defs := model.DefinitionList{{
 		Package: model.Package{ImportPath: "example.com/a", Package: "a"},
@@ -38,9 +35,6 @@ func TestPlantUMLSkipsAnonymousTypes(t *testing.T) {
 	}
 }
 
-// TestPlantUMLSkipsNamelessRelationships covers a type in a grouped block,
-// whose name is in Names: a foreign key arrow from a nameless source is a
-// line plantuml stops on.
 func TestPlantUMLSkipsNamelessRelationships(t *testing.T) {
 	defs := model.DefinitionList{{
 		Package: model.Package{ImportPath: "example.com/a", Package: "a"},
@@ -66,8 +60,6 @@ func TestPlantUMLSkipsNamelessRelationships(t *testing.T) {
 	}
 }
 
-// TestImportsSkipsTestPackages covers the imports render over a parse that
-// still holds the test packages: a _test package is not an edge of the tree.
 func TestImportsSkipsTestPackages(t *testing.T) {
 	imports := model.NewStringSet()
 	imports.Add("a.go", `"example.com/a/inner"`)

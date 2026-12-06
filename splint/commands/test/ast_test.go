@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// TestTestKindOf covers how a function in a test file is read: by the name
-// and by the parameter the testing package gives it, so a helper named like a
-// test is a helper.
 func TestTestKindOf(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "kinds_test.go")
@@ -47,8 +44,6 @@ func helper() {}
 	}
 }
 
-// TestFuncKey covers a symbol's key: the receiver qualified name for a method
-// and the bare name for a function.
 func TestFuncKey(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "keys.go")

@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/schema"
 )
 
-// document is a tree holding two packages, one of which declares a type the
-// other declares under the same name.
 func document() *model.DocumentRoot {
 	return &model.DocumentRoot{Packages: model.DefinitionList{
 		{
@@ -25,7 +23,6 @@ func document() *model.DocumentRoot {
 						{Name: "Verbose", Type: "bool", JSONName: "verbose"},
 					},
 				},
-				// An interface has no shape a schema can hold.
 				{Kind: model.TypeKind, Name: "Store", Type: "interface"},
 			},
 		},
@@ -36,7 +33,6 @@ func document() *model.DocumentRoot {
 				Fields: model.FieldList{{Name: "Listen", Type: "string", JSONName: "listen"}},
 			}},
 		},
-		// A test package is not a shape anyone encodes.
 		{
 			Package: model.Package{Package: "client_test", Path: "./client", TestPackage: true},
 			Types:   model.DeclarationList{{Kind: model.TypeKind, Name: "Fixture", Fields: model.FieldList{{Name: "A", Type: "string", JSONName: "a"}}}},
@@ -73,14 +69,10 @@ func TestConvert(t *testing.T) {
 		t.Errorf("verbose is %q, want boolean", got)
 	}
 
-	// A name two packages both declare holds the package as a qualifier: a schema
-	// has one namespace and two Config types are not the same thing.
 	if _, ok := got.Definitions["server.Config"]; !ok {
 		t.Errorf("definitions = %v, want the second Config qualified", keys(got.Definitions))
 	}
 
-	// An interface describes no shape. A test package is not a shape
-	// anyone encodes.
 	if _, ok := got.Definitions["Store"]; ok {
 		t.Error("definitions hold an interface")
 	}
@@ -95,8 +87,6 @@ func TestWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The output is a JSON Schema document and nothing else: a library that
-	// logged what it skipped would put it in the caller's output.
 	var decoded map[string]any
 	if err := json.Unmarshal(out.Bytes(), &decoded); err != nil {
 		t.Fatalf("Write() did not write a JSON document: %v\n%s", err, out.String())

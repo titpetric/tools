@@ -52,8 +52,6 @@ func TestFromDocumentSkipsWhatIsNotWritten(t *testing.T) {
 	}
 }
 
-// An indented line in a doc comment is an example, which a generated
-// reference prints as code. A run of identifiers is not a sentence.
 func TestAddLeavesAnExampleOut(t *testing.T) {
 	corpus := &Corpus{}
 	corpus.add("a.go", 1, "Open reads the file.\n\n\tf, err := Open(path)\n\tdefer f.Close()\n\nThe caller closes it.", false)

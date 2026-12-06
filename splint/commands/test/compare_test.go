@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// TestListSelectsChangedFunction covers the common case: a function body moved
-// and its test runs.
 func TestListSelectsChangedFunction(t *testing.T) {
 	dir := changedAdd(t)
 	write(t, dir, "p.go", "package t\n\nfunc Add(a, b int) int {\n\treturn b + a\n}\n")
@@ -17,8 +15,6 @@ func TestListSelectsChangedFunction(t *testing.T) {
 	}
 }
 
-// TestListIgnoresDocChange covers what the run leaves alone: a comment above a
-// function and a type's fields are not function bodies.
 func TestListIgnoresDocChange(t *testing.T) {
 	dir := changedAdd(t)
 	write(t, dir, "p.go", "package t\n\n// Add sums two numbers.\nfunc Add(a, b int) int {\n\treturn a + b\n}\n\ntype Pair struct {\n\tA int\n\tB int\n}\n")

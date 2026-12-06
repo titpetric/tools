@@ -7,19 +7,14 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestLinter_StatisticsRepeated covers the second table: what go.sum records
-// more than one version of, and which of those versions the build downloads.
 func TestLinter_StatisticsRepeated(t *testing.T) {
 	root := document()
 	root.Modules[0].Sums = []model.Sum{
-		// Two majors of one module, both downloaded.
 		{Path: "example.com/deep", Version: "v1.0.0", Zip: true},
 		{Path: "example.com/deep/v2", Version: "v2.1.0", Zip: true},
-		// Three versions offered of one. The selected one downloaded.
 		{Path: "example.com/thin", Version: "v0.1.0"},
 		{Path: "example.com/thin", Version: "v0.2.0", Zip: true},
 		{Path: "example.com/thin", Version: "v0.3.0"},
-		// One version, which is not a repeat and is not reported.
 		{Path: "example.com/unused", Version: "v0.1.0", Zip: true},
 	}
 
@@ -33,7 +28,6 @@ func TestLinter_StatisticsRepeated(t *testing.T) {
 		t.Fatalf("Rows = %#v, want deep and thin", table.Rows)
 	}
 
-	// Module, Versions, Linked, Size, Overhead.
 	if got := table.Rows[0]; got[0] != "example.com/deep" || got[1] != "2" || got[2] != "v1.0.0, v2 v2.1.0" {
 		t.Errorf("deep reads %#v", got)
 	}

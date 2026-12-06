@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// held builds a count table by hand. A case then states its two rates and
-// leaves the corpus out.
 func held(words int, grams map[string]int) *Counts {
 	counts := &Counts{Grams: map[string]*Gram{}, Words: words}
 	for key, count := range grams {
@@ -15,8 +13,6 @@ func held(words int, grams map[string]int) *Counts {
 	return counts
 }
 
-// TestCompareRate pins the comparison to rates. The corpora differ in size,
-// and the same count over a tenth of the prose marks ten times the habit.
 func TestCompareRate(t *testing.T) {
 	found := Compare(
 		held(1000, map[string]int{"is what": 10}),
@@ -32,8 +28,6 @@ func TestCompareRate(t *testing.T) {
 	}
 }
 
-// TestCompareAbsent names a shape the baseline never used in words. A figure
-// standing for a division by zero reads as a measurement.
 func TestCompareAbsent(t *testing.T) {
 	found := Compare(
 		held(1000, map[string]int{"beside": 10}),
@@ -52,11 +46,6 @@ func TestCompareAbsent(t *testing.T) {
 	}
 }
 
-// TestCompareRanksEvidence pins the ranking off the ratio. Three uses in a
-// thousand words against one in a hundred thousand reads as three hundred
-// times the rate. The small sample accounts for most of that. A hundred
-// uses against a thousand reads as ten times the rate and settles it. The
-// second ranks first.
 func TestCompareRanksEvidence(t *testing.T) {
 	found := Compare(
 		held(1000, map[string]int{"thin": 3, "thick": 100}),
@@ -75,8 +64,6 @@ func TestCompareRanksEvidence(t *testing.T) {
 	}
 }
 
-// TestCompareLimits raises one floor at a time, leaving the other two loose,
-// and checks that every finding Compare returned clears the raised one.
 func TestCompareLimits(t *testing.T) {
 	tree := held(1000, map[string]int{"rare": 2, "common": 50})
 	baseline := held(100000, map[string]int{"rare": 1, "common": 4000})
@@ -107,8 +94,6 @@ func TestCompareLimits(t *testing.T) {
 	}
 }
 
-// TestLikelihoodZero pins the limit where one side holds none. The measure
-// answers a figure and never divides by zero.
 func TestLikelihoodZero(t *testing.T) {
 	if got := likelihood(10, 0, 1000, 100000); got <= 0 {
 		t.Errorf("a shape the baseline never used scores %.2f, want more than nothing", got)
@@ -121,8 +106,6 @@ func TestLikelihoodZero(t *testing.T) {
 	}
 }
 
-// TestLikelihoodEven answers zero where both corpora use a shape at one
-// rate. Prose reading like its baseline reports no finding.
 func TestLikelihoodEven(t *testing.T) {
 	if got := likelihood(10, 1000, 1000, 100000); got > 0.000001 {
 		t.Errorf("two equal rates score %.6f, want 0", got)

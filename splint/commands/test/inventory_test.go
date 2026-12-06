@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// TestSubfolderSeesOnlyItsChanges covers the run in a folder: the change
-// beside it is read and the change above it is not.
 func TestSubfolderSeesOnlyItsChanges(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "pkg/p.go", "package pkg\n\nfunc P() int { return 1 }\n")
@@ -24,8 +22,6 @@ func TestSubfolderSeesOnlyItsChanges(t *testing.T) {
 	}
 }
 
-// TestPatternSelectsOnePackage covers a pattern naming a package below the
-// source path: its tests run and the package beside it stays out.
 func TestPatternSelectsOnePackage(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "pkg/p.go", "package pkg\n\nfunc P() int { return 1 }\n")
@@ -42,8 +38,6 @@ func TestPatternSelectsOnePackage(t *testing.T) {
 	}
 }
 
-// TestPatternSelectsASubtree covers a /... pattern: the package it names and
-// the packages below it run, and the one beside it stays out.
 func TestPatternSelectsASubtree(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, "pkg/p.go", "package pkg\n\nfunc P() int { return 1 }\n")

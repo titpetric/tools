@@ -11,12 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// fileFacts reads what the model records about one file: the code in it, the
-// bytes it takes, and whether anyone wrote it.
-//
-// The line count leaves out blanks and comments. It measures
-// the code and not the file. The simple parser counts the
-// same lines the same way. The parity harness compares the two.
 func fileFacts(fset *token.FileSet, file *ast.File, source []byte, imports bool) model.File {
 	name := shortName(fset.Position(file.Pos()).Filename)
 	lines := strings.Split(string(source), "\n")
@@ -38,42 +32,18 @@ func fileFacts(fset *token.FileSet, file *ast.File, source []byte, imports bool)
 	return facts
 }
 
-// importFacts reads the imports and the used names off the source as the author
-// wrote it, and ignores the syntax the package loader returned.
-//
-// The loader never sees a cgo file as its author wrote it. The toolchain preprocesses it
-// before the loader sees it: import "C" disappears, an import of "unsafe" stands
-// in its place. The positions belong to a file that only exists inside the
-// build. Writing an edit from those line numbers would replace the import of
-// "C" with an import of "unsafe".
-//
-// Parsing the bytes again costs one ImportsOnly pass per file, which stops at
-// the first declaration that is not an import. A file the loader did not
-// rewrite parses to the same thing either way. This is the reading for
-// every file, with no special case for one kind.
 func importFacts(name string, source []byte, lines []string, loaded *ast.File) (model.ImportDeclList, []string, bool) {
 	fset := token.NewFileSet()
 
 	parsed, err := parser.ParseFile(fset, name, source, parser.ImportsOnly|parser.ParseComments)
 	if err != nil {
-		// The loader compiled it. It parses; anything else is a file that
-		// differs on disk from the bytes the compiler read. Reporting
-		// no imports leaves the file alone, the right move for a reader that cannot
-		// see it.
 		return nil, nil, ast.IsGenerated(loaded)
 	}
 
 	decls := importDecls(fset, parsed, lines)
 
-	// Whether a generator wrote the file is a fact about the file. The
-	// loaded syntax of a cgo file is what cmd/cgo wrote: it holds the
-	// generated marker, and reading it there marks every cgo file as one
-	// nobody wrote. The marker goes above the package clause. The imports
-	// only parse of the real bytes is enough to see it.
 	generated := ast.IsGenerated(parsed)
 
-	// The names a cgo file uses come from the same bytes for the same
-	// reason. Everything else comes from what the loader resolved.
 	for _, decl := range decls {
 		if !decl.Cgo() {
 			continue
@@ -88,12 +58,6 @@ func importFacts(name string, source []byte, lines []string, loaded *ast.File) (
 	return decls, fileUses(loaded), generated
 }
 
-// importDecls reads the import declarations of a file as the author wrote them.
-//
-// The specs of a declaration hold their own doc and line comments. The
-// blank lines between them come off the source: the syntax tree records
-// where every spec begins. The gap between one spec and the next is what
-// says the file put them in different groups.
 func importDecls(fset *token.FileSet, file *ast.File, lines []string) model.ImportDeclList {
 	var decls model.ImportDeclList
 
@@ -150,12 +114,6 @@ func importDecls(fset *token.FileSet, file *ast.File, lines []string) model.Impo
 	return decls
 }
 
-// orphanComments are the comment lines inside an import declaration that no
-// spec took as its doc or its line comment.
-//
-// A comment separated from the import below it by a blank line. One after
-// the last import, belong to the declaration and to no import in it. A rewrite
-// that dropped them would be deleting what somebody wrote.
 func orphanComments(fset *token.FileSet, file *ast.File, decl *ast.GenDecl) string {
 	if !decl.Lparen.IsValid() {
 		return ""
@@ -184,8 +142,6 @@ func orphanComments(fset *token.FileSet, file *ast.File, decl *ast.GenDecl) stri
 	return strings.Join(out, "\n")
 }
 
-// commentText is a comment group as the model records it: the markers trimmed
-// and the trailing newline taken off, the same as go/ast's Text.
 func commentText(group *ast.CommentGroup) string {
 	if group == nil {
 		return ""
@@ -193,8 +149,6 @@ func commentText(group *ast.CommentGroup) string {
 	return strings.TrimSpace(group.Text())
 }
 
-// commentLines is how many lines a comment group occupies, and so how far
-// above a spec its own doc reaches.
 func commentLines(group *ast.CommentGroup) int {
 	if group == nil {
 		return 0
@@ -202,8 +156,6 @@ func commentLines(group *ast.CommentGroup) int {
 	return len(group.List)
 }
 
-// blankBetween reports a blank line between two lines of a file, exclusive of
-// both.
 func blankBetween(lines []string, from, to int) bool {
 	for line := from + 1; line < to; line++ {
 		if blank(lines, line) {
@@ -213,13 +165,6 @@ func blankBetween(lines []string, from, to int) bool {
 	return false
 }
 
-// fileUses are the identifiers a file writes before a dot, sorted and
-// deduplicated.
-//
-// Everything the tree calls a selector counts. A field access on a local
-// variable is in here alongside a package reference. The set answers whether
-// removing an import would break the file, and keeping one too many is the
-// only error that cannot.
 func fileUses(file *ast.File) []string {
 	seen := map[string]bool{}
 
@@ -247,7 +192,6 @@ func fileUses(file *ast.File) []string {
 	return names
 }
 
-// shortName is the base filename, the form a declaration records.
 func shortName(filename string) string {
 	if at := strings.LastIndexByte(filename, '/'); at >= 0 {
 		return filename[at+1:]
@@ -255,12 +199,6 @@ func shortName(filename string) string {
 	return filename
 }
 
-// codeLines counts the lines of a file that hold code, so blank lines and the
-// lines a comment owns stay out of the count.
-//
-// A comment owns a line when nothing but whitespace precedes it and nothing
-// follows what it closes. A line holding code with a comment beside
-// counts as code: dropping it would count "x := 1 // why" as documentation.
 func codeLines(fset *token.FileSet, file *ast.File, lines []string) int {
 	owned := make(map[int]bool)
 
@@ -268,15 +206,12 @@ func codeLines(fset *token.FileSet, file *ast.File, lines []string) int {
 		from := fset.Position(group.Pos())
 		to := fset.Position(group.End())
 
-		// The line it opens on is the comment's only if nothing precedes it.
 		if nothingBefore(lines, from.Line, from.Column) {
 			owned[from.Line] = true
 		}
-		// Every line between is inside the comment.
 		for line := from.Line + 1; line < to.Line; line++ {
 			owned[line] = true
 		}
-		// The line it closes on is the comment's only if nothing follows it.
 		if to.Line > from.Line && nothingAfter(lines, to.Line, to.Column) {
 			owned[to.Line] = true
 		}
@@ -293,7 +228,6 @@ func codeLines(fset *token.FileSet, file *ast.File, lines []string) int {
 	return count
 }
 
-// nothingBefore reports a line holding only whitespace up to a column.
 func nothingBefore(lines []string, line, column int) bool {
 	text := lineAt(lines, line)
 	if column-1 > len(text) {
@@ -302,7 +236,6 @@ func nothingBefore(lines []string, line, column int) bool {
 	return strings.TrimSpace(text[:column-1]) == ""
 }
 
-// nothingAfter reports a line holding only whitespace from a column on.
 func nothingAfter(lines []string, line, column int) bool {
 	text := lineAt(lines, line)
 	if column-1 >= len(text) {
@@ -311,12 +244,10 @@ func nothingAfter(lines []string, line, column int) bool {
 	return strings.TrimSpace(text[column-1:]) == ""
 }
 
-// blank reports a line holding nothing but whitespace.
 func blank(lines []string, line int) bool {
 	return strings.TrimSpace(lineAt(lines, line)) == ""
 }
 
-// lineAt returns one line of a file, and an empty string past its end.
 func lineAt(lines []string, line int) string {
 	if line < 1 || line > len(lines) {
 		return ""

@@ -25,8 +25,6 @@ func TestAll(t *testing.T) {
 		}
 		seen[name] = true
 
-		// Every linter reads an empty document without complaint, which is
-		// what a package holding nothing amounts to.
 		report, err := linter.Lint(context.Background(), &model.DocumentRoot{})
 		if err != nil {
 			t.Errorf("%s: Lint() error = %v", name, err)
@@ -48,7 +46,6 @@ func TestNames(t *testing.T) {
 }
 
 func TestNamed(t *testing.T) {
-	// No selection is every linter.
 	selected, unknown := linters.Named()
 	if len(selected) != len(linters.All()) || unknown != nil {
 		t.Errorf("Named() = %d linters, %v", len(selected), unknown)
@@ -59,8 +56,6 @@ func TestNamed(t *testing.T) {
 		t.Errorf("Named(godoc) = %#v, %v", selected, unknown)
 	}
 
-	// The linter reports a name nothing answers to. A typo in
-	// a flag is not a linter silently not running.
 	selected, unknown = linters.Named("godoc", "nosuch")
 	if len(selected) != 1 {
 		t.Errorf("Named() selected %d linters", len(selected))

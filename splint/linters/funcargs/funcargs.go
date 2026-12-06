@@ -1,6 +1,3 @@
-// Package funcargs reports functions whose two arguments read in an order a
-// caller has to look up: a context that is not first, a duration that is not
-// last, two parameters of the same type, or an interface after a struct.
 package funcargs
 
 import (
@@ -11,43 +8,29 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Name selects the linter and labels its issues.
 const Name = "func-args"
 
-// The rules this linter reports under.
 const (
 	RuleOrder     = "order"
 	RuleDuplicate = "duplicate-type"
 )
 
-// Linter checks the argument order of every two argument function. For three
-// or more the expected order is a heuristic sort, which reports too much to
-// be worth reading. Two arguments means two parameters, ArgumentCount:
-// Arguments lists the distinct types, so seven parameters of two types would
-// read as a pair.
 type Linter struct {
-	// defs is the document under lint, kept so a lookup can find a parameter
-	// type: whether a named type is an interface decides where it sorts.
 	defs model.DefinitionList
 
 	results Results
 
-	// metric is the package under read. The linter counts each finding
-	// against it.
 	metric *Metric
 }
 
-// New returns the linter, which reads no settings.
 func New() *Linter {
 	return &Linter{}
 }
 
-// Name selects the linter on a --linters list and labels its issues.
 func (l *Linter) Name() string {
 	return Name
 }
 
-// Lint reports the argument order of every two parameter function in the document.
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	l.defs = root.Packages
 	l.results = Results{}
@@ -81,7 +64,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	return l.results, nil
 }
 
-// report records one finding.
 func (l *Linter) report(def *model.Definition, decl *model.Declaration, rule, message string) {
 	l.results.add(l.metric, Result{
 		Rule:      rule,
@@ -92,18 +74,12 @@ func (l *Linter) report(def *model.Definition, decl *model.Declaration, rule, me
 	})
 }
 
-// check validates one function's argument order, and reports the first thing
-// it finds wrong: a run of findings about one signature says the same thing
-// three ways.
 func (l *Linter) check(def *model.Definition, decl *model.Declaration) {
 	args := decl.Arguments
 
-	// Separate variadic and non-variadic arguments (variadics must be last by Go language rules)
 	nonVariadic := getNonVariadicArgs(args)
 	variadics := getVariadicArgs(args)
 
-	// Check if time.Duration is present - it must be the last non-variadic argument
-	// The linter checks this first.
 	if hasTimeDuration(nonVariadic) && !isTimeDurationLast(nonVariadic) {
 		expectedOrder := moveTimeDurationToEnd(nonVariadic)
 		if len(variadics) > 0 {
@@ -113,32 +89,24 @@ func (l *Linter) check(def *model.Definition, decl *model.Declaration) {
 		return
 	}
 
-	// Check for duplicate types (in non-variadic args)
 	if hasDuplicateTypes(nonVariadic) {
 		l.report(def, decl, RuleDuplicate, fmt.Sprintf("takes two parameters of type %s, which a caller can swap without noticing", findDuplicateType(nonVariadic)))
 		return
 	}
 
-	// If time.Duration is present and last, the argument order is settled
-	// and the general ordering rules stop here.
 	if hasTimeDuration(nonVariadic) && isTimeDurationLast(nonVariadic) {
 		return
 	}
 
-	// Ambiguous cases (both orderings are valid) - don't report:
-	// 1. 2 args with only built-in types
 	if len(nonVariadic) == 2 && allBuiltinTypes(nonVariadic) {
 		return
 	}
-	// 2. (string, any) pattern - first arg is string, exactly 2 args (common for KV/cache setters)
 	if len(nonVariadic) == 2 && nonVariadic[0] == "string" {
 		return
 	}
 
-	// Check argument order for non-variadic args using stored definitions for interface detection
 	expectedOrder := getExpectedOrderWithDefs(nonVariadic, l.defs)
 	if !isCorrectOrder(nonVariadic, expectedOrder) {
-		// Append variadics back to expected order
 		if len(variadics) > 0 {
 			expectedOrder = append(expectedOrder, variadics...)
 		}
@@ -146,7 +114,6 @@ func (l *Linter) check(def *model.Definition, decl *model.Declaration) {
 	}
 }
 
-// hasDuplicateTypes checks if two or more parameters share a type.
 func hasDuplicateTypes(args []string) bool {
 	seen := make(map[string]bool)
 	for _, arg := range args {
@@ -158,7 +125,6 @@ func hasDuplicateTypes(args []string) bool {
 	return false
 }
 
-// findDuplicateType returns the first duplicate type found.
 func findDuplicateType(args []string) string {
 	seen := make(map[string]bool)
 	for _, arg := range args {
@@ -170,17 +136,13 @@ func findDuplicateType(args []string) string {
 	return ""
 }
 
-// isTypeAnInterface checks if a type name is actually an interface by looking it up in the definitions.
 func isTypeAnInterface(typeName string, defs model.DefinitionList) bool {
-	// Handle package.Type format (e.g., "fs.FS", "io.Reader")
 	if strings.Contains(typeName, ".") {
 		parts := strings.Split(typeName, ".")
 		if len(parts) == 2 {
 			pkgName := parts[0]
 			typeNameOnly := parts[1]
-			// Look for the type in the definitions
 			for _, def := range defs {
-				// Check if this is the right package (by package name suffix)
 				if strings.HasSuffix(def.Package.Path, pkgName) || def.Package.Package == pkgName {
 					return isInterfaceInDef(typeNameOnly, def)
 				}
@@ -189,7 +151,6 @@ func isTypeAnInterface(typeName string, defs model.DefinitionList) bool {
 		return false
 	}
 
-	// For unqualified names, check in current and imported packages
 	for _, def := range defs {
 		if isInterfaceInDef(typeName, def) {
 			return true
@@ -198,7 +159,6 @@ func isTypeAnInterface(typeName string, defs model.DefinitionList) bool {
 	return false
 }
 
-// isInterfaceInDef checks if a type name is an interface in a specific definition.
 func isInterfaceInDef(typeName string, def *model.Definition) bool {
 	for _, typeDecl := range def.Types {
 		if typeDecl.Name == typeName && typeDecl.Type == "interface" {
@@ -208,7 +168,6 @@ func isInterfaceInDef(typeName string, def *model.Definition) bool {
 	return false
 }
 
-// getNonVariadicArgs returns only the non-variadic arguments.
 func getNonVariadicArgs(args []string) []string {
 	result := make([]string, 0, len(args))
 	for _, arg := range args {
@@ -219,7 +178,6 @@ func getNonVariadicArgs(args []string) []string {
 	return result
 }
 
-// getVariadicArgs returns only the variadic arguments.
 func getVariadicArgs(args []string) []string {
 	result := make([]string, 0, len(args))
 	for _, arg := range args {
@@ -230,7 +188,6 @@ func getVariadicArgs(args []string) []string {
 	return result
 }
 
-// hasTimeDuration checks if time.Duration is in the arguments.
 func hasTimeDuration(args []string) bool {
 	for _, arg := range args {
 		if arg == "time.Duration" {
@@ -240,7 +197,6 @@ func hasTimeDuration(args []string) bool {
 	return false
 }
 
-// isTimeDurationLast checks if time.Duration is the last argument.
 func isTimeDurationLast(args []string) bool {
 	if len(args) == 0 {
 		return false
@@ -248,7 +204,6 @@ func isTimeDurationLast(args []string) bool {
 	return args[len(args)-1] == "time.Duration"
 }
 
-// moveTimeDurationToEnd moves time.Duration to the end of arguments.
 func moveTimeDurationToEnd(args []string) []string {
 	result := make([]string, 0, len(args))
 	var timeDuration string
@@ -268,7 +223,6 @@ func moveTimeDurationToEnd(args []string) []string {
 	return result
 }
 
-// hasVariadicArgs checks if any argument is variadic (starts with ...).
 func hasVariadicArgs(args []string) bool {
 	for _, arg := range args {
 		if strings.HasPrefix(arg, "...") {
@@ -278,7 +232,6 @@ func hasVariadicArgs(args []string) bool {
 	return false
 }
 
-// allBuiltinTypes checks if each argument has a built-in type.
 func allBuiltinTypes(args []string) bool {
 	builtins := map[string]bool{
 		"string": true, "int": true, "int8": true, "int16": true, "int32": true, "int64": true,
@@ -288,7 +241,6 @@ func allBuiltinTypes(args []string) bool {
 	}
 
 	for _, arg := range args {
-		// Remove pointers and slices
 		clean := strings.TrimPrefix(arg, "*")
 		clean = strings.TrimPrefix(clean, "[]")
 
@@ -299,37 +251,29 @@ func allBuiltinTypes(args []string) bool {
 	return true
 }
 
-// isMapOrSliceType checks if a type is a map or slice type.
 func isMapOrSliceType(arg string) bool {
 	return strings.HasPrefix(arg, "map[") || strings.HasPrefix(arg, "[]")
 }
 
-// isContextType checks if a type is context.Context.
-// It allows other context types (matching suffix).
 func isContextType(arg string) bool {
 	return strings.HasSuffix(arg, "Context")
 }
 
-// isInterfaceType checks if a type looks like an interface.
 func isInterfaceType(arg string, interfaces map[string]bool) bool {
 	clean := strings.TrimPrefix(arg, "*")
 	return interfaces[clean]
 }
 
-// isChanType checks if a type is a channel type.
 func isChanType(arg string) bool {
 	clean := strings.TrimPrefix(arg, "*")
 	return strings.HasPrefix(clean, "chan")
 }
 
-// isStructType checks if a type looks like a struct (has a dot or starts with capital).
 func isStructType(arg string) bool {
 	clean := strings.TrimPrefix(arg, "*")
-	// Structs typically have dots (package.Type) or a capital first letter
 	return strings.Contains(clean, ".") || (len(clean) > 0 && clean[0] >= 'A' && clean[0] <= 'Z')
 }
 
-// getStructOrder returns the sort order for struct type names.
 func getStructOrder(arg string) int {
 	clean := strings.TrimPrefix(arg, "*")
 	lowerClean := strings.ToLower(clean)
@@ -346,7 +290,6 @@ func getStructOrder(arg string) int {
 	return 3
 }
 
-// getInterfaceOrder returns the sort order for interface type names.
 func getInterfaceOrder(arg string) int {
 	clean := strings.TrimPrefix(arg, "*")
 	lowerClean := strings.ToLower(clean)
@@ -360,18 +303,13 @@ func getInterfaceOrder(arg string) int {
 	return 2
 }
 
-// getExpectedOrder returns the arguments in expected order.
-// This is a simplified version that doesn't have access to the definitions.
-// A better approach would be to pass definitions and check actual interface types.
 func getExpectedOrder(args []string) []string {
 	return getExpectedOrderWithDefs(args, nil)
 }
 
-// getExpectedOrderWithDefs returns arguments in expected order, using definition information for interface detection.
 func getExpectedOrderWithDefs(args []string, defs model.DefinitionList) []string {
 	result := make([]string, 0, len(args))
 
-	// Collect by type category
 	var contexts []string
 	var interfaces []string
 	var chans []string
@@ -379,35 +317,27 @@ func getExpectedOrderWithDefs(args []string, defs model.DefinitionList) []string
 	var sliceMaps []string
 	var builtins []string
 
-	// First pass: identify interface types
 	knownInterfaces := make(map[string]bool)
 	for _, arg := range args {
 		clean := strings.TrimPrefix(arg, "*")
-		// Skip slices and maps
 		if strings.HasPrefix(clean, "[]") || strings.HasPrefix(clean, "map[") {
 			continue
 		}
 
-		// If we have definitions, check if this type is actually an interface
 		if defs != nil && isTypeAnInterface(clean, defs) {
 			knownInterfaces[clean] = true
 			continue
 		}
 
-		// Fallback to heuristic-based detection
-		// Common interface patterns (case-insensitive name matching)
 		lowerClean := strings.ToLower(clean)
 		if strings.Contains(lowerClean, "handler") || strings.Contains(lowerClean, "writer") ||
 			strings.Contains(lowerClean, "reader") || strings.Contains(lowerClean, "fs") ||
 			strings.Contains(lowerClean, "closer") || strings.Contains(lowerClean, "listener") ||
 			strings.Contains(lowerClean, "router") || strings.Contains(clean, ".") {
-			// Any type with a dot (package.Type) is likely an interface
-			// Also check for common interface-like names
 			knownInterfaces[clean] = true
 		}
 	}
 
-	// Categorize arguments
 	for _, arg := range args {
 		if isContextType(arg) {
 			contexts = append(contexts, arg)
@@ -424,11 +354,9 @@ func getExpectedOrderWithDefs(args []string, defs model.DefinitionList) []string
 		}
 	}
 
-	// Sort each category
 	sortInterfaces(interfaces)
 	sortStructs(structs)
 
-	// Append in order
 	result = append(result, contexts...)
 	result = append(result, interfaces...)
 	result = append(result, chans...)
@@ -439,9 +367,7 @@ func getExpectedOrderWithDefs(args []string, defs model.DefinitionList) []string
 	return result
 }
 
-// sortInterfaces sorts interface types by getInterfaceOrder.
 func sortInterfaces(interfaces []string) {
-	// Simple bubble sort for small slices
 	for i := 0; i < len(interfaces)-1; i++ {
 		for j := i + 1; j < len(interfaces); j++ {
 			if getInterfaceOrder(interfaces[i]) > getInterfaceOrder(interfaces[j]) {
@@ -451,9 +377,7 @@ func sortInterfaces(interfaces []string) {
 	}
 }
 
-// sortStructs sorts struct types by their expected order.
 func sortStructs(structs []string) {
-	// Simple bubble sort for small slices
 	for i := 0; i < len(structs)-1; i++ {
 		for j := i + 1; j < len(structs); j++ {
 			if getStructOrder(structs[i]) > getStructOrder(structs[j]) {
@@ -463,7 +387,6 @@ func sortStructs(structs []string) {
 	}
 }
 
-// isCorrectOrder checks if arguments are in the correct order.
 func isCorrectOrder(args []string, expected []string) bool {
 	if len(args) != len(expected) {
 		return false

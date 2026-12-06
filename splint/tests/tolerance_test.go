@@ -11,9 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// broken is a package that does not compile: the type it names is not declared
-// anywhere, the import is not used. The last func calls something that does
-// not exist. Every declaration in the package is still readable.
 const broken = `package broken
 
 import "fmt"
@@ -34,13 +31,6 @@ func (c *Client) Close() error {
 }
 `
 
-// TestSimpleParserReadsSourceThatDoesNotCompile is the claim the parser exists
-// for, stated as a test.
-//
-// The ast parser resolves the tree through the toolchain. A package that
-// does not build is a package it cannot describe. The simple parser reads the
-// text. It reports what the file says, whether the compiler
-// would take it.
 func TestSimpleParserReadsSourceThatDoesNotCompile(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module example.com/broken\n\ngo 1.27.0\n")
@@ -76,8 +66,6 @@ func TestSimpleParserReadsSourceThatDoesNotCompile(t *testing.T) {
 		t.Errorf("Close receiver = %q, want *Client", got)
 	}
 
-	// The test exists for the contrast. It runs the other parser over the
-	// same tree: that parser either fails or returns nothing to say.
 	other, err := analyzer.New(options).Parse(context.Background())
 	if err == nil && len(other.Packages) > 0 {
 		if len(other.Packages[0].Types) > 0 {
@@ -86,7 +74,6 @@ func TestSimpleParserReadsSourceThatDoesNotCompile(t *testing.T) {
 	}
 }
 
-// write puts a file on disk for a test to read back.
 func write(t *testing.T, path, content string) {
 	t.Helper()
 

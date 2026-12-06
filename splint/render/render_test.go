@@ -13,8 +13,6 @@ import (
 	"github.com/titpetric/tools/splint/report"
 )
 
-// results is a linter report standing in for a real one, which is all the
-// framework ever sees of a linter.
 type results struct {
 	name   string
 	issues []model.Issue
@@ -53,8 +51,6 @@ func sample() *report.Report {
 	)
 }
 
-// TestLine covers the one shape of an issue: the level, its position, which
-// rule reported it, and what is wrong with the symbol it concerns.
 func TestLine(t *testing.T) {
 	issue := model.Issue{
 		Linter: "godoc", Rule: "missing", Severity: model.SeverityWarn,
@@ -68,8 +64,6 @@ func TestLine(t *testing.T) {
 		t.Errorf("Line() = %q, want %q", got, want)
 	}
 
-	// A linter with one rule names itself and nothing more. A finding
-	// about a whole file holds the message after the rule.
 	issue.Rule, issue.Symbol = "", ""
 	want = "WARN: model/trace.go:7: godoc: exported symbol lacks a godoc comment"
 	if got := render.Line(issue); got != want {
@@ -77,8 +71,6 @@ func TestLine(t *testing.T) {
 	}
 }
 
-// TestIssuesToAPipe covers what a program receives: one workflow command per
-// finding, and GitHub Actions turns each one into an annotation.
 func TestIssuesToAPipe(t *testing.T) {
 	var out bytes.Buffer
 	if err := render.Issues(&out, sample()); err != nil {
@@ -103,8 +95,6 @@ func TestIssuesToAPipe(t *testing.T) {
 	}
 }
 
-// TestAnnotation covers the command one finding becomes, and what needs an
-// escape in it.
 func TestAnnotation(t *testing.T) {
 	issue := model.Issue{
 		Linter: "filecheck", Rule: "long", Severity: model.SeverityInfo,
@@ -112,17 +102,11 @@ func TestAnnotation(t *testing.T) {
 		Message:  "handler.go runs to 612 lines",
 	}
 
-	// A level below a warning is a notice, the path never opens on a
-	// separator. A block holds the line it ends on.
 	want := "::notice file=frontend/handler.go,line=12,endLine=640,title=filecheck/long::handler.go runs to 612 lines"
 	if got := render.Annotation(issue); got != want {
 		t.Errorf("Annotation() = %q, want %q", got, want)
 	}
 
-	// The runner reads a message to the end of the line. A line ending in
-	// one becomes an escape, and so does the percent that opens one. The
-	// runner reads a property to the next comma or colon. Those become
-	// escapes too.
 	issue.Rule = "long,ish:er"
 	issue.Position = model.Position{File: "handler.go"}
 	issue.Message = "100% of\nit"
@@ -132,8 +116,6 @@ func TestAnnotation(t *testing.T) {
 	}
 }
 
-// TestSummaryOfLinters covers what a terminal reads first: what each linter
-// found, at which level, and under which of its rules.
 func TestSummaryOfLinters(t *testing.T) {
 	var out bytes.Buffer
 	if err := render.Summary(&out, sample()); err != nil {
@@ -144,7 +126,6 @@ func TestSummaryOfLinters(t *testing.T) {
 	for _, want := range []string{
 		"Linter", "Error", "Warn", "Info", "Total", "Rules",
 		"godoc", "format 1, missing 1",
-		// The output names a linter that ran and found nothing, and draws no table for it.
 		"imports found nothing.",
 	} {
 		if !strings.Contains(plain, want) {
@@ -159,8 +140,6 @@ func TestIssuesOnACleanRun(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A clean run says which linters found nothing and prints no blank, since
-	// a blank reads as though nothing ran.
 	if got := out.String(); !strings.Contains(got, "godoc") || !strings.Contains(got, "No issues") {
 		t.Errorf("Issues() on a clean run = %q", got)
 	}
@@ -181,7 +160,6 @@ func TestIsTerminal(t *testing.T) {
 	}
 }
 
-// strip removes the escape codes. A test can read what a reader reads.
 func strip(text string) string {
 	var out strings.Builder
 
@@ -198,8 +176,6 @@ func strip(text string) string {
 	return out.String()
 }
 
-// tables is a linter that measured something and found nothing, which is a
-// shape the interface allows and a renderer has to handle.
 func tables() []model.LintReport {
 	return []model.LintReport{
 		results{name: "first", stats: []model.Statistics{model.NewStatistics(
@@ -214,14 +190,10 @@ func tables() []model.LintReport {
 			model.HeaderText("What the second linter measured."),
 			model.FooterText("One package measured."),
 		)}},
-		// A linter that measures nothing contributes no table, not even an
-		// empty one with a heading over it.
 		results{name: "third"},
 	}
 }
 
-// TestMarkdownStats covers the layout the flag promises: a header above each
-// table, a footer under it, and one blank line before the next.
 func TestMarkdownStats(t *testing.T) {
 	var out bytes.Buffer
 	if err := render.MarkdownStats(&out, tables()); err != nil {
@@ -231,7 +203,6 @@ func TestMarkdownStats(t *testing.T) {
 	got := out.String()
 	for _, want := range []string{
 		"What the first linter measured.",
-		// MarkdownTable pads the columns, and mdox leaves padded columns alone.
 		"| Package  | Files |",
 		"17 files in 2 packages.",
 		"What the second linter measured.",
@@ -242,8 +213,6 @@ func TestMarkdownStats(t *testing.T) {
 		}
 	}
 
-	// One blank line between the footer of one table and the header of the
-	// next, and no more than one.
 	if !strings.Contains(got, "17 files in 2 packages.\n\nWhat the second linter measured.") {
 		t.Errorf("MarkdownStats() did not put one blank line between the tables:\n%q", got)
 	}
@@ -251,7 +220,6 @@ func TestMarkdownStats(t *testing.T) {
 		t.Errorf("MarkdownStats() left more than one blank line:\n%q", got)
 	}
 
-	// A linter with nothing to measure is not announced.
 	if strings.Contains(got, "third") {
 		t.Errorf("MarkdownStats() wrote a table for a linter that measured nothing:\n%s", got)
 	}
@@ -263,8 +231,6 @@ func TestMarkdownStatsIsPadded(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Every row of one table is the same width, and mdox leaves that alone.
-	// The two tables have different columns. The test checks them apart.
 	widths := map[string][]int{}
 	table := ""
 	for _, line := range strings.Split(out.String(), "\n") {
@@ -314,8 +280,6 @@ func TestStatsOnNothing(t *testing.T) {
 		if err := write(&out, []model.LintReport{results{name: "quiet"}}); err != nil {
 			t.Fatal(err)
 		}
-		// A run where no linter measured anything says so, and prints no
-		// blank that reads as though nothing ran.
 		if !strings.Contains(out.String(), "No linter reported any statistics.") {
 			t.Errorf("%s: Stats() = %q", name, out.String())
 		}

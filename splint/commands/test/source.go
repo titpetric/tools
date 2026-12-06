@@ -10,24 +10,18 @@ import (
 	"strings"
 )
 
-// source is the tree a run reads and the git revision it compares with.
 type source struct {
-	// root is the source path as an absolute directory.
 	root string
 
-	// base is the revision the working tree is compared with.
 	base string
 }
 
-// change is one path the working tree changed, relative to the source path.
 type change struct {
-	// Path is the file as it is now; OldPath is where a rename moved it from.
 	Path    string
 	OldPath string
 	Status  byte
 }
 
-// newSource resolves the tree and the revision it is compared with.
 func newSource(ctx context.Context, opts Options) (*source, error) {
 	root, err := filepath.Abs(opts.SourcePath)
 	if err != nil {
@@ -54,14 +48,6 @@ func newSource(ctx context.Context, opts Options) (*source, error) {
 	return &source{root: root, base: base}, nil
 }
 
-// module returns the module directory that holds dir's package, and the
-// package's path below it.
-//
-// go test resolves a module from the directory it runs in. A tree with one
-// go.mod at its root answers the root for every package. A tree holding a
-// module per project, with no go.mod at its root, answers each package's own
-// module, so a run over the whole tree starts every invocation inside the
-// module that owns the package.
 func (s *source) module(dir string) (string, string) {
 	abs := filepath.Join(s.root, dir)
 	for d := abs; ; d = filepath.Dir(d) {
@@ -78,7 +64,6 @@ func (s *source) module(dir string) (string, string) {
 	}
 }
 
-// git runs git in dir and returns what it wrote.
 func git(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...)
 	var out, errb bytes.Buffer
@@ -90,11 +75,6 @@ func git(ctx context.Context, dir string, args ...string) (string, error) {
 	return out.String(), nil
 }
 
-// changes lists the Go files the working tree changed against the base.
-//
-// The list is relative to the source path, so a run in a subfolder sees the
-// changes of that folder alone: --relative names each path from the directory
-// the command started in, which is the source path.
 func (s *source) changes(ctx context.Context) ([]change, error) {
 	out, err := git(ctx, s.root, "diff", "--relative", "--name-status", "-M", "--diff-filter=ACDMRT", s.base, "--", ".")
 	if err != nil {
@@ -121,8 +101,6 @@ func (s *source) changes(ctx context.Context) ([]change, error) {
 		}
 	}
 
-	// A file git does not track is new to the tree in the same way an added
-	// one is, and the diff above cannot see it.
 	out, err = git(ctx, s.root, "ls-files", "--others", "--exclude-standard", "--", ".")
 	if err != nil {
 		return nil, err
@@ -136,10 +114,6 @@ func (s *source) changes(ctx context.Context) ([]change, error) {
 	return changes, nil
 }
 
-// relevant reports whether a changed path is Go source the tool reads.
-//
-// A testdata directory holds fixtures the Go toolchain does not build, and a
-// vendor directory holds another author's source; neither is this tree's.
 func relevant(path string) bool {
 	if !strings.HasSuffix(path, ".go") {
 		return false
@@ -155,14 +129,11 @@ func relevant(path string) bool {
 	return true
 }
 
-// oldFile reads path as base had it, and reports false for a file base did not.
 func (s *source) oldFile(ctx context.Context, path string) ([]byte, bool, error) {
 	spec := s.base + ":./" + filepath.ToSlash(path)
 	cmd := exec.CommandContext(ctx, "git", "-C", s.root, "show", spec)
 	data, err := cmd.Output()
 	if err != nil {
-		// A file the revision does not hold is a file the change added, and
-		// the diff already said so; there is no older side to compare with.
 		if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() == 128 {
 			return nil, false, nil
 		}

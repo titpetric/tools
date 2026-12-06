@@ -8,12 +8,10 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// pkg names a package the way a document records one.
 func pkg(name, path string) model.Package {
 	return model.Package{Package: name, ImportPath: "example.com/" + path, Path: "./" + path}
 }
 
-// fn is one func declaration occupying a given number of lines.
 func fn(name, receiver, file string, lines int) *model.Declaration {
 	return &model.Declaration{
 		Kind:       model.FuncKind,
@@ -24,7 +22,6 @@ func fn(name, receiver, file string, lines int) *model.Declaration {
 	}
 }
 
-// metricOf returns what the report measured for one import path.
 func metricOf(t *testing.T, report model.LintReport, path string) visibility.Metric {
 	t.Helper()
 
@@ -39,7 +36,6 @@ func metricOf(t *testing.T, report model.LintReport, path string) visibility.Met
 	return metric
 }
 
-// lint runs the linter over a hand built document.
 func lint(t *testing.T, root *model.DocumentRoot) model.LintReport {
 	t.Helper()
 
@@ -53,9 +49,6 @@ func lint(t *testing.T, root *model.DocumentRoot) model.LintReport {
 	return report
 }
 
-// TestLinter counts one package and checks that the halves fall where the case
-// of a name puts them. That the linter reports nothing: it measures and
-// does not judge.
 func TestLinter(t *testing.T) {
 	root := &model.DocumentRoot{Packages: model.DefinitionList{{
 		Package: pkg("x", "x"),
@@ -95,9 +88,6 @@ func TestLinter(t *testing.T) {
 		InternalTypes: 1,
 		ExportedFuncs: 2,
 		InternalFuncs: 2,
-		// The code behind every func the package ships: New at 5, Serve at 7,
-		// serveHTTP at 11 and helper at 9. The generated and test funcs are
-		// not what the package ships.
 		InternalLines: 20,
 		Lines:         32,
 	}
@@ -106,8 +96,6 @@ func TestLinter(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint covers the packages the count leaves out, each of which
-// would say something about a surface nobody reads.
 func TestLinter_Lint(t *testing.T) {
 	files := model.FileList{{Name: "x.go", Lines: 10}}
 	decls := model.DeclarationList{fn("Do", "", "x.go", 3)}
@@ -149,8 +137,6 @@ func TestLinter_Lint(t *testing.T) {
 	}
 }
 
-// TestLinter_Statistics checks the one table the linter reports, which is the
-// whole of what it has to say.
 func TestLinter_Statistics(t *testing.T) {
 	root := &model.DocumentRoot{Packages: model.DefinitionList{
 		{
@@ -194,8 +180,6 @@ func TestLinter_Statistics(t *testing.T) {
 	}
 }
 
-// TestMetric_Ratio covers the share a package with no code has: none,
-// and no division by zero.
 func TestMetric_Ratio(t *testing.T) {
 	tests := []struct {
 		metric visibility.Metric
@@ -213,7 +197,6 @@ func TestMetric_Ratio(t *testing.T) {
 	}
 }
 
-// TestMetric_Exported checks the two halves a reader compares.
 func TestMetric_Exported(t *testing.T) {
 	metric := visibility.Metric{ExportedTypes: 2, InternalTypes: 3, ExportedFuncs: 5, InternalFuncs: 7}
 	if got := metric.Exported(); got != 7 {

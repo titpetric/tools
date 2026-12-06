@@ -19,12 +19,8 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// saveFile is the document --save writes. It goes beside the tree it
-// describes. A run reading another tree writes the file of that tree.
 const saveFile = "splint.json"
 
-// The commands the tool takes. A command line naming none lints, as splint
-// has always done and as every pipeline calling it expects.
 const (
 	commandLint     = "lint"
 	commandFix      = "fix"
@@ -36,110 +32,61 @@ const (
 	commandConfig   = "config"
 )
 
-// config holds the request for one run.
 type config struct {
-	// command is the verb the command line opened with: lint, which reports,
-	// or fix, which rewrites.
 	command string
 
-	// fix rewrites the tree before linting it. A report then describes the tree
-	// as the fixer left it and never the one it found.
 	fix bool
 
-	// markdownOnly keeps splint fix to the markdown. A task named for the
-	// documents of a tree has no business rewriting its imports.
 	markdownOnly bool
 
-	// options are what the run passes to the parser.
 	options splint.Options
 
-	// parser names which parser reads the tree. The ast parser is the default
-	// and stays the default: it reads the tree exactly. A caller names the
-	// quick one explicitly.
-	//
-	// parserNamed reports that the command line set the flag. The fixer picks
-	// its own default when the flag is unset.
 	parser      string
 	parserNamed bool
 
-	// input reads a document back from a file and skips the parse, and output
-	// writes the parsed one to a file as well as linting it. The run resolves
-	// both against the directory the command started in.
 	input  string
 	output string
 
-	// coverageProfile names a Go coverage profile to fold into the parse. It
-	// belongs to parsing a tree. A run refuses it together with input.
 	coverageProfile string
 
-	// includeTests is the flag from the command line. It decides whether the
-	// written document keeps the test packages. The parse reads them either
-	// way, because the linters have nothing to check without them.
 	includeTests bool
 
-	// schema writes the document as a JSON Schema and skips the lint, and
-	// stats writes what the linters measured and omits what they found.
 	schema bool
 	stats  bool
 
-	// render names the rendering splint docs writes, and split writes one
-	// markdown file per package under out.
 	render string
 	split  bool
 	out    string
 
-	// hide are type names the puml diagram leaves out, and modelMode draws
-	// the data model alone: no functions and no interfaces.
 	hide      []string
 	modelMode bool
 
-	// docsRoot opens the documentation on one type and renders it as a
-	// configuration reference, and docsTitle replaces that type's heading.
 	docsRoot  string
 	docsTitle string
 
-	// docsSymbol names one symbol splint docs prints alone, godoc style: a
-	// trailing "Open" or "Client.Close" argument.
 	docsSymbol string
 
-	// template names a text/template file the coverage report renders
-	// through, with .Functions and .Packages as markdown tables.
 	template string
 
-	// oldFile and newFile are the two documents splint diff compares. The
-	// diffOptions name what the comparison includes.
 	oldFile     string
 	newFile     string
 	diffOptions diff.Options
 
-	// offline keeps the run off the network. What a module weighs is then
-	// read from the size cache alone.
 	offline bool
 
-	// stripPrefix are package prefixes to take off a schema definition name.
 	stripPrefix []string
 
-	// linters selects the linters by name, and is every linter when empty.
 	linters []string
 
-	// json and yaml write the data the rendering would have drawn, and skip
-	// the rendering. They are one question asked in two encodings.
 	json bool
 	yaml bool
 
-	// save writes the parsed document to splint.json beside the tree, and
-	// flags is the parser the help page reads.
 	save  bool
 	flags *pflag.FlagSet
 
 	help bool
 }
 
-// parseOptions reads the command line.
-//
-// The trailing argument is the pattern: "splint ./..." reads the whole tree
-// and "splint ." reads one package, the same spelling every other tool here
-// uses.
 func parseOptions(args []string) (*config, error) {
 	name, args := verb(args)
 	cfg := &config{command: name, options: splint.NewOptions(), parser: analyzer.ParserName}
@@ -180,8 +127,6 @@ func parseOptions(args []string) (*config, error) {
 	fs.BoolVarP(&cfg.options.Verbose, "verbose", "v", false, "say what is being read")
 	fs.BoolVarP(&cfg.help, "help", "h", false, "print this help")
 
-	// pflag reads flags and operands in either order, which lets "splint ./... --json"
-	// is the run "splint --json ./..." is.
 	if err := fs.Parse(args); err != nil {
 		if err == pflag.ErrHelp {
 			cfg.help = true
@@ -200,30 +145,18 @@ func parseOptions(args []string) (*config, error) {
 		return nil, fmt.Errorf("--json and --yaml are two encodings of one answer: ask for one")
 	}
 
-	// The overlay is part of extracting, as "append" says: it reads the line
-	// ranges the parse recorded and writes coverage onto them. A document named
-	// by -input comes from an earlier extract, and appending to it would mean
-	// rewriting a file the run only reads.
 	if cfg.coverageProfile != "" && cfg.input != "" {
 		return nil, fmt.Errorf("--append-coverage folds a profile into a parse, and --input reads a saved document: ask for one")
 	}
 
-	// The fixer writes the files that make up a tree. A document named by
-	// -input describes a tree the run never looked at, and rewriting from one
-	// would edit whichever tree the process happens to run from.
 	if (cfg.fix || cfg.command == commandFix) && cfg.input != "" {
 		return nil, fmt.Errorf("a fix rewrites the tree and --input reads a saved document: ask for one")
 	}
 
-	// A diff is between two documents already written. No tree
-	// to compare until the command line names both.
 	if cfg.command == commandDiff && (cfg.oldFile == "" || cfg.newFile == "") {
 		return nil, fmt.Errorf("splint diff compares two documents: both --old and --new are required")
 	}
 
-	// The trailing argument is the pattern. splint docs also takes a symbol
-	// after it, and tells a lone symbol from a lone pattern the way go doc
-	// does: no separator and an uppercase first letter is a symbol.
 	if rest := fs.Args(); len(rest) > 0 {
 		last := rest[len(rest)-1]
 		switch {
@@ -241,60 +174,29 @@ func parseOptions(args []string) (*config, error) {
 	cfg.hide = commaList(hide)
 	cfg.flags = fs
 
-	// --save writes the document beside the tree it describes. --output names
-	// its own file, resolved against the directory the command started in;
-	// the parse leaves the process there.
-	//
-	// The run reads a document only when --input names one. A splint.json beside
-	// the tree does not replace the parse. A run always reports the tree in
-	// front of it.
 	if cfg.save && cfg.output == "" {
 		cfg.output = filepath.Join(cfg.options.SourcePath, saveFile)
 	}
 
-	// --save is the extract: the run exists for the document it writes, and
-	// no linter runs and the exit code says nothing about the tree.
 	if cfg.save {
 		cfg.linters = []string{"none"}
 	}
 
-	// The schema comes from the types of a tree. A type's declaration
-	// describes it. The sources come along whether the command line names
-	// them or not. The docs print the declarations and the examples, which are
-	// source too.
 	if cfg.schema || cfg.command == commandDocs {
 		cfg.options.IncludeSources = true
 	}
 
-	// A check that pairs a file with its test, or looks for the test of a
-	// symbol, has no test to read unless the parse reads the tests too. Every
-	// parse reads them. Whether they survive into the document a run writes is
-	// what --include-tests decides: a consumer rendering a report off one
-	// listed a _test package as a package, which is not a package anyone
-	// wrote.
 	cfg.options.IncludeTests = true
 
-	// The import rules read the declarations as a file writes them. The fixer
-	// writes them back. Every run of the command requests them: they are a
-	// walk of lines the parse already makes. A run without them reports
-	// every file as holding no imports at all.
 	cfg.options.IncludeImports = true
 
-	// The integration rule reads what a test needs to run: the literals it
-	// passes its code and the files kept behind a build tag. The walk is over
-	// the test files alone, which a parse reads anyway.
 	cfg.options.IncludeTestFacts = true
 
-	// The prose rule reads markdown beside the doc comments. This one walk is
-	// not free. No other rule reads what it finds. Only a run holding that
-	// rule requests it.
 	cfg.options.IncludeProse = holdsProse(cfg)
 
 	return cfg, nil
 }
 
-// holdsProse reports whether the run selected the prose rule, which is the
-// only reader of the markdown a parse walks for.
 func holdsProse(cfg *config) bool {
 	selected, _ := linters.Named(cfg.linters...)
 	for _, one := range selected {
@@ -305,10 +207,6 @@ func holdsProse(cfg *config) bool {
 	return false
 }
 
-// symbolQuery reports an argument naming a symbol and not a tree: no path
-// separator and an uppercase first letter, the same test go doc uses to tell
-// the two apart. "Config" and "Config.IfDirective" are symbols; ".", "./..."
-// and a directory are patterns.
 func symbolQuery(arg string) bool {
 	if strings.Contains(arg, "/") {
 		return false
@@ -317,10 +215,6 @@ func symbolQuery(arg string) bool {
 	return unicode.IsUpper(r)
 }
 
-// verb peels a leading command off the command line.
-//
-// A command line that opens with anything else is a lint: "splint ./..."
-// and every pipeline written before splint had commands keep their meaning.
 func verb(args []string) (string, []string) {
 	if len(args) == 0 {
 		return commandLint, args
@@ -334,7 +228,6 @@ func verb(args []string) (string, []string) {
 	return commandLint, args
 }
 
-// commaList splits a comma separated flag into its entries.
 func commaList(value string) []string {
 	var out []string
 
@@ -347,7 +240,6 @@ func commaList(value string) []string {
 	return out
 }
 
-// helpSpec is the page the command prints.
 func helpSpec(cfg *config) spec {
 	return spec{
 		Name:    "splint",

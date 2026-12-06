@@ -4,13 +4,11 @@ import (
 	"strings"
 )
 
-// Counts holds every skeleton of one corpus, beside its word total.
 type Counts struct {
 	Grams map[string]*Gram
 	Words int
 }
 
-// Count builds the skeleton n-grams of a corpus (see docs.go).
 func Count(corpus *Corpus, size int) *Counts {
 	counts := &Counts{Grams: map[string]*Gram{}}
 
@@ -32,9 +30,6 @@ func Count(corpus *Corpus, size int) *Counts {
 			key := strings.Join(skeleton, " ")
 			gram, known := counts.Grams[key]
 
-			// A package comment names no line. A finding naming a package
-			// and no line sends a reader nowhere. The first instance naming a
-			// line wins over one naming none.
 			if known && gram.Line == 0 && block.Line > 0 {
 				gram.File, gram.Line = block.File, block.Line
 				gram.Phrase = strings.Join(tokens[i:i+size], " ")

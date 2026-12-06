@@ -12,17 +12,14 @@ import (
 	settings "github.com/titpetric/tools/splint/config"
 )
 
-// special builds the key press for a named key.
 func special(code rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: code}
 }
 
-// text builds the key press for a printable character.
 func text(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Text: string(r)}
 }
 
-// press sends key presses to a model.
 func press(m model, msgs ...tea.Msg) (model, tea.Cmd) {
 	var cmd tea.Cmd
 	for _, msg := range msgs {
@@ -32,7 +29,6 @@ func press(m model, msgs ...tea.Msg) (model, tea.Cmd) {
 	return m, cmd
 }
 
-// quits reports whether a command closes the screen.
 func quits(cmd tea.Cmd) bool {
 	if cmd == nil {
 		return false
@@ -41,7 +37,6 @@ func quits(cmd tea.Cmd) bool {
 	return ok
 }
 
-// fieldIndex returns the index of a setting by key.
 func fieldIndex(t *testing.T, m model, want string) int {
 	t.Helper()
 	for i, f := range m.fields {
@@ -53,7 +48,6 @@ func fieldIndex(t *testing.T, m model, want string) int {
 	return -1
 }
 
-// stateOf returns the edited value of a setting by key.
 func stateOf(t *testing.T, m model, want string) value {
 	t.Helper()
 	return m.state[fieldIndex(t, m, want)]

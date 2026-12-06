@@ -7,14 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// calls records what a body calls, resolved by the type checker: a package
-// function as Func and a method on a named concrete type as Type.Method, keyed
-// by the import path of the package declaring it. Unexported functions and the
-// declaration's own file count too, because the integration rule follows a
-// call wherever it goes.
-//
-// A call through an interface, a func value or a builtin names no
-// declaration, and is not recorded.
 func (v *collector) calls(fn *ast.FuncDecl) model.StringSet {
 	if v.info == nil || fn == nil || fn.Body == nil {
 		return nil
@@ -39,8 +31,6 @@ func (v *collector) calls(fn *ast.FuncDecl) model.StringSet {
 	return found
 }
 
-// callee resolves the function a call expression names, as the package path
-// declaring it and the symbol, or an empty symbol for one it cannot name.
 func (v *collector) callee(fun ast.Expr) (string, string) {
 	fun = ast.Unparen(fun)
 	switch expr := fun.(type) {

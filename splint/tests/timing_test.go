@@ -12,23 +12,8 @@ import (
 	"github.com/titpetric/tools/splint/parsers/simpleparser"
 )
 
-// runs is how many times each parser reads each tree. The test reports the
-// fastest of them: a slow run measured the machine. The quickest measured
-// the parser.
 const runs = 3
 
-// TestParserTiming times the two parsers by running the command, the way a
-// caller of it experiences them.
-//
-// A benchmark inside the process measures the parse and nothing else. What a
-// reader needs is what "splint --parser=simpleparser ./..." costs
-// against "splint --parser=astparser ./...", process start and all. That is
-// what this times.
-//
-// One linter runs. The rest stay off. modcheck queries the module proxy
-// about every dependency, which is a round trip per module and more time than
-// either parser takes: a run of it measures the network and reports it as a
-// parser.
 func TestParserTiming(t *testing.T) {
 	harness(t)
 
@@ -79,8 +64,6 @@ func TestParserTiming(t *testing.T) {
 	}
 }
 
-// build compiles the command under test. The timing covers the binary
-// built from this tree.
 func build(t *testing.T) string {
 	t.Helper()
 
@@ -92,7 +75,6 @@ func build(t *testing.T) string {
 	return binary
 }
 
-// fastest runs one parser over one tree and returns the quickest of the runs.
 func fastest(t *testing.T, binary, parser, root string) time.Duration {
 	t.Helper()
 
@@ -106,7 +88,6 @@ func fastest(t *testing.T, binary, parser, root string) time.Duration {
 		err := cmd.Run()
 		took := time.Since(start)
 
-		// A linter finding something exits 1, which is not a failure to run.
 		if err != nil {
 			if exit, ok := err.(*exec.ExitError); !ok || exit.ExitCode() != 1 {
 				t.Fatalf("%s over %s: %v", parser, root, err)
@@ -120,8 +101,6 @@ func fastest(t *testing.T, binary, parser, root string) time.Duration {
 	return best
 }
 
-// goFiles counts the Go files of a tree, the size a reader holds the timings
-// against.
 func goFiles(root string) int {
 	count := 0
 
@@ -145,7 +124,6 @@ func goFiles(root string) int {
 	return count
 }
 
-// ratio is how many times one duration goes into another.
 func ratio(slow, fast time.Duration) float64 {
 	if fast == 0 {
 		return 0

@@ -10,14 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSpliceRefusesARangeThatIsNotAnImport is the guard that bounds what a
-// parser bug can cost.
-//
-// The line range comes from a parse. A parse that reads the range wrong makes
-// this replace the lines that sit there: a parser that reads a block with an
-// indented closing paren as ending at the end of the file makes the rewrite
-// replace the file with an import block. splice writes nothing unless the
-// lines about to go hold an import declaration.
 func TestSpliceRefusesARangeThatIsNotAnImport(t *testing.T) {
 	source := "package x\n\nimport (\n\t\"fmt\"\n)\n\nfunc F() { fmt.Println() }\n"
 
@@ -40,7 +32,6 @@ func TestSpliceRefusesARangeThatIsNotAnImport(t *testing.T) {
 	}
 }
 
-// TestSpliceReplacesTheDeclaration covers the edit that splice accepts.
 func TestSpliceReplacesTheDeclaration(t *testing.T) {
 	source := "package x\n\nimport (\n\t\"sort\"\n\t\"fmt\"\n)\n\nfunc F() { fmt.Println(sort.IntsAreSorted(nil)) }\n"
 
@@ -49,8 +40,6 @@ func TestSpliceReplacesTheDeclaration(t *testing.T) {
 	assert.Equal(t, "package x\n\nimport (\n\t\"fmt\"\n\t\"sort\"\n)\n\nfunc F() { fmt.Println(sort.IntsAreSorted(nil)) }\n", out)
 }
 
-// TestSpliceDeletesADeclarationAndItsBlankLine covers a second import
-// declaration merging into the first.
 func TestSpliceDeletesADeclarationAndItsBlankLine(t *testing.T) {
 	source := "package x\n\nimport \"fmt\"\n\nimport \"sort\"\n\nfunc F() {}\n"
 
@@ -62,9 +51,6 @@ func TestSpliceDeletesADeclarationAndItsBlankLine(t *testing.T) {
 	assert.Equal(t, "package x\n\nimport (\n\t\"fmt\"\n\t\"sort\"\n)\n\nfunc F() {}\n", out)
 }
 
-// TestApplyKeepsCRLF covers a file written under the other line ending
-// convention. Writing a block composed with newlines into one leaves a file
-// with both, which reads as a change to every line of it.
 func TestApplyKeepsCRLF(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "crlf.go")
@@ -88,9 +74,6 @@ func TestApplyKeepsCRLF(t *testing.T) {
 	assert.Equal(t, "package x\r\n\r\nimport (\r\n\t\"fmt\"\r\n\t\"sort\"\r\n)\r\n\r\nfunc F() {}\r\n", out)
 }
 
-// TestApplyEndsAFileWithANewline covers a file that ends without one. gofmt
-// adds a newline to it and so does Apply: the formatting pass is gofmt's, and
-// gofmt leaves alone any file Apply writes.
 func TestApplyEndsAFileWithANewline(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "bare.go")
@@ -107,15 +90,10 @@ func TestApplyEndsAFileWithANewline(t *testing.T) {
 	assert.True(t, strings.HasSuffix(read(t, path), "\n"), "the file came out without a trailing newline")
 }
 
-// TestApplyFormatsAFileWithNoEdits covers a file whose import block matches
-// the rules, leaving everything below it to gofmt. A plan entry with no edits
-// is the format-only case.
 func TestApplyFormatsAFileWithNoEdits(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "fields.go")
 
-	// The block is already right and the struct fields are not aligned, which
-	// is what gofmt does and splint fix did not.
 	source := "package x\n\nimport (\n\t\"fmt\"\n)\n\ntype T struct {\n\tName string\n\tID int\n}\n\nfunc F(t T) { fmt.Println(t.Name) }\n"
 	require.NoError(t, os.WriteFile(path, []byte(source), 0o644))
 
@@ -127,9 +105,6 @@ func TestApplyFormatsAFileWithNoEdits(t *testing.T) {
 	assert.Contains(t, read(t, path), "Name string\n\tID   int", "the fields came out unaligned")
 }
 
-// TestApplyLeavesAFileThatDoesNotParse covers the file gofmt cannot read: a
-// syntax error is the compiler's finding and not this command's. The import
-// block is still written.
 func TestApplyLeavesAFileThatDoesNotParse(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "broken.go")
@@ -150,7 +125,6 @@ func TestApplyLeavesAFileThatDoesNotParse(t *testing.T) {
 	assert.Contains(t, out, "func F( {}", "the unparsable half was rewritten")
 }
 
-// TestApplyKeepsTheFileMode covers a file that is not 0644.
 func TestApplyKeepsTheFileMode(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "mode.go")
@@ -169,8 +143,6 @@ func TestApplyKeepsTheFileMode(t *testing.T) {
 	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 }
 
-// TestApplyLeavesNoTemporary covers the write: Apply replaces the file through
-// a temporary beside it and removes the temporary afterwards.
 func TestApplyLeavesNoTemporary(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "one.go")
@@ -190,8 +162,6 @@ func TestApplyLeavesNoTemporary(t *testing.T) {
 	assert.Equal(t, "one.go", entries[0].Name())
 }
 
-// TestInsertPutsTheBlockUnderThePackageClause covers a file that imports
-// nothing and needs to.
 func TestInsertPutsTheBlockUnderThePackageClause(t *testing.T) {
 	source := "// Package x does a thing.\npackage x\n\nfunc F() string { return fmt.Sprint(1) }\n"
 
@@ -200,9 +170,6 @@ func TestInsertPutsTheBlockUnderThePackageClause(t *testing.T) {
 	assert.Equal(t, "// Package x does a thing.\npackage x\n\nimport (\n\t\"fmt\"\n)\n\nfunc F() string { return fmt.Sprint(1) }\n", out)
 }
 
-// TestPackageDir covers the directory each package path names. The root
-// module's packages read "." or "./cmd"; a module nested below the root has
-// its directory after a dot and no separator, so ".tests" names tests/.
 func TestPackageDir(t *testing.T) {
 	for path, want := range map[string]string{
 		".":          "",
@@ -218,7 +185,6 @@ func TestPackageDir(t *testing.T) {
 	}
 }
 
-// read returns the contents of a file on disk, line endings and all.
 func read(t *testing.T, path string) string {
 	t.Helper()
 

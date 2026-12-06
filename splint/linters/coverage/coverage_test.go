@@ -9,14 +9,8 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// source is the package under test in every case below.
 var source = model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"}
 
-// document builds the two definitions a package arrives as: the package
-// itself, plus the test package beside it. The parsers report a test package
-// separately, under its own name and its own import path. A linter that
-// expected the tests to be in the definition the symbols are in would find
-// none.
 func document(def *model.Definition, tests ...string) *model.DocumentRoot {
 	root := &model.DocumentRoot{Packages: model.DefinitionList{def}}
 	if len(tests) == 0 {
@@ -45,7 +39,6 @@ func document(def *model.Definition, tests ...string) *model.DocumentRoot {
 	return root
 }
 
-// definition wraps declarations into the package the linter reads them from.
 func definition(pkg model.Package, types, funcs model.DeclarationList) *model.Definition {
 	return &model.Definition{
 		Package: pkg,
@@ -55,7 +48,6 @@ func definition(pkg model.Package, types, funcs model.DeclarationList) *model.De
 	}
 }
 
-// lint runs the linter and returns the issues it found.
 func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
 
@@ -80,8 +72,6 @@ func TestLinter_Name(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint covers the names a test may hold and still count as the test
-// of a symbol, and the symbols that are nobody's to test.
 func TestLinter_Lint(t *testing.T) {
 	open := &model.Declaration{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 3}
 	closeMethod := &model.Declaration{Kind: model.FuncKind, Name: "Close", Receiver: "*Client", File: "x.go", Line: 7}
@@ -136,10 +126,6 @@ func TestLinter_Lint(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_skips covers the symbols a test is not expected for. A
-// command exports nothing anyone reaches, a test package is not a surface
-// anyone tests, an unexported symbol is the package's own business. A
-// generated file is nobody's to write a test for.
 func TestLinter_Lint_skips(t *testing.T) {
 	untested := model.DeclarationList{{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 3}}
 
@@ -169,8 +155,6 @@ func TestLinter_Lint_skips(t *testing.T) {
 	}
 }
 
-// TestResults_Statistics reads the table back, since the numbers a linter
-// reports are as much its output as the findings are.
 func TestResults_Statistics(t *testing.T) {
 	def := definition(source, model.DeclarationList{
 		{Kind: model.TypeKind, Name: "Client", File: "x.go", Line: 3},
@@ -190,8 +174,6 @@ func TestResults_Statistics(t *testing.T) {
 		t.Fatalf("Packages[%q] = %#v, want a Metric", source.ImportPath, metrics.Packages[source.ImportPath])
 	}
 
-	// TestClient names the type and the constructor that returns it, and
-	// nothing names Open.
 	want := coverage.Metric{Exported: 3, Covered: 2, Constructors: 1, Uncovered: 1}
 	if metric != want {
 		t.Errorf("Metric = %+v, want %+v", metric, want)
@@ -219,8 +201,6 @@ func TestResults_Statistics(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_References covers the reference reading: a symbol a test
-// reaches under another name counts as covered, under any test name.
 func TestLinter_Lint_References(t *testing.T) {
 	client := &model.Declaration{Kind: model.TypeKind, Name: "Client", File: "x.go", Line: 3}
 	closeMethod := &model.Declaration{Kind: model.FuncKind, Name: "Close", Receiver: "*Client", File: "x.go", Line: 7}
@@ -228,8 +208,6 @@ func TestLinter_Lint_References(t *testing.T) {
 
 	def := definition(source, model.DeclarationList{client}, model.DeclarationList{closeMethod, open})
 
-	// A blackbox test reaching Client.Close through a local: the reference
-	// holds the method, dotted, under the import's short name.
 	test := &model.Declaration{
 		Kind:       model.FuncKind,
 		Name:       "TestShutdown",
@@ -263,8 +241,6 @@ func TestLinter_Lint_References(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Globals covers the whitebox reading: a bare name a test
-// reaches resolves against the package beside it.
 func TestLinter_Lint_Globals(t *testing.T) {
 	open := &model.Declaration{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 3}
 	load := &model.Declaration{Kind: model.FuncKind, Name: "Load", File: "x.go", Line: 7}
@@ -300,8 +276,6 @@ func TestLinter_Lint_Globals(t *testing.T) {
 	}
 }
 
-// TestLinter_Lint_Tagged covers a test behind the integration tag: a plain
-// build leaves it out. It still names the symbol it tests.
 func TestLinter_Lint_Tagged(t *testing.T) {
 	open := &model.Declaration{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 3}
 	root := document(definition(source, nil, model.DeclarationList{open}))

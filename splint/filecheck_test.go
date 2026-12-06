@@ -11,8 +11,6 @@ import (
 	settings "github.com/titpetric/tools/splint/config"
 )
 
-// longFile is a Go source file of count declarations, which is well past any
-// ceiling a test states and short enough to write in a temporary directory.
 func longFile(count int) string {
 	var out strings.Builder
 	out.WriteString("package long\n")
@@ -28,8 +26,6 @@ func longFile(count int) string {
 	return out.String()
 }
 
-// longTree writes a tree holding one file over any stated ceiling, under the
-// directory name each test writes its allow pattern against.
 func longTree(t *testing.T, dir, name, config string) string {
 	t.Helper()
 
@@ -51,7 +47,6 @@ func longTree(t *testing.T, dir, name, config string) string {
 	return root
 }
 
-// lint runs the lint command over root and answers what it reported.
 func lint(t *testing.T, root string) string {
 	t.Helper()
 
@@ -62,8 +57,6 @@ func lint(t *testing.T, root string) string {
 	return out.String()
 }
 
-// TestFilecheckCeilingIsTheDefaultWithNoConfig covers the tree that states
-// nothing, which has to read exactly as it did before the section existed.
 func TestFilecheckCeilingIsTheDefaultWithNoConfig(t *testing.T) {
 	report := lint(t, longTree(t, "parser", "parser.go", ""))
 
@@ -75,9 +68,6 @@ func TestFilecheckCeilingIsTheDefaultWithNoConfig(t *testing.T) {
 	}
 }
 
-// TestFilecheckCeilingFromTheConfig covers the wiring the consumer requested:
-// a path named in .splint.yml runs under its own ceiling. The message says
-// which ceiling applied. That ceiling differs from the default.
 func TestFilecheckCeilingFromTheConfig(t *testing.T) {
 	root := longTree(t, "parser", "parser.go", `filecheck:
   allow:
@@ -88,8 +78,6 @@ func TestFilecheckCeilingFromTheConfig(t *testing.T) {
 		t.Errorf("a file the config allowed was reported:\n%s", report)
 	}
 
-	// The same tree with a ceiling the file does not fit under fails the run,
-	// and the number in the message is the one that applied.
 	tight := longTree(t, "parser", "parser.go", `filecheck:
   allow:
     - path: parser/*.go
@@ -101,8 +89,6 @@ func TestFilecheckCeilingFromTheConfig(t *testing.T) {
 	}
 }
 
-// TestFilecheckCeilingOffForAPath covers the zero on an entry, which takes the
-// rule off the files it covers the way a zero takes a pollution rule off.
 func TestFilecheckCeilingOffForAPath(t *testing.T) {
 	root := longTree(t, "internal/generated", "api.go", `filecheck:
   allow:
@@ -114,9 +100,6 @@ func TestFilecheckCeilingOffForAPath(t *testing.T) {
 	}
 }
 
-// TestFilecheckCeilingLeavesTheRestOfTheTree covers the half of the contract
-// that keeps the rule a rule: the default ceiling applies to a path no entry
-// covers, so naming a parser does not stop the report on a new long file.
 func TestFilecheckCeilingLeavesTheRestOfTheTree(t *testing.T) {
 	root := longTree(t, "runner", "runner.go", `filecheck:
   allow:
@@ -132,9 +115,6 @@ func TestFilecheckCeilingLeavesTheRestOfTheTree(t *testing.T) {
 	}
 }
 
-// TestFilecheckConfigRefusedAtTheRoot covers a malformed pattern stopping the
-// run at the file holding it. A pattern nothing can read would otherwise cover
-// no file for the life of the file. A tree would appear to state a rule.
 func TestFilecheckConfigRefusedAtTheRoot(t *testing.T) {
 	root := longTree(t, "parser", "parser.go", `filecheck:
   allow:

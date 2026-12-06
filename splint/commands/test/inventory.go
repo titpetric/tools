@@ -10,21 +10,17 @@ import (
 	"unicode/utf8"
 )
 
-// dirIndex is what the inventory knows of one package directory.
 type dirIndex struct {
 	Dir        string
 	ImportPath string
 	Tests      map[string]*testFunc
-	Funcs      map[string][]*funcDecl // every function of the directory, by name
+	Funcs      map[string][]*funcDecl
 }
 
-// inventory is every test the tree holds.
 type inventory struct {
 	Dirs map[string]*dirIndex
 }
 
-// inventory reads the test files the pattern selects, and the production
-// files of a directory a change touched.
 func (s *source) inventory(ctx context.Context, pattern string, changed map[string]bool) (*inventory, error) {
 	inv := &inventory{Dirs: map[string]*dirIndex{}}
 
@@ -58,9 +54,6 @@ func (s *source) inventory(ctx context.Context, pattern string, changed map[stri
 		}
 		dir := filepath.Dir(rel)
 		test := strings.HasSuffix(path, "_test.go")
-		// A production file is read only where a change touched the
-		// directory: elsewhere the run needs the tests alone, which name the
-		// symbol a selection is looking for.
 		if !test && !changed[dir] {
 			return nil
 		}
@@ -74,7 +67,6 @@ func (s *source) inventory(ctx context.Context, pattern string, changed map[stri
 	return inv, nil
 }
 
-// addFile folds one file into the inventory.
 func (s *source) addFile(inv *inventory, path, rel, dir string, test bool) error {
 	parsed, err := parseFile(path, rel, dir)
 	if err != nil {
@@ -114,7 +106,6 @@ func (s *source) addFile(inv *inventory, path, rel, dir string, test bool) error
 	return nil
 }
 
-// patternScope returns the directory a pattern names and whether to descend.
 func patternScope(pattern string) (string, bool) {
 	scope := filepath.ToSlash(strings.TrimSpace(pattern))
 	recursive := false
@@ -128,11 +119,6 @@ func patternScope(pattern string) (string, bool) {
 	return filepath.Clean(scope), recursive
 }
 
-// importPath names the package a directory holds.
-//
-// A directory under a module is its module path and its place below it. A
-// directory outside a module has no import path, which leaves a cross-package
-// reference to a name alone.
 func (s *source) importPath(dir string) string {
 	abs := filepath.Join(s.root, dir)
 	for d := abs; ; d = filepath.Dir(d) {
@@ -155,7 +141,6 @@ func (s *source) importPath(dir string) string {
 	}
 }
 
-// upperFirst spells a name the way a test refers to it.
 func upperFirst(name string) string {
 	if name == "" {
 		return ""

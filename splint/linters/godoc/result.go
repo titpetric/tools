@@ -9,22 +9,16 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one godoc finding, in the terms this linter thinks in.
 type Result struct {
-	// Rule is which of the godoc rules the finding is under.
 	Rule string
 
-	// Symbol is the declaration, receiver and name, and Kind is what it
-	// declares.
 	Symbol string
 	Kind   model.DeclarationKind
 
-	// Position is the location, and Message says what is wrong.
 	Position model.Position
 	Message  string
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	return model.Issue{
 		Linter:   Name,
@@ -37,27 +31,20 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// Results is what the linter found and what it counted.
-//
-// The findings keep their own shape and All turns them into issues one at a time;
-// All never copies the whole slice into a common one.
 type Results struct {
 	findings []Result
 	packages map[string]*Metric
 	order    []string
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -68,7 +55,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -77,7 +63,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the count as one table, one row per package by path.
 func (r Results) Statistics() []model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var exported, documented int
@@ -113,7 +98,6 @@ func (r Results) Statistics() []model.Statistics {
 	)}
 }
 
-// count records what one package held.
 func (r *Results) count(pkg model.Package, exported int) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -134,7 +118,6 @@ func (r *Results) count(pkg model.Package, exported int) *Metric {
 	return metric
 }
 
-// add records one finding against the package that holds it.
 func (r *Results) add(metric *Metric, result Result) {
 	r.findings = append(r.findings, result)
 
@@ -158,7 +141,6 @@ func (r *Results) add(metric *Metric, result Result) {
 	}
 }
 
-// plural writes a count with the word for it.
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)
@@ -166,7 +148,6 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// percent renders a share, and reads as nothing when the whole is zero.
 func percent(part, whole int) string {
 	if whole == 0 {
 		return "-"

@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// handler is a declaration of the http.HandlerFunc shape, which is the only
-// signature the linter has anything to say about.
 func handler(name, receiver, file string, line int) *model.Declaration {
 	return &model.Declaration{
 		Kind:      model.FuncKind,
@@ -22,14 +20,12 @@ func handler(name, receiver, file string, line int) *model.Declaration {
 	}
 }
 
-// wrapper is the counterpart a handler covers thinly.
 func wrapper(name, receiver, file string, line int) *model.Declaration {
 	decl := handler(name, receiver, file, line)
 	decl.Returns = []string{"error"}
 	return decl
 }
 
-// document wraps a list of functions into the document a linter reads.
 func document(pkg model.Package, funcs model.DeclarationList, files model.FileList) *model.DocumentRoot {
 	return &model.DocumentRoot{Packages: model.DefinitionList{{
 		Package: pkg,
@@ -38,8 +34,6 @@ func document(pkg model.Package, funcs model.DeclarationList, files model.FileLi
 	}}}
 }
 
-// lint runs the linter and returns the report and its issues, checking on the
-// way what every report owes the framework.
 func lint(t *testing.T, root *model.DocumentRoot) (model.LintReport, []model.Issue) {
 	t.Helper()
 
@@ -58,8 +52,6 @@ func lint(t *testing.T, root *model.DocumentRoot) (model.LintReport, []model.Iss
 	return report, issues
 }
 
-// TestLint reads the fixture under testdata: one handler wrapping nothing, one
-// wrapping the unexported function below it.
 func TestLint(t *testing.T) {
 	pkg := model.Package{Package: "handler", ImportPath: "example.com/fixture/handler", Path: "."}
 
@@ -103,8 +95,6 @@ func TestLint(t *testing.T) {
 	}
 }
 
-// TestLint_Method covers the counterpart of a method, which has to sit on the
-// same receiver: another type's serve is not the work behind this one.
 func TestLint_Method(t *testing.T) {
 	pkg := model.Package{Package: "api", ImportPath: "example.com/api"}
 
@@ -127,9 +117,6 @@ func TestLint_Method(t *testing.T) {
 	}
 }
 
-// TestLint_Signature covers the declarations the linter reads past. Only a
-// function of the http.HandlerFunc shape is untestable, and only an exported
-// one is a surface a consumer mounts. The linter counts none of these either.
 func TestLint_Signature(t *testing.T) {
 	pkg := model.Package{Package: "api", ImportPath: "example.com/api"}
 
@@ -169,8 +156,6 @@ func TestLint_Signature(t *testing.T) {
 	}
 }
 
-// TestLint_Skipped covers the scopes the convention is not a promise in: a
-// file a generator wrote, a test file. A test package.
 func TestLint_Skipped(t *testing.T) {
 	pkg := model.Package{Package: "api", ImportPath: "example.com/api"}
 
@@ -191,8 +176,6 @@ func TestLint_Skipped(t *testing.T) {
 		t.Errorf("reported %d issues in a test package", len(issues))
 	}
 
-	// A counterpart only the test binary can see is not a counterpart: the
-	// handler ships without it.
 	shadowed := document(pkg, model.DeclarationList{
 		handler("Serve", "", "api.go", 3),
 		wrapper("serve", "", "api_test.go", 9),
@@ -202,8 +185,6 @@ func TestLint_Skipped(t *testing.T) {
 	}
 }
 
-// TestLint_Cancelled covers a document the linter stops reading on request,
-// where the linter fails and the code does not.
 func TestLint_Cancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

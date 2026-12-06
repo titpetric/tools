@@ -11,15 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/refindex"
 )
 
-// renderSymbol prints one symbol the way go doc would, and then what the
-// document records that godoc does not: how many tests reach it.
-//
-// renderSymbol matches the query against every package of the document, "Open"
-// against names and "Client.Close" against methods, and prints every match: a
-// name repeating across packages is a fact of the tree, with no tie to break.
-// Verbose adds one line per reference, tests and product code both, at the
-// position of the declaration doing the referencing: the model records who
-// references a symbol, once per referencing declaration.
 func renderSymbol(w io.Writer, root *model.DocumentRoot, opts Options) error {
 	index := refindex.Build(root)
 
@@ -54,8 +45,6 @@ func renderSymbol(w io.Writer, root *model.DocumentRoot, opts Options) error {
 	return nil
 }
 
-// writeSymbol prints one declaration: the package holding it, the declaration
-// itself, its godoc, then the tests that reach it.
 func writeSymbol(w io.Writer, index *refindex.Index, def *model.Definition, decl *model.Declaration, verbose bool) error {
 	fmt.Fprintf(w, "package %s // import %q\n\n", def.Package.Package, def.Package.ImportPath)
 
@@ -104,12 +93,10 @@ func writeSymbol(w io.Writer, index *refindex.Index, def *model.Definition, decl
 	return tw.Flush()
 }
 
-// position is where a referencing declaration is, as a path a reader opens.
 func position(ref refindex.Ref) string {
 	return ref.Decl.Position(ref.Pkg).Ref()
 }
 
-// plural counts a thing in a sentence, so "1 test" reads as a sentence.
 func plural(count int, word string) string {
 	if count == 1 {
 		return "1 " + word

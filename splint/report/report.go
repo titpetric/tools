@@ -1,9 +1,3 @@
-// Package report renders what the linters found.
-//
-// One issue always reads the same way, "path/file.go:12: linter: message",
-// which is the shape a compiler writes and the shape GitHub Actions resolves
-// against a checkout. What changes is the frame around it: a terminal gets
-// colour, and anything else gets a markdown table.
 package report
 
 import (
@@ -12,21 +6,12 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Report is every issue of one run, gathered from the linters that ran.
-//
-// The fields hold a json and a yaml tag naming the same key. A run that
-// writes its findings as data writes the same thing in either encoding. A
-// severity writes itself as its own name in both, because a level is a text
-// marshaller and both encoders read one.
 type Report struct {
-	// Issues are the findings, sorted by where they are.
 	Issues []model.Issue `json:"Issues" yaml:"Issues"`
 
-	// Linters names the linters that ran, in the order they ran.
 	Linters []string `json:"Linters" yaml:"Linters"`
 }
 
-// New gathers the reports of a run into one.
 func New(reports ...model.LintReport) *Report {
 	report := &Report{}
 	for _, one := range reports {
@@ -42,12 +27,10 @@ func New(reports ...model.LintReport) *Report {
 	return report
 }
 
-// Len is how many issues the report holds.
 func (r *Report) Len() int {
 	return len(r.Issues)
 }
 
-// Worst is the highest severity in the report, debug for an empty one.
 func (r *Report) Worst() model.Severity {
 	worst := model.SeverityDebug
 	for _, issue := range r.Issues {
@@ -58,7 +41,6 @@ func (r *Report) Worst() model.Severity {
 	return worst
 }
 
-// Counts is how many issues each linter reported.
 func (r *Report) Counts() map[string]int {
 	counts := make(map[string]int, len(r.Linters))
 	for _, issue := range r.Issues {
@@ -67,31 +49,22 @@ func (r *Report) Counts() map[string]int {
 	return counts
 }
 
-// Breakdown is what one linter found: how many at each level, and how many
-// under each of its rules.
 type Breakdown struct {
-	// Linter is the linter the findings came from, and Total is how many of
-	// them there are.
 	Linter string `json:"Linter" yaml:"Linter"`
 	Total  int    `json:"Total" yaml:"Total"`
 
-	// Errors, Warnings and Notices are the findings by level. A reader
-	// scans them before reading any finding.
 	Errors   int `json:"Errors" yaml:"Errors"`
 	Warnings int `json:"Warnings" yaml:"Warnings"`
 	Notices  int `json:"Notices" yaml:"Notices"`
 
-	// Rules is how many findings each rule of the linter reported, most first.
 	Rules []RuleCount `json:"Rules,omitempty" yaml:"Rules,omitempty"`
 }
 
-// RuleCount is one rule and how much it had to say.
 type RuleCount struct {
 	Rule  string `json:"Rule" yaml:"Rule"`
 	Count int    `json:"Count" yaml:"Count"`
 }
 
-// Breakdowns is what each linter that found something reported, in run order.
 func (r *Report) Breakdowns() []Breakdown {
 	at := map[string]*Breakdown{}
 	rules := map[string]map[string]int{}
@@ -134,7 +107,6 @@ func (r *Report) Breakdowns() []Breakdown {
 	return out
 }
 
-// Quiet names the linters that ran and found nothing, in the order they ran.
 func (r *Report) Quiet() []string {
 	found := map[string]bool{}
 	for _, issue := range r.Issues {
@@ -150,8 +122,6 @@ func (r *Report) Quiet() []string {
 	return out
 }
 
-// counted orders the rules of one linter, the loudest first and by name where
-// two said as much as each other.
 func counted(rules map[string]int) []RuleCount {
 	out := make([]RuleCount, 0, len(rules))
 	for rule, count := range rules {
@@ -168,8 +138,6 @@ func counted(rules map[string]int) []RuleCount {
 	return out
 }
 
-// sort orders the issues by file, then line, then linter. A report reads
-// down a tree and never jumps between linters.
 func (r *Report) sort() {
 	sort.SliceStable(r.Issues, func(i, j int) bool {
 		a, b := r.Issues[i], r.Issues[j]
@@ -186,7 +154,6 @@ func (r *Report) sort() {
 	})
 }
 
-// Line renders one issue as a path a tool resolves.
 func Line(issue model.Issue) string {
 	return issue.Position.Ref() + ": " + issue.RuleName() + ": " + issue.Message
 }

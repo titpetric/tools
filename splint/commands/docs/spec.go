@@ -7,9 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// renderSpec writes the declared symbols alone: one block per package, the
-// kind and the names of everything it exports. Verbose keeps the unexported
-// symbols in.
 func renderSpec(w io.Writer, opts Options, defs model.DefinitionList) error {
 	for _, def := range defs {
 		if skipDocs(def) {

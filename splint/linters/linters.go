@@ -1,5 +1,3 @@
-// Package linters is the registry: it imports every linter and returns the
-// list. A program that wants each one names this package alone.
 package linters
 
 import (
@@ -22,7 +20,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// All returns every linter, in the order a report reads them.
 func All() []model.Linter {
 	return []model.Linter{
 		godoc.New(),
@@ -44,9 +41,6 @@ func All() []model.Linter {
 	}
 }
 
-// Named returns the linters the names select, and the names that matched
-// none. An empty selection is every linter. The literal "none" is no
-// linter at all: a run that extracts a document without judging the tree.
 func Named(names ...string) ([]model.Linter, []string) {
 	if len(names) == 0 {
 		return All(), nil
@@ -75,7 +69,6 @@ func Named(names ...string) ([]model.Linter, []string) {
 	return selected, unknown
 }
 
-// Names returns the name of every linter, in registry order.
 func Names() []string {
 	all := All()
 	names := make([]string, 0, len(all))

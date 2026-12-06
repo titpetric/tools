@@ -9,7 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/yamlprose"
 )
 
-// read writes one YAML file and answers its prose as "line: text".
 func read(t *testing.T, body string) []string {
 	t.Helper()
 
@@ -63,9 +62,6 @@ tasks:
 	}
 }
 
-// A bare # ends a paragraph, the way a blank line ends one in markdown.
-// Measuring a header of six paragraphs as one block would report every
-// comment in the tree as enormous.
 func TestProseFileSplitsACommentOnABlankLine(t *testing.T) {
 	got := read(t, `# One paragraph of it.
 #
@@ -102,8 +98,6 @@ notes: |
 	}
 }
 
-// A file the parser rejects answers no blocks and no error: a tree under edit
-// holds one. The measure over the rest still counts.
 func TestProseFileSurvivesBrokenYAML(t *testing.T) {
 	if got := read(t, "tasks:\n  - [unclosed\n"); len(got) != 0 {
 		t.Errorf("ProseFile() = %q, want none", got)
@@ -117,7 +111,6 @@ func TestProseFileRefusesWhatIsNotThere(t *testing.T) {
 	}
 }
 
-// tree writes a fixture of YAML in and under a directory.
 func tree(t *testing.T) string {
 	t.Helper()
 

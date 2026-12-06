@@ -9,8 +9,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// ReadTagged reads the test files under Definition.Excluded into the Tagged
-// definitions, one test definition per directory.
 func ReadTagged(doc *model.DocumentRoot, options splint.Options) error {
 	for _, def := range doc.Packages {
 		if def == nil || len(def.Excluded) == 0 {
@@ -33,8 +31,6 @@ func ReadTagged(doc *model.DocumentRoot, options splint.Options) error {
 	return nil
 }
 
-// readTagged reads the excluded test files of one directory into a test
-// definition named for the package the definition is.
 func readTagged(def *model.Definition, dir string) (*model.Definition, error) {
 	importPath := strings.TrimSuffix(def.Package.ImportPath, "_test")
 	out := &model.Definition{

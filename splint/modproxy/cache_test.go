@@ -8,15 +8,11 @@ import (
 	"testing"
 )
 
-// cacheFile is a cache in a separate directory; a save writes into it and a
-// reopen reads it back.
 func cacheFile(t *testing.T) string {
 	t.Helper()
 	return filepath.Join(t.TempDir(), "sizes.yml")
 }
 
-// TestCacheRoundTrip covers the point of the file: what one run learned is
-// what the next run answers with, without asking anybody.
 func TestCacheRoundTrip(t *testing.T) {
 	path := cacheFile(t)
 
@@ -34,8 +30,6 @@ func TestCacheRoundTrip(t *testing.T) {
 		t.Errorf("Size() = %d, %v, want 1000", got, known)
 	}
 
-	// For a version the file does not hold, the cache reports the size of
-	// the module, the mean of the ones it does.
 	got, known := read.Size("example.com/x", "v9.9.9")
 	if !known || got != 1500 {
 		t.Errorf("Size() of an unknown version = %d, %v, want the mean 1500", got, known)
@@ -46,8 +40,6 @@ func TestCacheRoundTrip(t *testing.T) {
 	}
 }
 
-// TestCacheSaveIsAtomic covers how Save writes the file: beside itself and
-// renamed. A reader sees one file or the other.
 func TestCacheSaveIsAtomic(t *testing.T) {
 	path := cacheFile(t)
 
@@ -65,7 +57,6 @@ func TestCacheSaveIsAtomic(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the cache: %v", err)
 	}
-	// The shape is the module, its size, then the size of each version.
 	for _, want := range []string{"example.com/x:", "size: 1000", "versions:", "v1.0.0: 1000"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("the file does not hold %q:\n%s", want, data)
@@ -73,8 +64,6 @@ func TestCacheSaveIsAtomic(t *testing.T) {
 	}
 }
 
-// TestCacheSaveWritesNothingNew covers the run that learned nothing: the file
-// stays in place and Save does not rewrite it with what it already said.
 func TestCacheSaveWritesNothingNew(t *testing.T) {
 	path := cacheFile(t)
 
@@ -89,8 +78,6 @@ func TestCacheSaveWritesNothingNew(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The same size again. A size of nothing, as the proxy reports when
-	// the network fails.
 	read := OpenCache(path)
 	read.Add("example.com/x", "v1.0.0", 1000)
 	read.Add("example.com/y", "v1.0.0", 0)
@@ -110,8 +97,6 @@ func TestCacheSaveWritesNothingNew(t *testing.T) {
 	}
 }
 
-// TestOpenCacheOnRubbish covers the file nobody can read. A cache is an
-// optimisation. It answers nothing and the next save writes over it.
 func TestOpenCacheOnRubbish(t *testing.T) {
 	path := cacheFile(t)
 	if err := os.WriteFile(path, []byte("\tnot: [yaml"), 0o644); err != nil {
@@ -132,8 +117,6 @@ func TestOpenCacheOnRubbish(t *testing.T) {
 	}
 }
 
-// TestCacheWithoutPath covers the client with nowhere to write: it
-// answers from memory and saves nothing.
 func TestCacheWithoutPath(t *testing.T) {
 	cache := OpenCache("")
 	cache.Add("example.com/x", "v1.0.0", 1000)
@@ -146,8 +129,6 @@ func TestCacheWithoutPath(t *testing.T) {
 	}
 }
 
-// TestClientOffline covers the run that asks nobody: the size comes out of the
-// cache. The questions only the proxy can answer stay blank.
 func TestClientOffline(t *testing.T) {
 	calls := 0
 	server := proxy(t, &calls)
@@ -176,8 +157,6 @@ func TestClientOffline(t *testing.T) {
 	}
 }
 
-// TestClientCachesSizes covers the client filling the cache: the second run
-// over the same module asks nobody.
 func TestClientCachesSizes(t *testing.T) {
 	calls := 0
 	server := proxy(t, &calls)

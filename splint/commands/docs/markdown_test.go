@@ -8,7 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// The page cites the package name and every function heading as code.
 func TestPackageMarkdownCitesSymbols(t *testing.T) {
 	def := &model.Definition{
 		Package: model.Package{ImportPath: "example.com/config", Path: "./config", Package: "config"},

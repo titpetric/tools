@@ -11,7 +11,6 @@ import (
 	"strings"
 )
 
-// testKind names what a function in a test file is.
 type testKind int
 
 const (
@@ -22,30 +21,18 @@ const (
 	kindExample
 )
 
-// funcDecl is one function of a file, with what a comparison and a test
-// selection read of it.
 type funcDecl struct {
-	// Key is the receiver qualified name, the way the document keys a symbol.
-	Key string
-	// Name is the bare name and Receiver the base of the receiver type, if any.
+	Key      string
 	Name     string
 	Receiver string
 
-	// Signature and Body are the printed function type and block. Printing the
-	// block leaves comments out, so a comment inside a body is not the change
-	// this compares.
 	Signature string
 	Body      string
 
-	// Refs are the identifiers and selector names the body writes, and Calls
-	// the names it calls. Qualified are the calls through an imported package,
-	// keyed by import path and name.
 	Refs      map[string]bool
 	Calls     map[string]bool
 	Qualified map[string]bool
 
-	// StartLine and EndLine are the lines the declaration spans, which a
-	// coverage profile needs to place its blocks.
 	StartLine int
 	EndLine   int
 
@@ -54,14 +41,12 @@ type funcDecl struct {
 	Dir  string
 }
 
-// fileDecls is what a parse read of one file.
 type fileDecls struct {
 	Package string
-	Imports map[string]string // the name a file spells for an import path
+	Imports map[string]string
 	Funcs   []*funcDecl
 }
 
-// testFunc is a function a go test invocation may select.
 type testFunc struct {
 	Dir       string
 	Name      string
@@ -70,15 +55,9 @@ type testFunc struct {
 	Calls     map[string]bool
 	Qualified map[string]bool
 
-	// Imports are the import paths the file holds.
 	Imports map[string]bool
 }
 
-// parseFile reads one Go file.
-//
-// The mode keeps comments out of the parse: the signature and block are
-// printed without them, so a doc comment or a comment inside a body does not
-// make a function changed.
 func parseFile(path, rel, dir string) (*fileDecls, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -125,7 +104,6 @@ func parseFile(path, rel, dir string) (*fileDecls, error) {
 	return out, nil
 }
 
-// parseSource reads source a revision held, which has no file on disk now.
 func parseSource(src []byte, name, rel, dir string) (*fileDecls, error) {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, name, src, parser.SkipObjectResolution)
@@ -155,8 +133,6 @@ func parseSource(src []byte, name, rel, dir string) (*fileDecls, error) {
 	return out, nil
 }
 
-// printNode renders a node as gofmt would, or "" for a function without a
-// body.
 func printNode(fset *token.FileSet, node ast.Node) string {
 	if node == nil {
 		return ""
@@ -168,7 +144,6 @@ func printNode(fset *token.FileSet, node ast.Node) string {
 	return out.String()
 }
 
-// funcKey is the receiver qualified name, "Type.Method" or "Func".
 func funcKey(fn *ast.FuncDecl) string {
 	if recv := receiverType(fn); recv != "" {
 		return recv + "." + fn.Name.Name
@@ -176,8 +151,6 @@ func funcKey(fn *ast.FuncDecl) string {
 	return fn.Name.Name
 }
 
-// receiverType is the base of a receiver type: the marker, the type
-// parameters and any package qualifier left off.
 func receiverType(fn *ast.FuncDecl) string {
 	if fn.Recv == nil || len(fn.Recv.List) == 0 {
 		return ""
@@ -185,7 +158,6 @@ func receiverType(fn *ast.FuncDecl) string {
 	return baseType(fn.Recv.List[0].Type)
 }
 
-// baseType reads the defined type out of a type expression.
 func baseType(expr ast.Expr) string {
 	switch t := expr.(type) {
 	case *ast.StarExpr:
@@ -202,10 +174,6 @@ func baseType(expr ast.Expr) string {
 	return ""
 }
 
-// testKindOf reads a function in a test file.
-//
-// The name alone is not enough: a helper may be called TestSomething, and go
-// test takes a function by the parameter the testing package gives it.
 func testKindOf(fn *ast.FuncDecl) testKind {
 	if fn.Recv != nil || fn.Type == nil {
 		return kindFunc
@@ -227,8 +195,6 @@ func testKindOf(fn *ast.FuncDecl) testKind {
 	return kindFunc
 }
 
-// testingParam reports the one parameter a test function takes: *testing.T,
-// *testing.B or *testing.F.
 func testingParam(fn *ast.FuncDecl, want string) bool {
 	if fn.Type.Params == nil || fn.Type.Params.NumFields() != 1 {
 		return false
@@ -241,7 +207,6 @@ func testingParam(fn *ast.FuncDecl, want string) bool {
 	return ok && sel.Sel.Name == want
 }
 
-// importNames maps the name a file spells for an import to its path.
 func importNames(file *ast.File) map[string]string {
 	out := map[string]string{}
 	for _, spec := range file.Imports {
@@ -258,8 +223,6 @@ func importNames(file *ast.File) map[string]string {
 	return out
 }
 
-// pathBase is the name a package is usually spelled by: its path's last
-// element with a major version suffix left off.
 func pathBase(path string) string {
 	parts := strings.Split(path, "/")
 	name := parts[len(parts)-1]
@@ -271,7 +234,6 @@ func pathBase(path string) string {
 	return name
 }
 
-// collectRefs records what the body writes and calls.
 func collectRefs(body *ast.BlockStmt, imports map[string]string, out *funcDecl) {
 	if body == nil {
 		return

@@ -6,12 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// declaration returns the printed form of a type, const or var.
-//
-// That form is the source when the document holds it. A document written
-// without sources holds the kind, the name and the doc comment but no source,
-// and declaration writes those out: printing the source alone leaves an empty
-// code block where the symbol belongs.
 func declaration(decl *model.Declaration) string {
 	if source := strings.TrimSpace(decl.Source); source != "" {
 		return source
@@ -42,8 +36,6 @@ func declaration(decl *model.Declaration) string {
 	return out.String()
 }
 
-// declarationSummary returns the line a reader picks a declaration out by,
-// which is its kind and the names it declares.
 func declarationSummary(decl *model.Declaration) string {
 	names := declarationNames(decl)
 	if len(names) == 0 {
@@ -53,8 +45,6 @@ func declarationSummary(decl *model.Declaration) string {
 	return decl.Kind.String() + " " + strings.Join(names, ", ")
 }
 
-// declarationNames returns the names a declaration holds. A const or var
-// block declares more than one.
 func declarationNames(decl *model.Declaration) []string {
 	if len(decl.Names) > 0 {
 		return decl.Names

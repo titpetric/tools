@@ -8,8 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Write renders the types of every package of a document as a JSON Schema,
-// bare names where unambiguous and package-qualified names elsewhere.
 func Write(w io.Writer, root *model.DocumentRoot, options Options) error {
 	schema, err := Convert(root, options)
 	if err != nil {
@@ -21,7 +19,6 @@ func Write(w io.Writer, root *model.DocumentRoot, options Options) error {
 	return encoder.Encode(schema)
 }
 
-// Convert renders a document as a JSON Schema document.
 func Convert(root *model.DocumentRoot, options Options) (*JSONSchema, error) {
 	out := &JSONSchema{
 		Schema:      "http://json-schema.org/draft-07/schema#",
@@ -41,10 +38,6 @@ func Convert(root *model.DocumentRoot, options Options) (*JSONSchema, error) {
 	return out, nil
 }
 
-// convertPackage adds the types of one package to the definitions.
-//
-// A name two packages both declare holds the package as a qualifier, since a
-// schema has one namespace and two Config types are not the same thing.
 func convertPackage(definitions map[string]*JSONSchema, def *model.Definition, config *RequiredFieldsConfig, options Options) error {
 	for _, decl := range def.Types {
 		if decl.Type == "interface" {
@@ -84,8 +77,6 @@ func generateTypeSchema(decl *model.Declaration, config *RequiredFieldsConfig, p
 		return &JSONSchema{Type: getBaseJSONType(decl.Type)}
 
 	case strings.Contains(decl.Type, "."):
-		// A type defined as one from another package belongs to the schema of
-		// that package. This one skips it.
 		return nil
 
 	case decl.Name != decl.Type && len(decl.Fields) == 0:
@@ -93,8 +84,6 @@ func generateTypeSchema(decl *model.Declaration, config *RequiredFieldsConfig, p
 		return &JSONSchema{Ref: "#/definitions/" + refName}
 
 	default:
-		// A schema would describe a named type by its underlying type, and
-		// a schema cannot hold that shape.
 		return nil
 	}
 }
@@ -111,17 +100,12 @@ func generateFieldSchema(decl *model.Field, config *RequiredFieldsConfig, pkgNam
 		return &JSONSchema{Type: getBaseJSONType(decl.Type)}
 
 	default:
-		// A schema would describe a named type by its underlying type, and
-		// a schema cannot hold that shape.
 		return nil
 	}
 }
 
-// CollectTypeDefinitionDeps inspects a named type's underlying type
-// (e.g. "CertsData" -> "[]CertData") to find further dependencies.
 func CollectTypeDefinitionDeps(typeInfo *model.Declaration, pkgInfo *model.Definition, dependencies map[string]bool) {
 	underlying := typeInfo.Type
-	// If it's a slice: e.g. "[]CertData"
 	if strings.HasPrefix(underlying, "[]") {
 		elemType := strings.TrimPrefix(underlying, "[]")
 		elemType = strings.TrimPrefix(elemType, "*")
@@ -143,7 +127,6 @@ func CollectTypeDefinitionDeps(typeInfo *model.Declaration, pkgInfo *model.Defin
 		return
 	}
 
-	// If it's a map: e.g. "map[string]PortWhiteList"
 	if strings.HasPrefix(underlying, "map[") {
 		handleMapField(underlying, pkgInfo, dependencies)
 		return
@@ -176,7 +159,6 @@ func CollectTypeDefinitionDeps(typeInfo *model.Declaration, pkgInfo *model.Defin
 	}
 }
 
-// GenerateStructSchema creates a JSON Schema definition for a struct type.
 func GenerateStructSchema(typeInfo *model.Declaration, config *RequiredFieldsConfig, pkgName string, stripPrefix []string) *JSONSchema {
 	result := &JSONSchema{
 		Type:                 "object",
@@ -217,9 +199,7 @@ func GenerateStructSchema(typeInfo *model.Declaration, config *RequiredFieldsCon
 	return result
 }
 
-// GenerateMapDefinition creates a top-level JSON Schema definition for a map type (e.g. map[string]Something).
 func GenerateMapDefinition(goType string) *JSONSchema {
-	// Example: "map[string]interface{}" or "map[string]PortWhiteList"
 	inside := goType[len("map["):]
 	parts := strings.SplitN(inside, "]", 2)
 
@@ -230,8 +210,8 @@ func GenerateMapDefinition(goType string) *JSONSchema {
 		}
 	}
 
-	keyType := strings.TrimSpace(parts[0])   // e.g. "string"
-	valueType := strings.TrimSpace(parts[1]) // e.g. "interface{}" or "PortWhiteList"
+	keyType := strings.TrimSpace(parts[0])
+	valueType := strings.TrimSpace(parts[1])
 
 	if keyType != "string" {
 		return &JSONSchema{
@@ -264,7 +244,6 @@ func GenerateMapDefinition(goType string) *JSONSchema {
 	}
 }
 
-// GenerateSliceDefinition creates a top-level JSON Schema definition for a slice type (e.g. []CertData).
 func GenerateSliceDefinition(goType string) *JSONSchema {
 	elemType := strings.TrimPrefix(goType, "[]")
 	elemType = strings.TrimSpace(elemType)

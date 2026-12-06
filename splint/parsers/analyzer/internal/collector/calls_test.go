@@ -35,9 +35,6 @@ func Run(o Opener, f func()) {
 }
 `
 
-// TestCalls records what a body calls, resolved by the type checker: a
-// method on a concrete type and a function of the same file, and not a call
-// through an interface, a func value or a builtin.
 func TestCalls(t *testing.T) {
 	t.Parallel()
 

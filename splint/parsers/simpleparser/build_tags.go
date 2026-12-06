@@ -7,9 +7,6 @@ import (
 	"strings"
 )
 
-// Included reports whether this build reads a file: its name suffix matches
-// the platform. Its build constraint holds with no tags beyond the
-// platform's set.
 func Included(name string, source []byte) bool {
 	if !platformMatches(name) {
 		return false
@@ -22,14 +19,9 @@ func Included(name string, source []byte) bool {
 	return expr.Eval(satisfied)
 }
 
-// constraintOf returns the build constraint a file holds, and nil for a file
-// with none. The lines before the package clause are the only ones that can
-// hold it.
 func constraintOf(source []byte) constraint.Expr {
 	var plusBuild constraint.Expr
 
-	// The scan reads the header alone. Splitting the whole file to find a line that
-	// has to be in the first few is most of the cost of reading one.
 	for rest := source; len(rest) > 0; {
 		var line []byte
 		if end := bytes.IndexByte(rest, '\n'); end >= 0 {
@@ -46,8 +38,6 @@ func constraintOf(source []byte) constraint.Expr {
 			continue
 		}
 
-		// A file holding both lines builds by its //go:build line,
-		// as the toolchain reads it.
 		if expr, err := constraint.Parse(trimmed); err == nil {
 			if constraint.IsGoBuild(trimmed) {
 				return expr
@@ -63,8 +53,6 @@ func constraintOf(source []byte) constraint.Expr {
 	return plusBuild
 }
 
-// platformMatches reports whether a filename names a platform this build is
-// for. A name ending in "_linux" or "_amd64" is for that platform alone.
 func platformMatches(name string) bool {
 	base := strings.TrimSuffix(name, ".go")
 	base = strings.TrimSuffix(base, "_test")
@@ -74,7 +62,6 @@ func platformMatches(name string) bool {
 		return true
 	}
 
-	// The last two elements may be "_GOOS_GOARCH"; either alone is the last.
 	last := parts[len(parts)-1]
 	if isArch(last) {
 		if !satisfied(last) {
@@ -92,10 +79,6 @@ func platformMatches(name string) bool {
 	return true
 }
 
-// satisfied reports whether a build tag holds for this build.
-//
-// The platform tags answer for themselves and "unix" for the platforms it
-// covers; every other tag is unset, the state a plain build leaves it in.
 func satisfied(tag string) bool {
 	switch tag {
 	case runtime.GOOS, runtime.GOARCH:
@@ -107,15 +90,12 @@ func satisfied(tag string) bool {
 	}
 
 	if strings.HasPrefix(tag, "go1.") {
-		// The language version of this build is at least the one the
-		// module declares. A version tag holds.
 		return true
 	}
 
 	return false
 }
 
-// isUnix reports whether an operating system is one the unix tag covers.
 func isUnix(goos string) bool {
 	switch goos {
 	case "aix", "android", "darwin", "dragonfly", "freebsd", "hurd", "illumos",
@@ -125,7 +105,6 @@ func isUnix(goos string) bool {
 	return false
 }
 
-// isOS reports whether a word names an operating system.
 func isOS(word string) bool {
 	switch word {
 	case "aix", "android", "darwin", "dragonfly", "freebsd", "hurd", "illumos",
@@ -136,7 +115,6 @@ func isOS(word string) bool {
 	return false
 }
 
-// isArch reports whether a word names an architecture.
 func isArch(word string) bool {
 	switch word {
 	case "386", "amd64", "amd64p32", "arm", "arm64", "arm64be", "armbe",

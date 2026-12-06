@@ -11,8 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/model/loader"
 )
 
-// document is a small document with one package holding one func, which is
-// enough to see every stage of a round trip.
 func document() *model.DocumentRoot {
 	doc := model.NewDocumentRoot("/src", "ast")
 	doc.AddModule(&model.Module{Path: "example.com/x", GoVersion: "1.27.0"})
@@ -48,8 +46,6 @@ func TestFormatOf(t *testing.T) {
 	}
 }
 
-// TestWriteRoundTrip covers both encodings, which have to describe the same
-// document: the model holds a yaml tag per json name for exactly this.
 func TestWriteRoundTrip(t *testing.T) {
 	for _, format := range []loader.Format{loader.FormatJSON, loader.FormatYAML} {
 		var buf bytes.Buffer
@@ -67,12 +63,10 @@ func TestWriteRoundTrip(t *testing.T) {
 		assert.Len(t, pkg.Funcs, 1, format)
 		assert.Equal(t, "Open", pkg.Funcs[0].Name, format)
 
-		// Fill rebuilds what the encoding leaves out.
 		assert.Equal(t, []string{`"fmt"`}, pkg.Funcs[0].Imports, format)
 	}
 }
 
-// TestDecodeBareList covers a go-fsck.json with no root.
 func TestDecodeBareList(t *testing.T) {
 	data := []byte(`[{"ID":"example.com/x","Package":"x","ImportPath":"example.com/x","Path":".","TestPackage":false,"Module":{"Path":"example.com/x"}}]`)
 
@@ -80,7 +74,6 @@ func TestDecodeBareList(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, model.SchemaVersion, got.SchemaVersion)
 	assert.Len(t, got.Packages, 1)
-	// Decode lifts the module repeated on every package to the root.
 	assert.Len(t, got.Modules, 1)
 	assert.Equal(t, "example.com/x", got.Modules[0].Path)
 }

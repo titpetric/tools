@@ -13,8 +13,6 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// TestReadTagged reads the test files a document names as kept out of the
-// build into a test definition of their directory.
 func TestReadTagged(t *testing.T) {
 	t.Parallel()
 

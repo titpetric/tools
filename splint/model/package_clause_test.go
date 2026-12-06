@@ -6,8 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// TestPackageTarget covers the name a directory makes a clause answer to, and
-// every directory the rule leaves alone.
 func TestPackageTarget(t *testing.T) {
 	tests := []struct {
 		name   string

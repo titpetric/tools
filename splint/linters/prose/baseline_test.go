@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// goTree writes a small tree of Go to measure.
 func goTree(t *testing.T, files map[string]string) string {
 	t.Helper()
 
@@ -147,8 +146,6 @@ func TestReadBaselineRefusesRubbish(t *testing.T) {
 	}
 }
 
-// A directory nobody can write is not a reason to refuse the measure: the run
-// that wanted the baseline already holds one.
 func TestWriteBaselineSurvivesAClosedDoor(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "locked")
 	if err := os.MkdirAll(dir, 0o500); err != nil {
@@ -157,7 +154,6 @@ func TestWriteBaselineSurvivesAClosedDoor(t *testing.T) {
 
 	writeBaseline(filepath.Join(dir, "sub", "kept.json"), &Baseline{Name: "/t", Counts: &Counts{}})
 
-	// A baseline the encoder refuses leaves no file either.
 	writeBaseline(filepath.Join(t.TempDir(), "kept.json"), &Baseline{
 		Name:   "/t",
 		Counts: &Counts{Grams: map[string]*Gram{"x": {}}, Words: 1},

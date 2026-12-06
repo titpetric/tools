@@ -4,8 +4,6 @@ import (
 	"testing"
 )
 
-// TestDocAbove covers what go/ast's CommentGroup.Text does, the shape the
-// doc has to read like for the two parsers to agree.
 func TestDocAbove(t *testing.T) {
 	src := newSource("x.go", []byte(`// Open reads a file.
 //
@@ -24,7 +22,6 @@ func Open() {}
 	}
 }
 
-// TestScanDocLine covers the line a package and a function doc comment open on.
 func TestScanDocLine(t *testing.T) {
 	src := newSource("x.go", []byte(`// Package x.
 package x
@@ -83,13 +80,10 @@ func TestIsDirective(t *testing.T) {
 func TestBlockEnd(t *testing.T) {
 	src := newSource("x.go", []byte("var (\n\ta = 1\n\tb = \")\"\n)\nnext\n"))
 
-	// The paren inside the string does not close the block.
 	if got := blockEnd(src, 0, ')'); got != 3 {
 		t.Errorf("blockEnd() = %d, want 3", got)
 	}
 
-	// A block that never closes ends where the file does. That
-	// makes the parser tolerant of source that does not compile.
 	open := newSource("x.go", []byte("var (\n\ta = 1\n"))
 	if got := blockEnd(open, 0, ')'); got != open.len()-1 {
 		t.Errorf("blockEnd() = %d, want the last line %d", got, open.len()-1)

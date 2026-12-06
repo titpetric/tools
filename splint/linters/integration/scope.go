@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// sqlDrivers are the import path prefixes of the SQL drivers a test reaches a
-// real database through.
 var sqlDrivers = []string{
 	"modernc.org/sqlite",
 	"github.com/mattn/go-sqlite3",
@@ -23,9 +21,6 @@ var sqlDrivers = []string{
 	"github.com/jmoiron/sqlx",
 }
 
-// crossing are the symbols of the standard library that cross the boundary,
-// by import path, each with the words a finding says about it. The list
-// names a method as Type.Method, the way a resolved call records one.
 var crossing = map[string]struct {
 	symbols []string
 	verb    string
@@ -39,46 +34,31 @@ var crossing = map[string]struct {
 	"database/sql":      {[]string{"Open", "OpenDB"}, "opens a database through"},
 }
 
-// node is one function of the document and the definition holding it.
 type node struct {
 	decl *model.Declaration
 	def  *model.Definition
 }
 
-// step is how a function crosses the boundary: for a reason it states itself, or
-// through the function it calls next.
 type step struct {
 	reason string
 	next   *model.Declaration
 
-	// depth is how many calls down the chain the reason is, 0 for a function
-	// that crosses the boundary itself.
 	depth int
 }
 
-// scope is the document as the boundary rule reads it: every function, what
-// it calls, and whether that crosses the boundary, directly or down a chain
-// of calls into the module.
 type scope struct {
 	storage func(string) bool
 
-	// funcs and tests find a function by the import path of its package and
-	// its symbol, the declarations outside the test files and inside them.
 	funcs map[string]node
 	tests map[string]node
 
-	// imports are the imports of every file, by directory and filename.
 	imports map[string]map[string][]model.ImportSpec
 
-	// crosses holds the functions that cross the boundary, each with its
-	// step, read once for the document, and database the ones that reach a
-	// database, which the testmain rule reads.
 	crosses  map[*model.Declaration]step
 	database map[*model.Declaration]step
 	nodes    map[*model.Declaration]node
 }
 
-// newScope indexes the document and works out which functions cross.
 func newScope(root *model.DocumentRoot, storage func(string) bool) *scope {
 	s := &scope{
 		storage:  storage,
@@ -123,14 +103,6 @@ func newScope(root *model.DocumentRoot, storage func(string) bool) *scope {
 	return s
 }
 
-// solve finds every function that crosses: the ones with a reason of their
-// own first, then their callers, a ring at a time. The chain a finding
-// names is the shortest there is.
-//
-// The pass follows a function whose calls the parse recorded, as the ast
-// parser does, down its calls; one without them, from the simple parser or a
-// file behind a build tag, down the references and the package level names
-// it reaches.
 func (s *scope) solve() {
 	order := make([]*model.Declaration, 0, len(s.nodes))
 	for decl := range s.nodes {
@@ -160,8 +132,6 @@ func (s *scope) solve() {
 	s.spread(order, callers, s.database, true)
 }
 
-// spread fills one map of steps: the functions that cross the boundary
-// themselves, then their callers, breadth first.
 func (s *scope) spread(order []*model.Declaration, callers map[*model.Declaration][]*model.Declaration, steps map[*model.Declaration]step, database bool) {
 	var queue []*model.Declaration
 	for _, decl := range order {
@@ -184,7 +154,6 @@ func (s *scope) spread(order []*model.Declaration, callers map[*model.Declaratio
 	}
 }
 
-// edges are the functions of the document a function calls.
 func (s *scope) edges(n node) []*model.Declaration {
 	var out []*model.Declaration
 	add := func(found node, ok bool) {
@@ -225,9 +194,6 @@ func (s *scope) edges(n node) []*model.Declaration {
 	return out
 }
 
-// lookup finds a function by the import path of its package and its symbol.
-// A path ending in _test is a test package, whose functions are in the test
-// files; the other path looks up the functions outside them first.
 func (s *scope) lookup(target, symbol string) (node, bool) {
 	base := strings.TrimSuffix(target, "_test")
 	key := base + " " + symbol
@@ -242,20 +208,14 @@ func (s *scope) lookup(target, symbol string) (node, bool) {
 	return found, ok
 }
 
-// reason says how a test crosses the boundary, and is empty for one that does
-// not: its own reason, or the chain of calls down to the one that does. A
-// chain longer than depth reads as clean: the deeper the crossing call, the
-// likelier a branch the test never takes hides it.
 func (s *scope) reason(decl *model.Declaration, depth int) string {
 	return chain(s, s.crosses, decl, depth)
 }
 
-// databaseReason says how a function reaches a database, the same way.
 func (s *scope) databaseReason(decl *model.Declaration, depth int) string {
 	return chain(s, s.database, decl, depth)
 }
 
-// chain renders the steps from a function down to its reason.
 func chain(s *scope, steps map[*model.Declaration]step, decl *model.Declaration, depth int) string {
 	first, ok := steps[decl]
 	if !ok || first.depth > depth {
@@ -276,9 +236,6 @@ func chain(s *scope, steps map[*model.Declaration]step, decl *model.Declaration,
 	return fmt.Sprintf("calls %s, which %s", strings.Join(labels, " → "), current.reason)
 }
 
-// direct is a boundary the function crosses itself: a call into a package
-// that does, or a literal naming an in-memory database. With database set,
-// only a database counts.
 func (s *scope) direct(n node, database bool) string {
 	for _, name := range n.decl.References.Keys() {
 		target, ok := s.resolve(n, name)
@@ -305,8 +262,6 @@ func (s *scope) direct(n node, database bool) string {
 	return ""
 }
 
-// reaches says how a call into one package crosses the boundary, and with
-// database set, only how it reaches a database.
 func (s *scope) reaches(target, name string, symbols []string, database bool) string {
 	sorted := append([]string(nil), symbols...)
 	sort.Strings(sorted)
@@ -340,7 +295,6 @@ func (s *scope) reaches(target, name string, symbols []string, database bool) st
 	return ""
 }
 
-// resolve returns the import path a function's file reaches under a name.
 func (s *scope) resolve(n node, name string) (string, bool) {
 	for _, spec := range s.imports[n.def.Package.Path][n.decl.File] {
 		ref := spec.Ref()
@@ -351,8 +305,6 @@ func (s *scope) resolve(n node, name string) (string, bool) {
 	return "", false
 }
 
-// label names a function in a chain the way a reader calls it: package.Func
-// or package.Type.Method.
 func label(n node) string {
 	if n.decl == nil {
 		return "?"
@@ -360,14 +312,10 @@ func label(n node) string {
 	return strings.TrimSuffix(n.def.Package.Package, "_test") + "." + n.decl.Symbol()
 }
 
-// basePath is the import path a call names the functions of a definition by: a
-// test definition holds the _test suffix. A call into a white box test
-// names the package it compiles into.
 func basePath(def *model.Definition) string {
 	return strings.TrimSuffix(def.Package.ImportPath, "_test")
 }
 
-// driver reports the import path of a SQL driver, or a package under one.
 func driver(target string) bool {
 	for _, prefix := range sqlDrivers {
 		if target == prefix || strings.HasPrefix(target, prefix+"/") {

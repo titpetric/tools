@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// noneResults reports every declaration doc comment when a tree allows none.
 func noneResults(pkg model.Package, decls model.DeclarationList, generated map[string]bool) []Result {
 	var results []Result
 	for _, decl := range decls {
@@ -22,7 +21,6 @@ func noneResults(pkg model.Package, decls model.DeclarationList, generated map[s
 	return results
 }
 
-// noneFileResults reports the package and import comments a tree allows none of.
 func noneFileResults(pkg model.Package, def *model.Definition, generated map[string]bool) []Result {
 	var results []Result
 
@@ -45,7 +43,6 @@ func noneFileResults(pkg model.Package, def *model.Definition, generated map[str
 	return results
 }
 
-// commentResult is one finding about a comment no declaration owns.
 func commentResult(pkg model.Package, file string, line int, kind model.DeclarationKind, symbol string) Result {
 	dir := strings.TrimPrefix(strings.TrimPrefix(pkg.Path, "."), "/")
 	if dir != "" {
@@ -60,7 +57,6 @@ func commentResult(pkg model.Package, file string, line int, kind model.Declarat
 	}
 }
 
-// markdownResults reports an exported doc comment that is not canonical markdown.
 func markdownResults(pkg model.Package, decls model.DeclarationList, generated map[string]bool, policy comments.Policy) []Result {
 	var results []Result
 	for _, block := range blocks(decls, generated, policy) {

@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// A use renders as an error naming the symbol at the line it is written on.
 func TestResult(t *testing.T) {
 	result := deprecated.Result{
 		Symbol:   "Old",

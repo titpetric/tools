@@ -10,8 +10,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// writeModule writes a go.mod into a temporary directory and returns the
-// directory. The search walks up from it.
 func writeModule(t *testing.T, contents string) string {
 	t.Helper()
 
@@ -83,8 +81,6 @@ func TestFindWalksUp(t *testing.T) {
 }
 
 func TestFindReportsNoModuleWithoutError(t *testing.T) {
-	// A source tree with no go.mod still holds packages worth extracting, so
-	// Find reports the absence and returns no error.
 	got, err := gomod.Find(t.TempDir())
 	if err != nil {
 		t.Fatalf("gomod.Find() error: %v", err)

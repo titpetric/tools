@@ -13,29 +13,16 @@ import (
 	"github.com/titpetric/tools/splint/pkg/splint"
 )
 
-// ParserName is what a document says produced it, and what --parser takes to
-// select it.
 const ParserName = "simpleparser"
 
-// Parser reads Go source without building a syntax tree.
-//
-// It reads lines and matches the constructs by where they start and where they
-// end, which gofmt puts at column zero. That buys two things the ast parser
-// cannot: it does not need the tree to resolve. It reads source that
-// does not compile. It does not build one. It runs fast.
-//
-// Its constructor matches the ast parser and it returns the same
-// document. A program swaps one for the other by changing an import.
 type Parser struct {
 	options splint.Options
 }
 
-// New returns a parser for the options given.
 func New(options splint.Options) *Parser {
 	return &Parser{options: options}
 }
 
-// Parse reads the tree and returns the document.
 func (p *Parser) Parse(ctx context.Context) (*model.DocumentRoot, error) {
 	root, err := filepath.Abs(p.options.SourcePath)
 	if err != nil {
@@ -74,10 +61,6 @@ func (p *Parser) Parse(ctx context.Context) (*model.DocumentRoot, error) {
 		}
 	}
 
-	// A tree holding modules is read the way the go tool reads it: a directory
-	// outside every module is no package the pattern names. The ast parser
-	// has none of them and neither does this one. A tree holding no module at
-	// all is read whole, which is what a fixture under testdata is.
 	if len(doc.Modules) > 0 {
 		packages := doc.Packages[:0]
 		for _, def := range doc.Packages {
@@ -100,8 +83,6 @@ func (p *Parser) Parse(ctx context.Context) (*model.DocumentRoot, error) {
 	return doc, nil
 }
 
-// directories returns the directories holding Go files, which is one per
-// package. A non recursive parse reads the source path alone.
 func (p *Parser) directories(root string) ([]string, error) {
 	if !p.options.Recursive() {
 		return []string{root}, nil
@@ -115,8 +96,6 @@ func (p *Parser) directories(root string) ([]string, error) {
 		if !entry.IsDir() {
 			return nil
 		}
-		// The walk always reads the root: a caller reaches a fixture under
-		// testdata by pointing at it.
 		if path != root && skipDir(entry.Name()) {
 			return filepath.SkipDir
 		}
@@ -133,7 +112,6 @@ func (p *Parser) directories(root string) ([]string, error) {
 	return dirs, nil
 }
 
-// hasGoFiles reports whether a directory holds its own Go file.
 func hasGoFiles(dir string) bool {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -147,10 +125,8 @@ func hasGoFiles(dir string) bool {
 	return false
 }
 
-// trim drops what the options leave out.
 func (p *Parser) trim(defs model.DefinitionList) {
 	for _, def := range defs {
-		// The literals come off the sources. They go first.
 		if p.options.IncludeTestFacts && p.options.IncludeTests {
 			testfacts.Fill(def)
 		}
@@ -166,11 +142,6 @@ func (p *Parser) trim(defs model.DefinitionList) {
 	}
 }
 
-// skipDir reports a directory no walk should descend into.
-//
-// Version control and tooling keep their own trees under a dot, a vendor
-// directory is somebody else's code, and testdata is what the toolchain itself
-// ignores. None of them is the code a report is about.
 func skipDir(name string) bool {
 	switch name {
 	case "vendor", "testdata", "node_modules":

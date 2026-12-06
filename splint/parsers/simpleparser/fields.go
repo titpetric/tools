@@ -7,15 +7,7 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// structFields reads the fields of a struct body, which runs from the line the
-// type opens on to the brace that closes it.
-//
-// A field declaring three names is three fields. An embedded field
-// declares none: the parser records it under the empty name, which lets a renderer
-// tells it from a named one.
 func structFields(src *source, open, close int) model.FieldList {
-	// A struct written on the line the type opens on holds its fields
-	// between the braces: "type source struct{ array *model.Array }".
 	if open == close {
 		return inlineStructFields(src, open)
 	}
@@ -31,17 +23,11 @@ func structFields(src *source, open, close int) model.FieldList {
 			continue
 		}
 
-		// A name group may run over more than one line, as in "Alloc,",
-		// "TotalAlloc," up to "PauseTotalNs uint64": the names accumulate until
-		// the line holding the type arrives, and share it.
 		if names, ok := nameGroupLine(code); ok {
 			pending = append(pending, names...)
 			continue
 		}
 
-		// A field with a nested body, an anonymous struct or interface,
-		// reads as the whole of what it declares: the type is every line of it,
-		// and the tag goes on the line that closes it.
 		skip, nested := i, false
 		if strings.HasSuffix(code, "{") {
 			skip = bodyEnd(src, i)
@@ -85,8 +71,6 @@ func structFields(src *source, open, close int) model.FieldList {
 	return fields
 }
 
-// inlineStructFields reads the fields of a struct written on the line its type
-// opens on, separated by semicolons.
 func inlineStructFields(src *source, line int) model.FieldList {
 	written := src.line(line)
 	code := src.codeLine(line)
@@ -120,8 +104,6 @@ func inlineStructFields(src *source, line int) model.FieldList {
 	return fields
 }
 
-// splitInline splits a one-line field list on the semicolons between fields,
-// leaving a semicolon inside a struct tag alone.
 func splitInline(list string) []string {
 	var parts []string
 
@@ -144,14 +126,9 @@ func splitInline(list string) []string {
 	return parts
 }
 
-// interfaceMethods reads the methods of an interface body. The parser
-// records a method under its name, with its signature as the type, the way the
-// model holds a method set.
 func interfaceMethods(src *source, from, to int) model.FieldList {
 	var fields model.FieldList
 
-	// A body written on the line the type opens on holds its methods between
-	// the braces, separated by semicolons: "interface{ GetCode() int }".
 	if from == to {
 		code := strings.TrimSpace(src.codeLine(from))
 		open := strings.Index(code, "{")
@@ -176,8 +153,6 @@ func interfaceMethods(src *source, from, to int) model.FieldList {
 	return fields
 }
 
-// interfaceMethod reads one element of an interface body, and is nil for a
-// blank line.
 func interfaceMethod(code string) *model.Field {
 	if code == "" {
 		return nil
@@ -185,8 +160,6 @@ func interfaceMethod(code string) *model.Field {
 
 	open := strings.Index(code, "(")
 	if open <= 0 {
-		// An embedded interface, which the collector records as the one
-		// unnamed field it names.
 		return &model.Field{Type: "interface"}
 	}
 
@@ -205,15 +178,9 @@ func interfaceMethod(code string) *model.Field {
 	}
 }
 
-// splitField separates one struct field into its names, its type and its tag.
-//
-// The stripped view is what the split reads, since a tag is a string and a
-// comment may follow the field; the tag itself comes from the raw line,
-// the only place it survives.
 func splitField(code, written string) (name, typ, tag string) {
 	tag = fieldTag(written)
 
-	// The tag and anything after it are not part of the type.
 	if tick := strings.Index(written, "`"); tick >= 0 && tick < len(code) {
 		code = strings.TrimSpace(code[:tick])
 	}
@@ -222,11 +189,6 @@ func splitField(code, written string) (name, typ, tag string) {
 		return "", "", tag
 	}
 
-	// A name group is one identifier or more, separated by commas and the
-	// spaces around them: "file, dir any" declares two fields of one type. The
-	// group ends at the first identifier no comma follows: a type holding a
-	// space, "chan int", stays whole. Anything else is a type with no name at
-	// all, "*T" and "pkg.T" included.
 	head, rest, ok := nameGroup(code)
 	if !ok || rest == "" {
 		return "", code, tag
@@ -234,8 +196,6 @@ func splitField(code, written string) (name, typ, tag string) {
 	return head, rest, tag
 }
 
-// nameGroup splits a field line into its comma separated names and the type
-// that follows them, and reports whether the line opens with a name at all.
 func nameGroup(code string) (names, typ string, ok bool) {
 	i, last := 0, 0
 	for {
@@ -248,8 +208,6 @@ func nameGroup(code string) (names, typ string, ok bool) {
 		}
 		last = i
 
-		// A name the line runs on from with anything but a separator opens an
-		// embedded type, "pkg.T" or "List[int]", which declares no name.
 		if i < len(code) && code[i] != ' ' && code[i] != '\t' && code[i] != ',' {
 			return "", "", false
 		}
@@ -268,8 +226,6 @@ func nameGroup(code string) (names, typ string, ok bool) {
 	}
 }
 
-// nameGroupLine reads a line that holds field names and a comma but no type
-// yet, the first line of a group that runs to the next one.
 func nameGroupLine(code string) ([]string, bool) {
 	if !strings.HasSuffix(code, ",") {
 		return nil, false
@@ -291,7 +247,6 @@ func nameGroupLine(code string) ([]string, bool) {
 	return names, true
 }
 
-// fieldTag returns the struct tag of a line, without its backticks.
 func fieldTag(line string) string {
 	open := strings.Index(line, "`")
 	if open < 0 {
@@ -304,14 +259,10 @@ func fieldTag(line string) string {
 	return line[open+1 : close]
 }
 
-// commentOn returns the trailing comment of a line, which is the comment a
-// field holds beside it, as opposed to above it.
 func commentOn(comment string) string {
 	text := strings.TrimSpace(comment)
 	switch {
 	case strings.HasPrefix(text, "//"):
-		// A line comment is text up to the end of the line. A "*/" inside it
-		// is part of the text.
 		return strings.TrimSpace(strings.TrimPrefix(text, "//"))
 	case strings.HasPrefix(text, "/*"):
 		text = strings.TrimPrefix(text, "/*")
@@ -321,8 +272,6 @@ func commentOn(comment string) string {
 	return text
 }
 
-// fieldPath is the field named from the type down, the form the model
-// records so a lookup finds a field without its declaration.
 func fieldPath(src *source, open int, name string) string {
 	code := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(src.codeLine(open)), "type"))
 	typeName, _, _ := strings.Cut(code, " ")
@@ -337,9 +286,6 @@ func fieldPath(src *source, open int, name string) string {
 	return typeName + "." + name
 }
 
-// jsonName is the name a field encodes to, which is the json tag when it has
-// one and the field name when it has not. A field tagged "-" encodes to
-// no type. The parser records it as such.
 func jsonName(tag, name string) string {
 	value := reflect.StructTag(tag).Get("json")
 	if value == "" {
@@ -355,12 +301,6 @@ func jsonName(tag, name string) string {
 	return value
 }
 
-// nestedField reads a field whose type the source spells out in place, and returns
-// the name it declares and every line of its type.
-//
-// The collector prints the type through go/printer, which writes it back the
-// way the author wrote it. The model records the declaration itself and no
-// summary of it.
 func nestedField(src *source, open, close int) (name, typ string) {
 	written, _ := src.split(open)
 	head := strings.TrimSpace(written)
@@ -380,7 +320,6 @@ func nestedField(src *source, open, close int) (name, typ string) {
 		lines = append(lines, strings.TrimRight(line, " \t"))
 	}
 
-	// The closing line holds the tag, which is not part of the type.
 	last := lines[len(lines)-1]
 	if tick := strings.Index(last, "`"); tick >= 0 {
 		lines[len(lines)-1] = strings.TrimRight(last[:tick], " \t")

@@ -9,20 +9,15 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one finding, in the terms this linter thinks in.
 type Result struct {
-	// Rule is which of the linter's rules the finding is under.
 	Rule string
 
-	// Symbol is what the finding is about, and Position its location.
 	Symbol   string
 	Position model.Position
 
-	// Message says what is wrong.
 	Message string
 }
 
-// Issue renders the finding as the framework reads it.
 func (r Result) Issue() model.Issue {
 	return model.Issue{
 		Linter:   Name,
@@ -34,24 +29,20 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// Results is what the linter found and what it counted.
 type Results struct {
 	findings []Result
 	packages map[string]*Metric
 	order    []string
 }
 
-// Linter names the linter the report came from.
 func (r Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -62,7 +53,6 @@ func (r Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted, per package.
 func (r Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	for path, metric := range r.packages {
@@ -71,7 +61,6 @@ func (r Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is one row per package: its exported symbols, and how many are in a file named for them.
 func (r Results) Statistics() []model.Statistics {
 	rows := make([][]string, 0, len(r.order))
 	var symbols, passing, contained int
@@ -102,7 +91,6 @@ func (r Results) Statistics() []model.Statistics {
 	)}
 }
 
-// count records what one package held, and returns what to record against.
 func (r *Results) count(pkg model.Package, symbols, contained int) *Metric {
 	if r.packages == nil {
 		r.packages = map[string]*Metric{}
@@ -126,16 +114,12 @@ func (r *Results) count(pkg model.Package, symbols, contained int) *Metric {
 	return metric
 }
 
-// add records one finding against the package that holds it. The linter
-// counts a symbol as passing when it reads the symbol and moves it across on report,
-// because the count comes before the check runs and the finding after it.
 func (r *Results) add(metric *Metric, result Result) {
 	r.findings = append(r.findings, result)
 	metric.Passing--
 	metric.Violations++
 }
 
-// percent renders a share, and reads as nothing when the whole is zero.
 func percent(part, whole int) string {
 	if whole == 0 {
 		return "-"

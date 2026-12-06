@@ -11,13 +11,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// complexity measures one function: how much it branches, and how long it is.
-//
-// Lines is the function block, from the func keyword to the brace that closes
-// it. The doc comment above the function sits outside it. An earlier count
-// took the recorded source. The source
-// holds the doc, which made a three line function that someone documented
-// well read as longer than an undocumented one twice its size.
 func complexity(fset *token.FileSet, in *ast.FuncDecl) *model.Complexity {
 	from := fset.Position(in.Pos()).Line
 	to := fset.Position(in.End()).Line
@@ -31,9 +24,6 @@ func complexity(fset *token.FileSet, in *ast.FuncDecl) *model.Complexity {
 	}
 }
 
-// blocks counts the braces a body opens inside itself: a statement block, a
-// function literal's body, a composite literal, a struct or an interface type.
-// The brace that opens the body itself does not count.
 func blocks(body *ast.BlockStmt) int {
 	if body == nil {
 		return 0
@@ -50,8 +40,6 @@ func blocks(body *ast.BlockStmt) int {
 	return count - 1
 }
 
-// exits counts the returns and program-ending calls of a body outside its
-// function literals, plus the closing brace when the last statement is neither.
 func exits(body *ast.BlockStmt) int {
 	if body == nil {
 		return 0
@@ -78,7 +66,6 @@ func exits(body *ast.BlockStmt) int {
 	return count
 }
 
-// terminal reports whether a statement leaves the function.
 func terminal(stmt ast.Stmt) bool {
 	switch stmt := stmt.(type) {
 	case *ast.ReturnStmt:
@@ -90,7 +77,6 @@ func terminal(stmt ast.Stmt) bool {
 	return false
 }
 
-// ends reports whether a call ends the program: panic, os.Exit, log.Fatal*.
 func ends(call *ast.CallExpr) bool {
 	switch fun := call.Fun.(type) {
 	case *ast.Ident:

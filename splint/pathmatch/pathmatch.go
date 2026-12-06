@@ -1,12 +1,3 @@
-// Package pathmatch matches a file path against a glob from a configuration
-// file.
-//
-// path.Match is the syntax. A star in it stops at a separator: parser/*.go
-// is the files of one directory and says nothing about the directories under
-// it. A configuration file names a kind of file. The kind a tree names
-// lives at every depth in the common case. A pattern here reads ** as any
-// number of segments, none included: **/*_test.go reaches the root too. .gitignore, the shells and every CI configuration spell
-// the same idea that way. An author writes it with no prompting.
 package pathmatch
 
 import (
@@ -14,11 +5,8 @@ import (
 	"strings"
 )
 
-// doubleStar is the segment that stands for any number of segments.
 const doubleStar = "**"
 
-// Match reports whether pattern covers name, segment by segment with path.Match.
-// A malformed pattern returns path.ErrBadPattern for any name.
 func Match(pattern, name string) (bool, error) {
 	if err := Valid(pattern); err != nil {
 		return false, err
@@ -26,8 +14,6 @@ func Match(pattern, name string) (bool, error) {
 	return match(strings.Split(pattern, "/"), strings.Split(name, "/")), nil
 }
 
-// Valid returns the error Match would return for pattern. A loader refuses a
-// typo at its source.
 func Valid(pattern string) error {
 	for _, segment := range strings.Split(pattern, "/") {
 		if segment == doubleStar {
@@ -40,14 +26,9 @@ func Valid(pattern string) error {
 	return nil
 }
 
-// match walks the two segment lists. Valid has already read the pattern, so
-// nothing here holds a malformed pattern and path.Match cannot fail.
 func match(pattern, name []string) bool {
 	for len(pattern) > 0 {
 		if pattern[0] == doubleStar {
-			// ** stands for any number of segments. Every tail of the name
-			// goes to the rest of the pattern. The shortest tail goes first,
-			// and in that one ** stands for nothing.
 			rest := pattern[1:]
 			if len(rest) == 0 {
 				return true

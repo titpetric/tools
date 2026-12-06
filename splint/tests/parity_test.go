@@ -15,40 +15,22 @@ import (
 	"github.com/titpetric/tools/splint/tests"
 )
 
-// workspace is the checkout directory of the projects the harness reads, and
-// SPLINT_WORKSPACE sets it. The harness skips a project that is missing and
-// reads the ones the machine has.
 var workspace = envOr("SPLINT_WORKSPACE", "/root/workspace/github")
 
-// projects are the trees to compare on. They are real repositories and no
-// fixtures, because the harness targets the shapes nobody thought to write a
-// fixture for: build tags, generic types, generated code, files that do not
-// compile.
 var projects = []string{
 	"atkins", "cli", "etl", "exp", "go-web-crontab", "lessgo", "mig", "oida",
 	"pdo", "phpscript", "platform", "platform-app", "secretsmanager", "tools",
 	"vuego", "vuego-cli",
 }
 
-// budget is the share of compared values that may differ on a path nobody has
-// explained. The budget is a ratchet: the number is what the harness reports
-// today, and lowering it as somebody chases the differences is its purpose.
-// Raising the budget takes an explicit decision by somebody.
 const budget = 0.001
 
-// allowed are the paths the two parsers are not expected to agree on, and why.
-// A path not named here has to match. The summary says so.
-//
-// An entry matches the end of a path. One covers the field wherever
-// in the document it turns up: "Complexity.Cognitive" covers the complexity of
-// a func, of a type and of a package alike.
 var allowed = map[string]string{
 	"Complexity.Cognitive": "gocognit weights a branch by how deeply it nests in the syntax tree, which a line scan has none of",
 	"Complexity.Cyclomatic": "gocyclo counts the branch nodes of a tree, and a line scan counts the keywords " +
 		"that produce them, which part company inside a composite literal",
 }
 
-// explained returns why a path may differ, and whether it may.
 func explained(path string) (string, bool) {
 	for suffix, note := range allowed {
 		if path == suffix || strings.HasSuffix(path, "."+suffix) {
@@ -58,13 +40,6 @@ func explained(path string) (string, bool) {
 	return "", false
 }
 
-// TestParity compares the simple parser against the ast parser, value by
-// value, over every project.
-//
-// The comparison is a deep walk of the encoded documents and no hand-picked
-// list of fields: the walk visits every key either side holds, a key only
-// one of them has is a difference. The walk covers a key added to the
-// model tomorrow without anyone adding it here.
 func TestParity(t *testing.T) {
 	harness(t)
 
@@ -119,7 +94,6 @@ func TestParity(t *testing.T) {
 	}
 }
 
-// result is what one project's comparison found.
 type result struct {
 	counts    map[string]int
 	examples  map[string]string
@@ -127,15 +101,12 @@ type result struct {
 	differing int
 }
 
-// note keeps the first example of each difference. That turns a count
-// into something a reader can chase.
 func (r result) note(path, example string) {
 	if _, seen := r.examples[path]; !seen {
 		r.examples[path] = example
 	}
 }
 
-// compare reads one project with both parsers and reports where they differ.
 func compare(t *testing.T, root string) result {
 	t.Helper()
 
@@ -196,8 +167,6 @@ func compare(t *testing.T, root string) result {
 	return out
 }
 
-// index keys every package of a document. Two documents of the same tree
-// compare one package at a time in any listing order.
 func index(doc *model.DocumentRoot) map[string]*model.Definition {
 	out := map[string]*model.Definition{}
 
@@ -212,53 +181,26 @@ func index(doc *model.DocumentRoot) map[string]*model.Definition {
 	return out
 }
 
-// normalise takes the known and explained differences out of the
-// comparison, without taking the field they are in out of it.
 func normalise(path string, a, b any) (any, any) {
 	if strings.HasSuffix(path, "Source") {
-		// The ast parser renders a declaration through go/printer, which
-		// writes the padding that lines up a run of struct fields as tabs. The
-		// file on disk holds what gofmt wrote there, which is spaces. The
-		// two say the same thing, so normalise collapses the padding inside a
-		// line; the indentation opening a line is code structure and stays.
 		return alignment(a), alignment(b)
 	}
 
 	if strings.HasSuffix(path, ".References") {
-		// The references part company the way the globals do: the ast parser
-		// resolves a selector against the type-checked scope. The line
-		// scanner reads the identifiers off the text. One sees through a
-		// method value what the other cannot. A reader of the field resolves
-		// the names against what the package declares. That keeps the
-		// difference from mattering.
 		return nil, nil
 	}
 
 	if strings.HasSuffix(path, ".Type") {
-		// One side renders an inline struct type through go/printer
-		// and read off the file on the other. The layout differs while the
-		// type does not. Every run of whitespace collapses before comparing.
 		return flatten(a), flatten(b)
 	}
 
 	if strings.HasSuffix(path, ".Globals") {
-		// The globals are where the two parsers part company by design: the
-		// ast parser resolves a name against the package scope and the line
-		// scanner decides from what the file declares and what the body
-		// binds. The second over-reports a local it did not see bound and
-		// misses a composite literal key, at a few percent of the names.
-		//
-		// A reader of the field resolves the names against what the package
-		// declares. That keeps the difference from mattering. The
-		// harness does not count it here. Both sides collect the references
-		// beside it the same way. The harness compares those.
 		return nil, nil
 	}
 
 	return a, b
 }
 
-// flatten collapses every run of whitespace in a value, newlines included.
 func flatten(value any) any {
 	text, ok := value.(string)
 	if !ok {
@@ -267,7 +209,6 @@ func flatten(value any) any {
 	return collapse(strings.NewReplacer("\n", " ", "\r", " ").Replace(text))
 }
 
-// alignment collapses the column padding inside every line of a value.
 func alignment(value any) any {
 	source, ok := value.(string)
 	if !ok {
@@ -282,7 +223,6 @@ func alignment(value any) any {
 	return strings.Join(lines, "\n")
 }
 
-// collapse reduces every run of spaces and tabs to one space.
 func collapse(text string) string {
 	var out strings.Builder
 	space := false
@@ -302,14 +242,10 @@ func collapse(text string) string {
 	return out.String()
 }
 
-// values counts the scalars a package encodes to, the base of a difference
-// rate: a rate over declarations says nothing about a field only
-// some declarations hold.
 func values(def *model.Definition) int {
 	return tests.Scalars(tests.Canonical(def))
 }
 
-// union returns every key either side holds, in order.
 func union(left, right map[string]*model.Definition) []string {
 	seen := map[string]bool{}
 	var keys []string

@@ -6,13 +6,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// scanGenDecl reads a type, const or var declaration and returns the line it
-// ended on.
-//
-// A parenthesised block is one declaration, for any count of names
-// it introduces: the parser records "const ( A = 1; B = 2 )" once under both names,
-// with the block as its source and the comment above the keyword as its doc.
-// That is what the ast parser records, because a block is one node to it.
 func (f *file) scanGenDecl(src *source, line int, kind model.DeclarationKind) int {
 	keyword := kind.String()
 
@@ -68,17 +61,12 @@ func (f *file) scanGenDecl(src *source, line int, kind model.DeclarationKind) in
 	return end
 }
 
-// entry is one spec of a declaration: the line it opens on, the line its body
-// closes on, and the text of it with the keyword removed.
 type entry struct {
 	open  int
 	close int
 	code  string
 }
 
-// genDeclEntries returns the specs of a declaration and the line the whole
-// thing ended on. A single declaration is one entry; a parenthesised block is
-// one per line that holds something.
 func genDeclEntries(src *source, line int, keyword string) ([]entry, int) {
 	code := strings.TrimSpace(src.codeLine(line))
 
@@ -107,13 +95,7 @@ func genDeclEntries(src *source, line int, keyword string) ([]entry, int) {
 	return entries, end
 }
 
-// entryEnd is the line one spec ends on, which is past the line it opens on
-// when it declares a struct, an interface or a parenthesised value.
 func entryEnd(src *source, line int) int {
-	// A value written as a raw string runs to wherever the string closes,
-	// which the code on the line says nothing about: every brace and keyword
-	// inside the string is text. The line reads as an opening brace or paren
-	// once the string is blanked out. This test comes first.
 	if src.rawOpen(line) {
 		end := line
 		for src.rawOpen(end) && end < src.len()-1 {
@@ -125,10 +107,6 @@ func entryEnd(src *source, line int) int {
 	code := strings.TrimSpace(src.codeLine(line))
 	switch {
 	case strings.HasSuffix(code, "{"):
-		// A composite literal closes more than once: "var x = []T{" ends on
-		// the brace after the elements. A line holding "}{" in between
-		// closes the element type and opens the value. Counting depth finds
-		// the last of them; a brace at column zero finds the first.
 		return bodyEnd(src, line)
 	case strings.HasSuffix(code, "("):
 		return blockEnd(src, line, ')')
@@ -137,12 +115,6 @@ func entryEnd(src *source, line int) int {
 	return line
 }
 
-// readType reads one type spec into the declaration and returns the name it
-// declares.
-//
-// A block declaring two or more types folds into one declaration. The fields
-// accumulate and the last spec's type is the one recorded. That is what
-// the ast collector does with the same input.
 func (f *file) readType(decl *model.Declaration, src *source, in entry) []string {
 	name, rest, found := cutTypeName(in.code)
 	params := typeParams(name)
@@ -159,9 +131,6 @@ func (f *file) readType(decl *model.Declaration, src *source, in entry) []string
 
 	switch {
 	case rest == "struct" || strings.HasPrefix(rest, "struct{"), strings.HasPrefix(rest, "struct "):
-		// A struct describes itself by its fields and records no type. Its
-		// type parameters are the arguments the collector records, which it
-		// reads off a struct alone.
 		decl.Arguments = append(decl.Arguments, params...)
 		decl.Fields = append(decl.Fields, structFields(src, in.open, in.close)...)
 	case rest == "interface" || strings.HasPrefix(rest, "interface{"), strings.HasPrefix(rest, "interface "):
@@ -174,10 +143,6 @@ func (f *file) readType(decl *model.Declaration, src *source, in entry) []string
 	return []string{name}
 }
 
-// flattenFieldPaths drops the type prefix from the fields of a block
-// declaring more than one type. The ast collector records such a block as one
-// declaration with no single name. Its fields are known by the field name
-// alone.
 func flattenFieldPaths(decl *model.Declaration) {
 	for _, field := range decl.Fields {
 		if dot := strings.Index(field.Path, "."); dot >= 0 {
@@ -188,10 +153,6 @@ func flattenFieldPaths(decl *model.Declaration) {
 	}
 }
 
-// readValue reads one const or var spec and returns the names it declares.
-//
-// A spec names one symbol or more. The last of them holds the type
-// when the spec has one: "a, b int = 1, 2" declares two names of type int.
 func readValue(code string) []string {
 	head := code
 	if eq := indexTop(head, '='); eq >= 0 {
@@ -206,8 +167,6 @@ func readValue(code string) []string {
 		return nil
 	}
 
-	// The type a value declares is not recorded: the ast collector reads a
-	// type off a type declaration and off nothing else.
 	last := names[len(names)-1]
 	if space := indexTop(last, ' '); space >= 0 {
 		names[len(names)-1] = strings.TrimSpace(last[:space])
@@ -222,11 +181,6 @@ func readValue(code string) []string {
 	return out
 }
 
-// cutTypeName splits a type spec into the name it declares and the type
-// behind that name.
-//
-// A generic type holds its parameters between the two, "List[T any] []T",
-// and the space inside them is not the space that separates the halves.
 func cutTypeName(spec string) (name, rest string, found bool) {
 	spec = strings.TrimSpace(spec)
 
@@ -242,9 +196,6 @@ func cutTypeName(spec string) (name, rest string, found bool) {
 	return name, strings.TrimSpace(rest), found
 }
 
-// typeParams reads the type parameters of a generic declaration, each as the
-// name and the constraint that binds it. The model records these as the
-// arguments of a type, the way a func records the types it takes.
 func typeParams(name string) []string {
 	open := strings.Index(name, "[")
 	if open < 0 || !strings.HasSuffix(strings.TrimSpace(name), "]") {

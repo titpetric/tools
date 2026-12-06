@@ -8,9 +8,6 @@ import (
 	"github.com/titpetric/tools/splint/linters/filecheck"
 )
 
-// TestAllowances_MaxLinesFor reads the resolution on its own: which entry
-// applies, what a file no entry covers runs under, and that a zero stays a
-// zero.
 func TestAllowances_MaxLinesFor(t *testing.T) {
 	allow := filecheck.Allowances{
 		{Path: "parser/*.go", MaxLines: 1500},
@@ -38,9 +35,6 @@ func TestAllowances_MaxLinesFor(t *testing.T) {
 	}
 }
 
-// TestAllowances_MaxLinesFor_FirstMatchWins is the rule the field doc states.
-// Both entries cover the file and the one written first is the one that
-// applies. An author orders the narrow entry above the broad one.
 func TestAllowances_MaxLinesFor_FirstMatchWins(t *testing.T) {
 	narrow := filecheck.Allowances{
 		{Path: "parser/*_test.go", MaxLines: 2000},
@@ -56,15 +50,10 @@ func TestAllowances_MaxLinesFor_FirstMatchWins(t *testing.T) {
 		"the broad entry was written first, so it is the one that applies")
 }
 
-// TestAllowances_MaxLinesFor_Empty covers the linter as the registry builds it,
-// where there are no allowances at all.
 func TestAllowances_MaxLinesFor_Empty(t *testing.T) {
 	assert.Equal(t, 400, filecheck.Allowances(nil).MaxLinesFor("parser/parser.go", 400))
 }
 
-// TestAllowances_MaxLinesFor_BadPattern proves a pattern the loader would have
-// refused covers nothing and keeps a run going. The loader reports it; a
-// linter handed one has no reader to report it to.
 func TestAllowances_MaxLinesFor_BadPattern(t *testing.T) {
 	allow := filecheck.Allowances{{Path: "parser/[", MaxLines: 1500}}
 	assert.Equal(t, 400, allow.MaxLinesFor("parser/parser.go", 400))

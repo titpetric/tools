@@ -8,16 +8,8 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// zoo is the package that holds the fixtures below. A file named for
-// the package is zoo.go and every other name has to earn its place.
 var zoo = model.Package{Package: "zoo", Path: "./zoo", ImportPath: "example.com/zoo"}
 
-// document wraps lists of declarations into the document a linter reads.
-//
-// Every declaration gets a reach into a second file, because a file that
-// compiles by itself is the file's own business and the rule leaves it alone:
-// a fixture of one declaration reaching nothing is a self-contained file, and
-// every case below would report nothing under any filename.
 func document(pkg model.Package, types, funcs model.DeclarationList, files model.FileList) *model.DocumentRoot {
 	const shared = "shared.go"
 
@@ -43,7 +35,6 @@ func document(pkg model.Package, types, funcs model.DeclarationList, files model
 	}}}
 }
 
-// lint runs the linter and returns the issues it found.
 func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	t.Helper()
 
@@ -62,9 +53,6 @@ func lint(t *testing.T, root *model.DocumentRoot) []model.Issue {
 	return issues
 }
 
-// TestLinterReportsATypeAwayFromItsFile covers the whole of the rule for a
-// type: the name is the filename. The file named for the package holds
-// the declarations still waiting to be split out.
 func TestLinterReportsATypeAwayFromItsFile(t *testing.T) {
 	tests := []struct {
 		file   string
@@ -108,8 +96,6 @@ func TestLinterReportsATypeAwayFromItsFile(t *testing.T) {
 	}
 }
 
-// TestLinterReadsAFuncByWhatItBelongsTo covers the two ways a function belongs
-// to a type, plus the case where it belongs to none.
 func TestLinterReadsAFuncByWhatItBelongsTo(t *testing.T) {
 	tests := []struct {
 		title    string
@@ -168,15 +154,11 @@ func TestLinterReadsAFuncByWhatItBelongsTo(t *testing.T) {
 	}
 }
 
-// TestLinterSkipsWhatItDoesNotJudge covers everything the rule has nothing to
-// say about, which is more than what it reports on.
 func TestLinterSkipsWhatItDoesNotJudge(t *testing.T) {
 	misplaced := func(name, file string) model.DeclarationList {
 		return model.DeclarationList{{Kind: model.TypeKind, Name: name, File: file, Line: 5}}
 	}
 
-	// A command exports nothing anyone imports. A test package is not a
-	// surface a reader navigates by filename.
 	for _, pkg := range []model.Package{
 		{Package: "main", Path: "./cmd/zoo"},
 		{Package: "zoo_test", Path: "./zoo", TestPackage: true},
@@ -186,25 +168,19 @@ func TestLinterSkipsWhatItDoesNotJudge(t *testing.T) {
 		}
 	}
 
-	// A generator wrote the filename as much as the symbol. Neither is
-	// anyone's choice.
 	files := model.FileList{{Name: "animals.go", Generated: true}}
 	if issues := lint(t, document(zoo, misplaced("Elephant", "animals.go"), nil, files)); len(issues) != 0 {
 		t.Errorf("reported %d issues in a generated file", len(issues))
 	}
 
-	// A test file is not read by anyone looking for a symbol.
 	if issues := lint(t, document(zoo, misplaced("Elephant", "animals_test.go"), nil, nil)); len(issues) != 0 {
 		t.Errorf("reported %d issues in a test file", len(issues))
 	}
 
-	// An unexported type is not a surface either.
 	if issues := lint(t, document(zoo, misplaced("elephant", "animals.go"), nil, nil)); len(issues) != 0 {
 		t.Errorf("reported %d issues on an unexported type", len(issues))
 	}
 
-	// An interface and a named primitive declare a shape and no thing
-	// with behaviour. Neither earns a separate file.
 	for _, kind := range []string{"interface", "string"} {
 		decls := misplaced("Elephant", "animals.go")
 		decls[0].Type = kind
@@ -214,8 +190,6 @@ func TestLinterSkipsWhatItDoesNotJudge(t *testing.T) {
 	}
 }
 
-// TestLinterCountsWhatItRead covers the numbers, which are a split of the
-// symbols read and no count of the findings.
 func TestLinterCountsWhatItRead(t *testing.T) {
 	types := model.DeclarationList{
 		{Kind: model.TypeKind, Name: "Elephant", File: "elephant.go", Line: 5},
@@ -255,13 +229,7 @@ func TestLinterCountsWhatItRead(t *testing.T) {
 	}
 }
 
-// TestLinterLeavesASelfContainedFileAlone covers the file the rule has nothing
-// to say about: one that compiles by itself moves as one unit, so where a
-// symbol goes inside is the file's own business. The linter counts the symbols
-// under Own file and keeps them. The table shows what the rule left alone.
 func TestLinterLeavesASelfContainedFileAlone(t *testing.T) {
-	// animals.go declares two misplaced types and reaches nothing; zoo.go
-	// reaches one of them, which couples zoo.go and not animals.go.
 	types := model.DeclarationList{
 		{Kind: model.TypeKind, Name: "Elephant", File: "animals.go", Line: 5},
 		{Kind: model.TypeKind, Name: "Giraffe", File: "animals.go", Line: 9},
@@ -272,8 +240,6 @@ func TestLinterLeavesASelfContainedFileAlone(t *testing.T) {
 		Files:   model.FileList{{Name: "animals.go"}, {Name: "zoo.go"}},
 		Types:   types,
 	}}}
-	// The coupled declaration is in the other file, so animals.go stands alone
-	// and zoo.go does not.
 	types[2].File = "zoo.go"
 
 	report, err := grouping.New().Lint(context.Background(), root)

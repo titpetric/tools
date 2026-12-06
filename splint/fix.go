@@ -26,13 +26,6 @@ import (
 	"github.com/titpetric/tools/splint/parsers/simpleparser"
 )
 
-// runFix rewrites the import block of every file that does not hold the one
-// the rules describe, and says what it did.
-//
-// It parses the tree itself and ignores the document the report reads. The
-// rewrite changes the tree. A document read before the rewrite describes a
-// tree that has since changed. A report built on one would name lines that
-// have moved.
 func runFix(ctx context.Context, cfg *config, w io.Writer) (int, error) {
 	if cfg.markdownOnly {
 		return fixMarkdownOnly(w, cfg)
@@ -62,13 +55,6 @@ func runFix(ctx context.Context, cfg *config, w io.Writer) (int, error) {
 		fmt.Fprintf(w, "left alone: %s - %s\n", name, mdfmt.ErrCodeSpan)
 	}
 
-	// The count is bookkeeping and the rewrite is the work. A machine whose
-	// counter refuses the write has still had its tree formatted, and failing
-	// the run here would say it had not.
-	//
-	// It counts import rewrites alone, because the counter holds that name:
-	// a file this run renamed or only formatted had the block the rules
-	// describe before the run started.
 	imports := 0
 	for _, file := range plan.Files {
 		if len(file.Edits) > 0 && slices.Contains(rewritten, file.Name) {
@@ -82,10 +68,6 @@ func runFix(ctx context.Context, cfg *config, w io.Writer) (int, error) {
 	return len(rewritten) + len(formatted), writeFixed(w, plan, rewritten, formatted)
 }
 
-// fixMarkdownOnly writes the markdown and reads no Go at all.
-//
-// A task named for the documents of a tree calls this. Rewriting an import
-// block under that name would surprise whoever reads the diff.
 func fixMarkdownOnly(w io.Writer, cfg *config) (int, error) {
 	changed, alone, err := fixMarkdown(cfg)
 	if err != nil {
@@ -107,18 +89,6 @@ func fixMarkdownOnly(w io.Writer, cfg *config) (int, error) {
 	return len(changed), err
 }
 
-// fixMarkdown writes every markdown file under the source path in the one
-// format, and answers the ones it changed.
-//
-// There is no check for this. A heading level, a list marker and the width
-// of a table are decisions nobody should spend a review on. The fixer
-// settles them and says which files moved. What a formatter cannot settle is
-// what the prose linter reports.
-//
-// One question takes a setting: markdown.soft-wraps in .splint.yml, which
-// keeps the line breaks an author put inside a paragraph. A tree that wrapped
-// its documents by hand reviews them line by line and would read a reflow as
-// a rewrite of every file it has.
 func fixMarkdown(cfg *config) (changed, alone []string, err error) {
 	rules, err := settings.Load(cfg.options.SourcePath)
 	if err != nil {
@@ -147,14 +117,6 @@ func fixMarkdown(cfg *config) (changed, alone []string, err error) {
 	return changed, alone, nil
 }
 
-// forFixing is the run as the fixer reads the tree, which is with the quick
-// parser unless the command line named one.
-//
-// The ast parser resolves a tree through the toolchain. A file that is
-// missing an import it needs does not compile: the tree the fixer points at
-// is the tree least likely to type check. The quick parser reads the text,
-// so it reports what the file holds. The quick parser also runs ten times
-// faster over the same tree. An editor runs a formatter on every save.
 func forFixing(cfg *config) *config {
 	if cfg.parserNamed {
 		return cfg
@@ -165,7 +127,6 @@ func forFixing(cfg *config) *config {
 	return &quick
 }
 
-// planFor is what the fixer would write, under the rules the tree states.
 func planFor(root *model.DocumentRoot, cfg *config) (*fix.Plan, error) {
 	rules, err := settings.Load(cfg.options.SourcePath)
 	if err != nil {
@@ -178,8 +139,6 @@ func planFor(root *model.DocumentRoot, cfg *config) (*fix.Plan, error) {
 	return plan, nil
 }
 
-// writeFixed says which files had their import block rewritten, which had only
-// formatting, and which the fixer left alone.
 func writeFixed(w io.Writer, plan *fix.Plan, rewritten, formatted []string) error {
 	for _, name := range rewritten {
 		if _, err := fmt.Fprintln(w, "fixed:", name); err != nil {
@@ -212,7 +171,6 @@ func writeFixed(w io.Writer, plan *fix.Plan, rewritten, formatted []string) erro
 	return err
 }
 
-// count writes a number and the thing it counts, plural for any count other than one.
 func count(n int, thing string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, thing)
@@ -220,12 +178,6 @@ func count(n int, thing string) string {
 	return fmt.Sprintf("%d %ss", n, thing)
 }
 
-// configure sets the linters that take settings to the rules the tree states,
-// so a report judges a file against the same import block the fixer would
-// write into it and against the length the tree allowed it.
-//
-// The registry builds every linter with its own defaults and this overwrites
-// the ones the file speaks about; --offline reaches modcheck this way too.
 func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) error {
 	rules, err := settings.Load(cfg.options.SourcePath)
 	if err != nil {
@@ -262,7 +214,6 @@ func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) e
 				rule.Tag = rules.Integration.Tag
 			}
 		case *integration.Linter:
-			// A run naming the linter runs it, with any tree setting.
 			rule.Enabled = rules.Integration.Enabled || slices.Contains(cfg.linters, integration.Name)
 			if rules.Integration.Tag != "" {
 				rule.Tag = rules.Integration.Tag
@@ -272,14 +223,6 @@ func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) e
 				rule.Depth = rules.Integration.Depth
 			}
 		case *prose.Linter:
-			// The standard library is where the baseline comes from, and
-			// finding it means asking the toolchain. That is a process, and
-			// a linter that starts one is a linter no test can run without
-			// the toolchain beside it. The run resolves the path and the
-			// rule only reads prose.
-			//
-			// A machine with no go on its path leaves the baseline empty and
-			// the rule reports nothing.
 			rule.Configure(prose.Options{Baseline: goroot()})
 		}
 	}
@@ -287,8 +230,6 @@ func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) e
 	return nil
 }
 
-// goroot is the source of the standard library, or empty where the toolchain
-// does not answer.
 func goroot() string {
 	out, err := exec.Command("go", "env", "GOROOT").Output()
 	if err != nil {

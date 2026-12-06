@@ -7,7 +7,6 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// sym builds the Symbol a package level declaration of example.com/x reports.
 func sym(kind, name, signature string) Symbol {
 	return Symbol{
 		Key:       "example.com/x." + name,
@@ -19,8 +18,6 @@ func sym(kind, name, signature string) Symbol {
 	}
 }
 
-// symType builds the Symbol a type declaration of example.com/x reports, under
-// the shape its declaration states.
 func symType(name, underlying string, fields ...Field) Symbol {
 	symbol := sym(kindType, name, "")
 	symbol.Underlying = underlying
@@ -28,8 +25,6 @@ func symType(name, underlying string, fields ...Field) Symbol {
 	return symbol
 }
 
-// keys reduces a symbol list to the keys it holds, for the cases where the
-// rendering is not what is under test.
 func keys(symbols []Symbol) []string {
 	result := make([]string, 0, len(symbols))
 	for _, symbol := range symbols {
@@ -150,8 +145,6 @@ func TestCompareReportsTheKindOfEachSymbol(t *testing.T) {
 	for _, symbol := range Compare(nil, new, false, false).Added {
 		got = append(got, symbol.String())
 	}
-	// Sorted by key, so by name; a struct declaration says struct but reads as
-	// a type.
 	want := []string{"type Client struct", "var ErrClosed", "const Name", "func Open () error"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Compare().Added = %#v, want %#v", got, want)
@@ -169,8 +162,6 @@ func TestCompareSortsResults(t *testing.T) {
 	}
 }
 
-// typeDefs builds a definition holding one type declaration, the input the
-// data model comparison reads.
 func typeDefs(name, underlying string, fields ...*model.Field) []*model.Definition {
 	decl := &model.Declaration{Kind: "type", Name: name, Fields: fields}
 	if underlying != underlyingStruct {
@@ -181,12 +172,10 @@ func typeDefs(name, underlying string, fields ...*model.Field) []*model.Definiti
 
 func TestCompareReportsDataModelChanges(t *testing.T) {
 	tests := []struct {
-		title string
-		old   []*model.Definition
-		new   []*model.Definition
-		want  []FieldChange
-		// breaking is the verdict on the type, which differs between a struct
-		// and an interface for an added field.
+		title    string
+		old      []*model.Definition
+		new      []*model.Definition
+		want     []FieldChange
 		breaking bool
 	}{
 		{
@@ -366,7 +355,6 @@ func TestFieldChangeLabelNamesTheEmbeddedType(t *testing.T) {
 		t.Errorf("Label() = %q, want %q", got, want)
 	}
 
-	// The report takes a removed field from the side that still has it.
 	removed := Field{Name: "Addr", Type: "string"}
 	change = FieldChange{Name: "Addr", Change: fieldRemoved, Old: &removed}
 	if got, want := change.Label("Disk"), "Disk.Addr"; got != want {
@@ -380,7 +368,6 @@ func TestCompareWithIncludesUnexported(t *testing.T) {
 		{Names: []string{"parse"}, Signature: "parse() error"},
 	}, nil)}
 
-	// The default comparison is the API. The unexported func is not in it.
 	api := CompareWith(Options{}, nil, defs)
 	if got := keys(api.Added); len(got) != 1 || got[0] != "example.com/x.Open" {
 		t.Fatalf("Compare().Added = %v, want the exported func alone", got)
@@ -401,8 +388,6 @@ func TestCompareWithUnexportedIsNeverBreaking(t *testing.T) {
 	before := []*model.Definition{def("example.com/x", "x", false,
 		model.DeclarationList{{Names: []string{"parse"}, Signature: "parse() error"}}, nil)}
 
-	// Dropping an unexported func is a refactor: only the module itself
-	// compiled against it.
 	got := CompareWith(Options{IncludeUnexported: true}, before, nil)
 	if len(got.Removed) != 1 {
 		t.Fatalf("Compare().Removed = %v, want the unexported func", keys(got.Removed))

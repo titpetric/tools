@@ -4,9 +4,6 @@ import (
 	"testing"
 )
 
-// TestDocsSymbolArguments covers how splint docs reads its operands: two are
-// a pattern and a symbol, one is a symbol when it reads like one and a
-// pattern when it does not.
 func TestDocsSymbolArguments(t *testing.T) {
 	tests := []struct {
 		args    []string
@@ -35,7 +32,6 @@ func TestDocsSymbolArguments(t *testing.T) {
 	}
 }
 
-// TestVerboseFlag covers the two spellings of one flag.
 func TestVerboseFlag(t *testing.T) {
 	for _, arg := range []string{"-v", "--verbose"} {
 		cfg, err := parseOptions([]string{arg, "./..."})

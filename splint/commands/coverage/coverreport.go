@@ -1,10 +1,3 @@
-// Package coverreport renders the coverage a document holds as tables.
-//
-// coverprofile folds the coverage itself in when it parses the document. This
-// package renders the report over it: one row per function with the coverage
-// and the cognitive complexity beside it, plus one row per package with the
-// lines added up. A template turns the two tables into a page; without one the
-// report prints the function table alone.
 package coverage
 
 import (
@@ -19,27 +12,17 @@ import (
 	"github.com/titpetric/tools/splint/render"
 )
 
-// The row markers. A function passes when trivial or covered: no
-// measured complexity, coverage above 80%, or some coverage on a function of
-// cognitive complexity five or less.
 const (
 	markPass = "✅"
 	markFail = "❌"
 )
 
-// Options holds the settings of one report.
 type Options struct {
-	// Template names a text/template file rendered with .Functions and
-	// .Packages, the two tables as markdown. Without one, Write prints the
-	// function table alone.
 	Template string
 
-	// Verbose keeps the functions with no coverage in the report; the report
-	// leaves them out otherwise.
 	Verbose bool
 }
 
-// Row is one function of the report.
 type Row struct {
 	Package   string
 	Function  string
@@ -47,7 +30,6 @@ type Row struct {
 	Cognitive int
 }
 
-// Data is the function rows by package and function, less the uncovered ones unless verbose.
 func Data(root *model.DocumentRoot, verbose bool) []Row {
 	var result []Row
 
@@ -85,8 +67,6 @@ func Data(root *model.DocumentRoot, verbose bool) []Row {
 	return result
 }
 
-// Write renders the report to w: the template with both tables when Options
-// names one, the function table alone otherwise.
 func Write(w io.Writer, root *model.DocumentRoot, opts Options) error {
 	module := modulePath(root.Packages)
 
@@ -120,8 +100,6 @@ func Write(w io.Writer, root *model.DocumentRoot, opts Options) error {
 	return err
 }
 
-// functionTable is the per function table: a pass mark, the package, the
-// function, then the coverage and cognitive complexity behind the mark.
 func functionTable(rows []Row, module string) string {
 	cells := make([][]string, 0, len(rows))
 	for _, r := range rows {
@@ -138,8 +116,6 @@ func functionTable(rows []Row, module string) string {
 	return strings.TrimSpace(render.MarkdownTable([]string{"Status", "Package", "Function", "Coverage", "Cognitive"}, cells))
 }
 
-// packageTable is the per package table, read off model.Package.Complexity.
-// coverprofile fills that field when it folds the profile in.
 func packageTable(defs model.DefinitionList, module string) string {
 	packages := make([]model.Package, 0, len(defs))
 	for _, def := range defs {
@@ -168,7 +144,6 @@ func packageTable(defs model.DefinitionList, module string) string {
 	return strings.TrimSpace(render.MarkdownTable([]string{"Status", "Package", "Coverage", "Cognitive", "Lines"}, cells))
 }
 
-// mark is the pass or fail marker of one row.
 func mark(coverage float64, cognitive int) string {
 	if cognitive == 0 || coverage > 80 || (coverage > 0 && cognitive <= 5) {
 		return markPass
@@ -176,7 +151,6 @@ func mark(coverage float64, cognitive int) string {
 	return markFail
 }
 
-// combined names a method by its receiver and a function by itself.
 func combined(receiver, name string) string {
 	if receiver != "" {
 		return strings.TrimLeft(receiver, "*") + "." + name
@@ -184,10 +158,6 @@ func combined(receiver, name string) string {
 	return name
 }
 
-// modulePath returns the module every definition belongs to, or an empty
-// string when the tree holds no go.mod or spans more than one module. The
-// report names packages relative to it, and relative to what is a question a
-// tree of two modules has two answers to.
 func modulePath(defs model.DefinitionList) string {
 	var path string
 	for _, def := range defs {
@@ -202,10 +172,6 @@ func modulePath(defs model.DefinitionList) string {
 	return path
 }
 
-// relativePackage renames an import path to its name inside its own module. A
-// report of one module repeats the module path on every row, where what tells
-// two rows apart is what follows it; the root package has nothing following it
-// and takes the name ".", as a path relative to the module root does.
 func relativePackage(module, importPath string) string {
 	if module == "" {
 		return importPath
@@ -219,10 +185,6 @@ func relativePackage(module, importPath string) string {
 	return importPath
 }
 
-// collapseColumn blanks a cell that repeats the row above it. A column
-// reads as the groups it holds. The rows arrive sorted by that column. A
-// value reappearing after a different one starts a different group and
-// collapseColumn writes it again.
 func collapseColumn(rows [][]string, column int) {
 	previous := ""
 	for _, row := range rows {

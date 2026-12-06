@@ -9,17 +9,13 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// Result is one prose finding.
 type Result struct {
-	// Rule is which of the prose rules the finding is under.
 	Rule string
 
-	// Position is where to go and look, and Message says what is there.
 	Position model.Position
 	Message  string
 }
 
-// Issue renders the finding as a warning: a tendency, never a defect.
 func (r Result) Issue() model.Issue {
 	return model.Issue{
 		Linter:   Name,
@@ -30,32 +26,24 @@ func (r Result) Issue() model.Issue {
 	}
 }
 
-// Results is what the linter found and what it measured.
 type Results struct {
 	findings []Result
 
-	// baseline names the tree the measure ran against, and tree and corpus
-	// are the two densities.
 	baseline string
 	tree     Density
 	corpus   Density
 
-	// dropped is how many shapes cleared the floors and missed the cap. A
-	// report that truncates in silence reads as one that found everything.
 	dropped int
 }
 
-// Linter names the linter the report came from.
 func (r *Results) Linter() string {
 	return Name
 }
 
-// Len is how many findings there are.
 func (r *Results) Len() int {
 	return len(r.findings)
 }
 
-// All returns every finding as an issue.
 func (r *Results) All() iter.Seq[model.Issue] {
 	return func(yield func(model.Issue) bool) {
 		for _, result := range r.findings {
@@ -66,8 +54,6 @@ func (r *Results) All() iter.Seq[model.Issue] {
 	}
 }
 
-// Metrics is what the linter counted. The measure covers the tree whole and
-// goes under one key.
 func (r *Results) Metrics() model.LintMetrics {
 	metrics := model.LintMetrics{}
 	if r.tree.Blocks == 0 {
@@ -87,7 +73,6 @@ func (r *Results) Metrics() model.LintMetrics {
 	return metrics
 }
 
-// Statistics is the measure as one table, the tree beside its baseline.
 func (r *Results) Statistics() []model.Statistics {
 	if r.tree.Blocks == 0 {
 		return nil
@@ -118,16 +103,10 @@ func (r *Results) Statistics() []model.Statistics {
 	)}
 }
 
-// add records one finding.
 func (r *Results) add(result Result) {
 	r.findings = append(r.findings, result)
 }
 
-// shapeMessage says what a shape is and how far over the baseline it runs.
-//
-// The phrase prints only where it differs from the shape. A two word shape is
-// two function words most of the time. Printing "and a" twice in one sentence
-// adds nothing to the first.
 func shapeMessage(one Finding) string {
 	margin := "the baseline never writes it"
 	if !one.Absent {
@@ -145,8 +124,6 @@ func shapeMessage(one Finding) string {
 	return fmt.Sprintf("%s runs %s, %s.", shape, plural(one.Count, "time", "times"), margin)
 }
 
-// over is a ratio of two rates, and reads as nothing where there is none to
-// take.
 func over(part, whole float64) string {
 	if whole == 0 || part == 0 {
 		return ""
@@ -154,12 +131,10 @@ func over(part, whole float64) string {
 	return fmt.Sprintf("%.1fx", part/whole)
 }
 
-// rate renders a per-thousand or per-hundred measure.
 func rate(value float64) string {
 	return fmt.Sprintf("%.2f", value)
 }
 
-// plural writes a count with the word for it.
 func plural(n int, one, many string) string {
 	if n == 1 {
 		return fmt.Sprintf("%d %s", n, one)

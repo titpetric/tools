@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// changedFunc is a function the change added or modified.
 type changedFunc struct {
 	Dir        string
 	Key        string
@@ -19,12 +18,9 @@ type changedFunc struct {
 	StartLine  int
 	EndLine    int
 
-	// Via names the functions on the receiver that reach an internal method.
 	Via []string
 }
 
-// changedFuncs compares every changed file with the revision and returns the
-// functions whose signature or body moved.
 func (s *source) changedFuncs(ctx context.Context, changes []change) ([]changedFunc, error) {
 	var out []changedFunc
 
@@ -88,7 +84,6 @@ func (s *source) changedFuncs(ctx context.Context, changes []change) ([]changedF
 	return out, nil
 }
 
-// underPattern keeps the changed functions the pattern selects.
 func underPattern(changed []changedFunc, pattern string) []changedFunc {
 	scope, recursive := patternScope(pattern)
 	if scope == "." && recursive {
@@ -105,8 +100,6 @@ func underPattern(changed []changedFunc, pattern string) []changedFunc {
 	return out
 }
 
-// changedDirs is every directory a change touched, which is where the
-// inventory reads production files as well as tests.
 func changedDirs(changes []change, changed []changedFunc) map[string]bool {
 	out := map[string]bool{}
 	for _, one := range changes {

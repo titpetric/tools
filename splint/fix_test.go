@@ -16,19 +16,11 @@ import (
 	"github.com/titpetric/tools/splint/parsers/simpleparser"
 )
 
-// unformatted is the fixture the import fixer tests run against, resolved
-// before anything has moved the process.
 var unformatted = absolute("linters/imports/testdata/input")
 
-// tree writes a copy of the fixture into a separate directory and returns
-// it. A test that rewrites source rewrites its own copy.
 func tree(t *testing.T) string {
 	t.Helper()
 
-	// The copy is a module the toolchain loads, and the load must not write
-	// into it: a go that adds a go.sum or an indirect requirement would have
-	// the test reading the toolchain's edits as the fixer's. The module mode
-	// an environment exports is not part of what these tests state.
 	t.Setenv("GOFLAGS", "-mod=readonly")
 
 	root := filepath.Join(t.TempDir(), "tree")
@@ -60,8 +52,6 @@ func tree(t *testing.T) string {
 	return root
 }
 
-// TestFixCommandRewritesTheTree covers the command the prompt is about:
-// splint fix writes the files and reports nothing else.
 func TestFixCommandRewritesTheTree(t *testing.T) {
 	dir := tree(t)
 
@@ -81,21 +71,15 @@ func TestFixCommandRewritesTheTree(t *testing.T) {
 		}
 	}
 
-	// The test reads the rewritten source and leaves the report aside.
 	source := read(t, filepath.Join(dir, "service2", "storage", "store.go"))
 	if !strings.Contains(source, `"example.com/imports/service2/model"`) {
 		t.Errorf("model did not resolve to service2's:\n%s", source)
 	}
-	// The doc comment of the file names service1/model too. The quoted
-	// path is what says which one the import is.
 	if strings.Contains(source, `"example.com/imports/service1/model"`) {
 		t.Errorf("model resolved to the wrong service:\n%s", source)
 	}
 }
 
-// TestFixCountsWhatItRewrote covers the counter, which the machine keeps
-// and stays out of the tree: a run that rewrote a file leaves the tree it
-// rewrote holding only source.
 func TestFixCountsWhatItRewrote(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	dir := tree(t)
@@ -114,7 +98,6 @@ func TestFixCountsWhatItRewrote(t *testing.T) {
 		t.Errorf("the fixer wrote %s into the tree", settings.Filename)
 	}
 
-	// A second run has nothing left to write. The count does not move.
 	got, _ := runArgs(t, "fix", "-i", dir, "./...")
 	if !strings.Contains(got, "0 files rewritten") {
 		t.Errorf("a second run rewrote a tree it had already written:\n%s", got)
@@ -129,8 +112,6 @@ func TestFixCountsWhatItRewrote(t *testing.T) {
 	}
 }
 
-// TestFixFlagFixesThenLints covers --fix: the report is of the tree the fixer
-// left. Nothing it cleared is in it.
 func TestFixFlagFixesThenLints(t *testing.T) {
 	dir := tree(t)
 
@@ -150,8 +131,6 @@ func TestFixFlagFixesThenLints(t *testing.T) {
 	}
 }
 
-// TestFixRefusesADocument covers the one combination that has no meaning: a
-// document read from a file describes a tree the run never looked at.
 func TestFixRefusesADocument(t *testing.T) {
 	if _, err := parseOptions([]string{"fix", "--input", "splint.json"}); err == nil {
 		t.Error("splint fix --input was accepted")
@@ -161,11 +140,6 @@ func TestFixRefusesADocument(t *testing.T) {
 	}
 }
 
-// TestFixReadsWithTheQuickParser covers the parser the fixer picks for itself.
-//
-// A file that is missing an import it needs does not compile. That is the
-// file the fixer is there to repair. The ast parser resolves a tree through
-// the toolchain. It reads the text instead.
 func TestFixReadsWithTheQuickParser(t *testing.T) {
 	cfg, err := parseOptions([]string{"fix", "./..."})
 	if err != nil {
@@ -175,8 +149,6 @@ func TestFixReadsWithTheQuickParser(t *testing.T) {
 		t.Errorf("the fixer read the tree with %q, want %q", got, simpleparser.ParserName)
 	}
 
-	// A parser the command line named is the one it gets. The lint half of
-	// --fix behaves the same either way.
 	named, err := parseOptions([]string{"fix", "--parser", analyzer.ParserName, "./..."})
 	if err != nil {
 		t.Fatal(err)
@@ -189,8 +161,6 @@ func TestFixReadsWithTheQuickParser(t *testing.T) {
 	}
 }
 
-// TestBareCommandLineStillLints covers what every pipeline written before
-// splint had commands does.
 func TestBareCommandLineStillLints(t *testing.T) {
 	cfg, err := parseOptions([]string{"-i", "somewhere", "./..."})
 	if err != nil {
@@ -204,8 +174,6 @@ func TestBareCommandLineStillLints(t *testing.T) {
 	}
 }
 
-// TestFixCommandTakesFlagsEitherWay covers the verb before the
-// flags, the usual place for a verb.
 func TestFixCommandTakesFlagsEitherWay(t *testing.T) {
 	cfg, err := parseOptions([]string{"fix", "./...", "-i", "somewhere"})
 	if err != nil {
@@ -219,7 +187,6 @@ func TestFixCommandTakesFlagsEitherWay(t *testing.T) {
 	}
 }
 
-// read returns a file the test wrote or the fixer rewrote.
 func read(t *testing.T, path string) string {
 	t.Helper()
 
@@ -230,12 +197,6 @@ func read(t *testing.T, path string) string {
 	return string(data)
 }
 
-// TestFixProgressStaysOutOfTheReport covers the two streams.
-//
-// --fix writes a report a program parses. A line naming the rewritten files
-// in the middle of that report makes a line of invalid JSON. The progress goes
-// to the second stream; splint fix, whose whole output is what it rewrote,
-// writes to the first.
 func TestFixProgressStaysOutOfTheReport(t *testing.T) {
 	var report, progress bytes.Buffer
 
@@ -258,8 +219,6 @@ func TestFixProgressStaysOutOfTheReport(t *testing.T) {
 	}
 }
 
-// TestFixCommandWritesToTheReportStream covers the other half: splint fix has
-// no report, so what it rewrote is its output.
 func TestFixCommandWritesToTheReportStream(t *testing.T) {
 	var report, progress bytes.Buffer
 

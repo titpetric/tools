@@ -8,31 +8,12 @@ import (
 	"github.com/titpetric/tools/splint/model"
 )
 
-// references reads the package symbols a body reaches, which is every
-// "pkg.Symbol" where pkg is a name the file imports and Symbol holds a capital.
-//
-// A selector reaches a package when the name is free in scope: the
-// parameters, the locals of the body and the top level declarations of the
-// file all leave it unbound. That is the rule go/parser applies. The rule is file scoped,
-// so a package level var shared between two files is a reference in
-// the file that does not declare it.
-//
-// What the file cannot decide is which of these are imports and which are the
-// package's own, since the import table of the whole package settles
-// that. splitGlobals does it once the parser has read every file.
-//
-// The shadowed names are the parameters and the receiver, which are locals
-// in the body: "func Run(store store.Store)" reaches its argument in the
-// body. The package that shares its name stays unreached.
 func (f *file) references(src *source, from, column, to int, shadowed []string) model.StringSet {
 	var refs model.StringSet
 
 	locals := bodyLocals(src, from, to)
 
 	for i := from; i <= to && i < src.len(); i++ {
-		// The body of a one line func starts partway along its declaring
-		// line, and what precedes the body is the signature: a type named
-		// there is not something the body reached.
 		code := src.codeLine(i)
 		if i == from && column > 0 && column < len(code) {
 			code = strings.Repeat(" ", column) + code[column:]
@@ -42,8 +23,6 @@ func (f *file) references(src *source, from, column, to int, shadowed []string) 
 			if pkg == "internal" || !exported(symbol) {
 				return
 			}
-			// A name this file declares, or one the signature binds, is
-			// something written here. No package reached from here.
 			if f.names[pkg] || locals[pkg] || slices.Contains(shadowed, pkg) {
 				return
 			}
@@ -59,28 +38,17 @@ func (f *file) references(src *source, from, column, to int, shadowed []string) 
 	return refs
 }
 
-// selector is one "pkg.Symbol" as the source spells it.
 type selector struct {
 	pkg    string
 	symbol string
 }
 
-// eachSelector calls fn for every "left.Right" on a line.
-//
-// It calls fn and returns no list: the caller consumes each one and
-// keeps none. A slice per line of every body is a slice per line thrown
-// away.
 func eachSelector(line string, fn func(pkg, symbol string)) {
 	for i := 0; i < len(line); i++ {
 		if line[i] != '.' {
 			continue
 		}
 
-		// "..." is one token and the scan steps over it whole. Read as three dots it
-		// swallows the type written behind it: the last dot takes the package
-		// name as the symbol of a selector with nothing on its left. The
-		// scan resumes past that name, never reaching the dot that does reach
-		// a package.
 		if strings.HasPrefix(line[i:], "...") {
 			i += 2
 			continue
@@ -93,13 +61,6 @@ func eachSelector(line string, fn func(pkg, symbol string)) {
 			continue
 		}
 
-		// A selector reached through another selector is not a package. So is
-		// a number: "1.5" has an identifier on neither side. A call
-		// result, "f().X", has no identifier on the left.
-		//
-		// The dot closing a "..." is none of those. What follows that dot is the
-		// variadic's parameter type, and "opts ...pkg.Option" reaches pkg
-		// like any other type does.
 		if start > 0 && !afterEllipsis(line, start) && (line[start-1] == '.' || isIdentifierByte(line[start-1])) {
 			i = end
 			continue
@@ -110,24 +71,10 @@ func eachSelector(line string, fn func(pkg, symbol string)) {
 	}
 }
 
-// afterEllipsis reports an identifier starting directly behind a "..." token.
-//
-// The last dot of the token sits exactly where the dot of a chain sits, and
-// only what precedes it tells the two apart: "a.B.C" writes one dot in front
-// of B, and "...B.C" writes three.
 func afterEllipsis(line string, start int) bool {
 	return start >= 3 && line[start-3:start] == "..."
 }
 
-// selectors returns every "left.Right" on a line, where both sides are plain
-// identifiers, in source order.
-//
-// A line reaching one package twice reports both: "http.Error(w, msg,
-// http.StatusNotFound)" names two symbols of one package. A set keyed on
-// the package would keep one of them.
-//
-// A chained selector reports only its first pair: "a.B.C" reaches package a
-// through B, and B.C is a field of the value B returned.
 func selectors(line string) []selector {
 	var found []selector
 
@@ -138,7 +85,6 @@ func selectors(line string) []selector {
 	return found
 }
 
-// identifierBefore reads the identifier ending at index, and where it starts.
 func identifierBefore(line string, index int) (string, int) {
 	end := index
 	start := end
@@ -155,7 +101,6 @@ func identifierBefore(line string, index int) (string, int) {
 	return word, start
 }
 
-// identifierAfter reads the identifier starting at index, and where it ends.
 func identifierAfter(line string, index int) (string, int) {
 	end := index
 	for end < len(line) && isIdentifierByte(line[end]) {
@@ -171,7 +116,6 @@ func identifierAfter(line string, index int) (string, int) {
 	return word, end
 }
 
-// isIdentifierByte reports whether a byte can be part of an identifier.
 func isIdentifierByte(c byte) bool {
 	switch {
 	case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z':
@@ -184,7 +128,6 @@ func isIdentifierByte(c byte) bool {
 	return false
 }
 
-// exported reports whether a name is visible outside its own package.
 func exported(name string) bool {
 	for _, r := range name {
 		return unicode.IsUpper(r)
@@ -192,8 +135,6 @@ func exported(name string) bool {
 	return false
 }
 
-// trimTypeParams drops the type parameter list from a generic declaration,
-// leaving the name the declaration uses.
 func trimTypeParams(name string) string {
 	if bracket := strings.Index(name, "["); bracket >= 0 {
 		return strings.TrimSpace(name[:bracket])
@@ -201,13 +142,6 @@ func trimTypeParams(name string) string {
 	return name
 }
 
-// bodyLocals are the names a function body binds, which shadow the same
-// names outside the body.
-//
-// It reads the two forms a body declares with, "x :=" and "var x". The
-// range clause, which is enough for the names that turn up on the left of a
-// selector. A name it misses becomes a reference and then a global, which is
-// where an unresolved name belongs.
 func bodyLocals(src *source, from, to int) map[string]bool {
 	locals := map[string]bool{}
 	block := false
@@ -219,15 +153,10 @@ func bodyLocals(src *source, from, to int) map[string]bool {
 	return locals
 }
 
-// bindLocals records what one line binds.
-//
-// The block flag holds a var or const block open across the lines it covers,
-// which is the one binding form that is not written on the line it applies to.
 func bindLocals(locals map[string]bool, src *source, i int, block *bool) {
 	code := src.codeLine(i)
 	trimmedLine := strings.TrimSpace(code)
 
-	// A var or const block inside a body binds one name per line.
 	switch {
 	case trimmedLine == "var (", trimmedLine == "const (":
 		*block = true
@@ -248,16 +177,12 @@ func bindLocals(locals map[string]bool, src *source, i int, block *bool) {
 		return
 	}
 
-	// "switch x := y.(type)" binds x in every case of the switch, which
-	// reads as an assignment and is one.
 	if assign := indexTop(code, ':'); assign >= 0 && assign+1 < len(code) && code[assign+1] == '=' {
 		for _, name := range splitTop(strings.TrimSpace(code[:assign]), ',') {
 			addLocal(locals, name)
 		}
 	}
 
-	// A func literal binds its parameters for the length of its body,
-	// the source of a callback's arguments.
 	for _, open := range literalParams(code) {
 		for _, group := range paramGroups(open) {
 			for _, name := range group.Names {
@@ -274,8 +199,6 @@ func bindLocals(locals map[string]bool, src *source, i int, block *bool) {
 		if eq := indexTop(spec, '='); eq >= 0 {
 			spec = spec[:eq]
 		}
-		// A declaration writes the type after the names. The first
-		// word of each part is the name and the rest is its type.
 		for _, part := range splitTop(spec, ',') {
 			if fields := strings.Fields(part); len(fields) > 0 && isIdentifier(fields[0]) {
 				locals[fields[0]] = true
@@ -284,12 +207,6 @@ func bindLocals(locals map[string]bool, src *source, i int, block *bool) {
 	}
 }
 
-// addLocal records one bound name.
-//
-// The name is the last word of what precedes the binding, since a statement
-// binding one often opens with a keyword: "if fi, err := os.Stat(x)"
-// binds fi and err, and "if" is not a name. A declaration writes the type
-// after the name instead, "var out io.Writer", which the caller trims first.
 func addLocal(locals map[string]bool, name string) {
 	fields := strings.Fields(strings.TrimSpace(name))
 	if len(fields) == 0 {
@@ -300,7 +217,6 @@ func addLocal(locals map[string]bool, name string) {
 	}
 }
 
-// literalParams returns the parameter lists of every func literal on a line.
 func literalParams(code string) []string {
 	var lists []string
 

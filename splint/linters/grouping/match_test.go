@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// TestSymbol covers the filenames that accept a symbol belonging to no type,
-// which covers a type declaration and a function that constructs nothing.
 func TestSymbol(t *testing.T) {
 	tests := []struct {
 		title    string
@@ -67,8 +65,6 @@ func TestSymbol(t *testing.T) {
 	}
 }
 
-// TestSymbol_Method covers the filenames that accept a symbol belonging to a
-// type, where the receiver leads and the name follows it.
 func TestSymbol_Method(t *testing.T) {
 	tests := []struct {
 		title    string
@@ -133,8 +129,6 @@ func TestSymbol_Method(t *testing.T) {
 	}
 }
 
-// TestSymbolMatch covers what the walk over a compound name buys: a symbol is
-// at home under either half of its receiver and under its own name alone.
 func TestSymbolMatch(t *testing.T) {
 	tests := []struct {
 		file string

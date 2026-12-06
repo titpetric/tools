@@ -13,9 +13,6 @@ func TestStringSet(t *testing.T) {
 	t.Log(m, errs)
 }
 
-// TestStringSetGetDoesNotReorderTheSet covers what a read must not do to what
-// it read: sorting the stored slice would mean a document loaded from a file
-// differs from the document the writer stored in it.
 func TestStringSetGetDoesNotReorderTheSet(t *testing.T) {
 	set := NewStringSet()
 	set.Add("x.go", `"fmt"`, `"strings"`, `"example.com/a"`)
@@ -36,8 +33,6 @@ func TestStringSetGetDoesNotReorderTheSet(t *testing.T) {
 	}
 }
 
-// TestStringSetKeysDoesNotReorderTheSet covers the same for the key listing,
-// which must not sort any value slice on its way past.
 func TestStringSetKeysDoesNotReorderTheSet(t *testing.T) {
 	set := NewStringSet()
 	set.Add("b.go", `"z"`, `"a"`)
@@ -51,9 +46,6 @@ func TestStringSetKeysDoesNotReorderTheSet(t *testing.T) {
 	}
 }
 
-// TestStringSetAllIsOrdered covers what a reader of All decides with it. The
-// import collision message names which of two paths came first. A map
-// walked at random answers that differently every run.
 func TestStringSetAllIsOrdered(t *testing.T) {
 	set := NewStringSet()
 	set.Add("c.go", `"three"`)
@@ -68,10 +60,6 @@ func TestStringSetAllIsOrdered(t *testing.T) {
 	}
 }
 
-// TestStringSetMapKeepsAnAlias covers the name a file writes. x reaches
-// "example.com/x/v2" by its last path segment before the major version, and
-// an alias in front of the path names the package: that is the name in the
-// source.
 func TestStringSetMapKeepsAnAlias(t *testing.T) {
 	set := NewStringSet()
 	set.Add("x.go",

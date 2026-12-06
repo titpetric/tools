@@ -15,8 +15,6 @@ import (
 	"github.com/titpetric/tools/splint/linters/imports"
 )
 
-// TestLoadDefaults covers a tree with no file, which gets the defaults and
-// reports no error.
 func TestLoadDefaults(t *testing.T) {
 	cfg, err := config.Load(t.TempDir())
 	require.NoError(t, err)
@@ -34,9 +32,6 @@ func TestLoadDefaults(t *testing.T) {
 	assert.True(t, opts.SetAlias)
 }
 
-// TestLoadFilecheckUnstated is the case the section must not break: a file
-// that speaks about the imports and nothing else gets the same ceiling as a
-// tree with no file at all.
 func TestLoadFilecheckUnstated(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`imports:
@@ -50,9 +45,6 @@ func TestLoadFilecheckUnstated(t *testing.T) {
 	assert.Empty(t, cfg.FilecheckAllowances())
 }
 
-// TestLoadFilecheck reads the section the consumer requested, and checks it
-// resolves the way the field docs say: the stated default for a file no entry
-// covers, the entry's own ceiling for one it does. A zero kept as a zero.
 func TestLoadFilecheck(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`filecheck:
@@ -83,8 +75,6 @@ func TestLoadFilecheck(t *testing.T) {
 		"a file no entry covers runs under the stated default")
 }
 
-// TestLoadFilecheckOffForTheTree covers the zero at the top of the section,
-// which turns the rule off for every file no entry names.
 func TestLoadFilecheckOffForTheTree(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`filecheck:
@@ -96,8 +86,6 @@ func TestLoadFilecheckOffForTheTree(t *testing.T) {
 	assert.Equal(t, 0, cfg.Filecheck.MaxLines)
 }
 
-// TestLoadPairing reads the allowances a tree states for a package with no
-// test beside it.
 func TestLoadPairing(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`pairing:
@@ -110,8 +98,6 @@ func TestLoadPairing(t *testing.T) {
 	assert.Equal(t, []string{"stdlib/go/bindings"}, cfg.Pairing.Allow)
 }
 
-// TestLoadPairingRefusesAnEmptyEntry proves an allowance naming no path fails
-// the load, since it would excuse nothing for the life of the file.
 func TestLoadPairingRefusesAnEmptyEntry(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte("pairing:\n  allow:\n    - \"\"\n"), 0o644))
@@ -121,10 +107,6 @@ func TestLoadPairingRefusesAnEmptyEntry(t *testing.T) {
 	assert.Contains(t, err.Error(), "names no path")
 }
 
-// TestLoadFilecheckRefusesAMalformedEntry proves Load reports a typo at its
-// source. A pattern nothing can read would otherwise cover no file for the
-// life of the file. The authors of the tree would think they had stated a
-// rule.
 func TestLoadFilecheckRefusesAMalformedEntry(t *testing.T) {
 	tests := []struct {
 		title string
@@ -172,7 +154,6 @@ func TestLoadFilecheckRefusesAMalformedEntry(t *testing.T) {
 	}
 }
 
-// TestLoadFile covers a file that states everything.
 func TestLoadFile(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`imports:
@@ -202,7 +183,6 @@ func TestLoadFile(t *testing.T) {
 	assert.False(t, opts.SetAlias)
 }
 
-// TestIntegration covers the section that turns the integration rule on.
 func TestIntegration(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`integration:
@@ -221,8 +201,6 @@ func TestIntegration(t *testing.T) {
 	}, cfg.Integration)
 }
 
-// TestMarkdown covers the one question the format takes a setting for. A tree
-// saying nothing joins the lines of a paragraph.
 func TestMarkdown(t *testing.T) {
 	dir := t.TempDir()
 
@@ -238,12 +216,9 @@ func TestMarkdown(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, config.Markdown{SoftWraps: true}, cfg.Markdown)
 
-	// A file stating one section keeps the defaults of the rest.
 	assert.Equal(t, 400, cfg.Filecheck.MaxLines)
 }
 
-// TestLoadPollutionIgnore covers the ignore list: the default when the file
-// says nothing, an empty list clearing it. A list replacing it.
 func TestLoadPollutionIgnore(t *testing.T) {
 	t.Parallel()
 
@@ -265,9 +240,6 @@ func TestLoadPollutionIgnore(t *testing.T) {
 	assert.Equal(t, []string{"example.com/kit"}, load("imports:\n  pollution:\n    ignore: [example.com/kit]\n"))
 }
 
-// TestImportPolicyLists covers the two lists the linter takes: a tree with no
-// section gets the defaults and no allowance, allow is the tree's own, and a
-// deny entry the tree states is read before the defaults it did not restate.
 func TestImportPolicyLists(t *testing.T) {
 	t.Parallel()
 
@@ -298,7 +270,6 @@ func TestImportPolicyLists(t *testing.T) {
 	assert.Equal(t, importpolicy.DefaultDenyList, deny[1:])
 }
 
-// TestComments reads the comment policy a tree states.
 func TestComments(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`comments:
@@ -314,7 +285,6 @@ func TestComments(t *testing.T) {
 	assert.True(t, cfg.Comments.Tests)
 }
 
-// TestComments_Policy covers the policy a tree with no comments section takes.
 func TestComments_Policy(t *testing.T) {
 	cfg, err := config.Load(t.TempDir())
 	require.NoError(t, err)
@@ -324,7 +294,6 @@ func TestComments_Policy(t *testing.T) {
 	}, cfg.Comments.Policy())
 }
 
-// TestLoadCommentsRefusesAnUnknownStyle proves a style no rule implements fails the load.
 func TestLoadCommentsRefusesAnUnknownStyle(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(config.Path(dir), []byte("comments:\n  exported: other\n"), 0o644))

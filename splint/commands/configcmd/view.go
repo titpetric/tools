@@ -7,7 +7,6 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Light rounded box drawing, the same frame the reports print.
 const (
 	boxTopLeft     = "╭"
 	boxTopRight    = "╮"
@@ -19,7 +18,6 @@ const (
 	boxTeeLeft     = "┤"
 )
 
-// The form palette, foreground only, matching the report colours.
 const (
 	styleReset    = "\033[0m"
 	styleFrame    = "\033[38;5;238m"
@@ -32,7 +30,6 @@ const (
 	styleDim      = "\033[38;5;238m"
 )
 
-// Form geometry.
 const (
 	maxFormWidth  = 110
 	columnGap     = 2
@@ -42,7 +39,6 @@ const (
 	chromeRows    = 4
 )
 
-// The row glyphs.
 const (
 	markerOn      = "› "
 	markerOff     = "  "
@@ -56,24 +52,20 @@ const (
 	buttonDiscard = "[ Discard ]"
 )
 
-// View implements tea.Model.
 func (m model) View() tea.View {
 	return tea.NewView(strings.TrimSuffix(m.render(), "\n"))
 }
 
-// layout is the column geometry of the form.
 type layout struct {
 	label int
 	value int
 	desc  int
 }
 
-// inner returns the width inside the frame.
 func (l layout) inner() int {
 	return l.label + columnGap + l.value + columnGap + l.desc
 }
 
-// layout measures the columns from the settings the form shows.
 func (m model) layout() layout {
 	var l layout
 	for i, f := range m.fields {
@@ -97,7 +89,6 @@ func (m model) layout() layout {
 	return l
 }
 
-// render draws the whole form.
 func (m model) render() string {
 	l := m.layout()
 
@@ -113,7 +104,6 @@ func (m model) render() string {
 	return b.String()
 }
 
-// body renders the visible rows inside the frame.
 func (m model) body(l layout) []string {
 	from := min(m.offset, len(m.rows))
 	to := min(from+m.visibleRows(), len(m.rows))
@@ -132,7 +122,6 @@ func (m model) body(l layout) []string {
 	return lines
 }
 
-// sectionLine renders a section heading.
 func (m model) sectionLine(index, width int) string {
 	group := m.groups[index]
 	marker := expandedMark
@@ -146,7 +135,6 @@ func (m model) sectionLine(index, width int) string {
 	return style + truncPad(marker+group.title, width) + styleReset
 }
 
-// settingLine renders one setting: its name, its value, and what it does.
 func (m model) settingLine(index int, l layout) string {
 	f := m.fields[index]
 	focused := m.onField() && m.rows[m.cursor].field == index
@@ -162,7 +150,6 @@ func (m model) settingLine(index int, l layout) string {
 		styleHelp + fit(m.helpText(index), l.desc) + styleReset
 }
 
-// helpText is the line beside a setting, or the selected option's own line.
 func (m model) helpText(index int) string {
 	f := m.fields[index]
 	if f.kind == kindEnum {
@@ -173,7 +160,6 @@ func (m model) helpText(index int) string {
 	return f.help
 }
 
-// valueCell renders the value column of a setting.
 func (m model) valueCell(index, width int) string {
 	f, v := m.fields[index], m.state[index]
 	focused := m.onField() && m.rows[m.cursor].field == index
@@ -192,7 +178,6 @@ func (m model) valueCell(index, width int) string {
 	return style + fit(valueText(f, v), width) + styleReset
 }
 
-// valueText renders a value as the form shows it outside of typing.
 func valueText(f field, v value) string {
 	if f.kind == kindBool {
 		if v.flag {
@@ -206,7 +191,6 @@ func valueText(f field, v value) string {
 	return v.text
 }
 
-// caretText renders text with the caret marked, windowed to width.
 func caretText(text string, caret, width int) string {
 	runes := []rune(text)
 	caret = min(max(caret, 0), len(runes))
@@ -218,7 +202,6 @@ func caretText(text string, caret, width int) string {
 		string(runes[caret:end]), width)
 }
 
-// buttonLine renders the save or discard button.
 func (m model) buttonLine(button, width int) string {
 	label, style := buttonSave, styleValue
 	if button == 2 {
@@ -235,7 +218,6 @@ func (m model) buttonLine(button, width int) string {
 	return truncPad(text, width)
 }
 
-// legend returns the keys the focused row answers to.
 func (m model) legend() string {
 	r := m.rows[m.cursor]
 	switch {
@@ -254,7 +236,6 @@ func (m model) legend() string {
 	}
 }
 
-// legendLine renders the status message or the key legend.
 func legendLine(m model, l layout) string {
 	text, style := m.legend(), styleHelp
 	if m.status != "" {
@@ -265,25 +246,21 @@ func legendLine(m model, l layout) string {
 		styleFrame + boxVertical + styleReset + "\n"
 }
 
-// topBorder renders the top frame, captioned with the screen title.
 func topBorder(l layout) string {
 	return styleFrame + boxTopLeft + caption("splint config", l.inner()+2, styleHeading) +
 		styleFrame + boxTopRight + styleReset + "\n"
 }
 
-// splitBorder renders the rule above the legend.
 func splitBorder(l layout) string {
 	return styleFrame + boxTeeRight + strings.Repeat(boxHorizontal, l.inner()+2) +
 		boxTeeLeft + styleReset + "\n"
 }
 
-// bottomBorder renders the bottom frame, captioned with the file the screen writes.
 func bottomBorder(m model, l layout) string {
 	return styleFrame + boxBottomLeft + caption(m.path, l.inner()+2, styleDim) +
 		styleFrame + boxBottomRight + styleReset + "\n"
 }
 
-// caption renders text inset into a horizontal rule.
 func caption(text string, width int, style string) string {
 	text = " " + ansi.Truncate(text, max(width-3, 0), "") + " "
 	rule := width - 1 - ansi.StringWidth(text)
@@ -291,7 +268,6 @@ func caption(text string, width int, style string) string {
 		styleFrame + strings.Repeat(boxHorizontal, max(rule, 0))
 }
 
-// pad extends text to width with spaces.
 func pad(text string, width int) string {
 	gap := width - ansi.StringWidth(text)
 	if gap <= 0 {
@@ -300,7 +276,6 @@ func pad(text string, width int) string {
 	return text + strings.Repeat(" ", gap)
 }
 
-// truncPad fits text to exactly width.
 func truncPad(text string, width int) string {
 	if ansi.StringWidth(text) > width {
 		return ansi.Truncate(text, width, "")
@@ -308,7 +283,6 @@ func truncPad(text string, width int) string {
 	return pad(text, width)
 }
 
-// fit is truncPad for prose, marking a cut with an ellipsis.
 func fit(text string, width int) string {
 	if ansi.StringWidth(text) > width {
 		return pad(ansi.Truncate(text, width, "…"), width)

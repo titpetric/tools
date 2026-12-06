@@ -10,19 +10,9 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-// CacheName is the file that holds the sizes, under the user's cache
-// directory: "~/.cache/splint/sizes.yml" on a machine that sets nothing.
 const CacheName = "splint/sizes.yml"
 
-// Cache is what module versions weigh, kept on disk between runs.
-//
-// A module holds the size of every version asked about and one size for the
-// module itself, which answers for a version the file does not hold. A cache
-// is an optimisation and never a failure: a file that does not read answers
-// nothing. The next save writes over it.
 type Cache struct {
-	// Path is the file read and written. A cache with no path answers from
-	// memory and writes nothing.
 	Path string
 
 	mu      sync.Mutex
@@ -30,19 +20,12 @@ type Cache struct {
 	dirty   bool
 }
 
-// cachedModule holds what the cache knows of one module.
 type cachedModule struct {
-	// Size is the size of a version the file does not hold, which is the mean
-	// of the ones it does.
 	Size int64 `yaml:"size"`
 
-	// Versions is the size of each version a caller has asked about, keyed by
-	// the version string.
 	Versions map[string]int64 `yaml:"versions,omitempty"`
 }
 
-// DefaultCachePath is where the sizes live, and is empty when the machine
-// has no cache directory to put them in.
 func DefaultCachePath() string {
 	dir, err := os.UserCacheDir()
 	if err != nil {
@@ -51,8 +34,6 @@ func DefaultCachePath() string {
 	return filepath.Join(dir, CacheName)
 }
 
-// OpenCache reads the cache at a path, and returns an empty one for a file
-// that is not there or that nobody can read.
 func OpenCache(path string) *Cache {
 	cache := &Cache{Path: path, modules: map[string]*cachedModule{}}
 
@@ -75,10 +56,6 @@ func OpenCache(path string) *Cache {
 	return cache
 }
 
-// Size is what a version weighs, and whether the cache knows.
-//
-// Size reports a version the file holds exactly. For one it does not hold,
-// Size reports the size of the module, the mean of the versions it does hold.
 func (c *Cache) Size(path, version string) (int64, bool) {
 	if c == nil {
 		return 0, false
@@ -101,8 +78,6 @@ func (c *Cache) Size(path, version string) (int64, bool) {
 	return 0, false
 }
 
-// Add records what a version weighs. The proxy answers a size of nothing when
-// the network fails, and Add records no such size.
 func (c *Cache) Add(path, version string, size int64) {
 	if c == nil || size <= 0 || path == "" || version == "" {
 		return
@@ -129,12 +104,6 @@ func (c *Cache) Add(path, version string, size int64) {
 	c.dirty = true
 }
 
-// Save writes the cache, and writes nothing when the run learned nothing.
-//
-// Save writes the file beside itself and renames it over the old one. A
-// reader sees one file or the other and never half of a write. Save reads the
-// new file back before the rename and removes a file that does not parse,
-// leaving the old cache in place.
 func (c *Cache) Save() error {
 	if c == nil || c.Path == "" {
 		return nil
@@ -175,7 +144,6 @@ func (c *Cache) Save() error {
 	return nil
 }
 
-// validate reads a written cache back and checks it holds what Save wrote.
 func validate(path string, modules int) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -193,8 +161,6 @@ func validate(path string, modules int) error {
 	return nil
 }
 
-// mean is the average size of the versions of one module. The cache
-// reports it for a version nobody asked about.
 func mean(versions map[string]int64) int64 {
 	var total, count int64
 
@@ -212,8 +178,6 @@ func mean(versions map[string]int64) int64 {
 	return total / count
 }
 
-// Modules returns the module paths the cache holds, in order. A test reads it,
-// and a reader of the file sees the same list.
 func (c *Cache) Modules() []string {
 	if c == nil {
 		return nil
