@@ -253,6 +253,8 @@ func (v *collector) Visit(node ast.Node, push bool, stack []ast.Node) bool {
 
 	if file.Doc != nil {
 		pkg.Doc = strings.TrimSpace(v.getSource(file, file.Doc))
+		pkg.DocLine = v.fset.Position(file.Doc.Pos()).Line
+		pkg.DocFile = v.relativeFile(filename)
 	}
 
 	switch node := node.(type) {
@@ -288,6 +290,10 @@ func (v *collector) Visit(node ast.Node, push bool, stack []ast.Node) bool {
 			Globals: v.globals(filename, node),
 			Source:  v.getSource(file, node),
 			Doc:     strings.TrimSpace(v.getSource(file, node.Doc)),
+		}
+		if node.Doc != nil {
+			def.DocLine = v.fset.Position(node.Doc.Pos()).Line
+			def.DocEndLine = v.fset.Position(node.Doc.End()).Line
 		}
 		if len(def.Names) == 1 {
 			def.Name = def.Names[0]
@@ -396,6 +402,11 @@ func (v *collector) collectFuncDeclaration(file *ast.File, decl *ast.FuncDecl, f
 		Globals:       v.globals(filename, decl),
 		Source:        source,
 		Complexity:    complexity(v.fset, decl),
+	}
+
+	if decl.Doc != nil {
+		declaration.DocLine = v.fset.Position(decl.Doc.Pos()).Line
+		declaration.DocEndLine = v.fset.Position(decl.Doc.End()).Line
 	}
 
 	if decl.Recv != nil {

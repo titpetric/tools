@@ -45,6 +45,12 @@ type FileFix struct {
 	// file.
 	Edits []Edit
 
+	// CommentFixes are the doc comment runs to trim or delete.
+	CommentFixes []CommentFix
+
+	// DeleteComments removes every ordinary comment the policy forbids.
+	DeleteComments bool
+
 	// Package is the package clause rewrite, or nil for a file whose clause
 	// already names its directory.
 	Package *PackageFix
@@ -248,7 +254,7 @@ func Apply(plan *Plan) (rewritten, formatted []string, err error) {
 		if !wrote {
 			continue
 		}
-		if len(file.Edits) > 0 || file.Package != nil {
+		if len(file.Edits) > 0 || file.Package != nil || len(file.CommentFixes) > 0 || file.DeleteComments {
 			rewritten = append(rewritten, file.Name)
 			continue
 		}
@@ -288,6 +294,9 @@ func applyFile(file FileFix) (bool, error) {
 	}
 
 	out := text
+	if len(file.CommentFixes) > 0 {
+		out = applyCommentFixes(out, file.CommentFixes)
+	}
 	if file.Package != nil {
 		renamed, ok := renamePackageClause(out, *file.Package)
 		if ok {
@@ -300,6 +309,9 @@ func applyFile(file FileFix) (bool, error) {
 			return false, nil
 		}
 		out = spliced
+	}
+	if file.DeleteComments {
+		out = deleteOrdinaryComments(out)
 	}
 	out = formatted(out)
 

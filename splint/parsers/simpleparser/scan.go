@@ -13,8 +13,9 @@ type file struct {
 	Package string
 
 	// Doc is the package comment, which is the doc comment above the package
-	// clause.
-	Doc string
+	// clause. DocLine is the line it opens on.
+	Doc     string
+	DocLine int
 
 	// Imports are the import literals, as the model records them: the path in
 	// quotes, prefixed by the alias and a space when the file names one.
@@ -60,6 +61,9 @@ func scan(src *source) *file {
 		case strings.HasPrefix(code, "package "):
 			out.Package = strings.TrimSpace(strings.TrimPrefix(code, "package "))
 			out.Doc = docAbove(src, i)
+			if start := docStart(src, i); start < i {
+				out.DocLine = start + 1
+			}
 
 		case strings.HasPrefix(code, "import "), code == "import(":
 			i = out.scanImports(src, i)

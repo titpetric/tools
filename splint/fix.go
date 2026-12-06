@@ -173,7 +173,9 @@ func planFor(root *model.DocumentRoot, cfg *config) (*fix.Plan, error) {
 	}
 
 	options := rules.ImportOptions(importfmt.Project(root))
-	return fix.Build(root, options, rules.Imports.Aliases), nil
+	plan := fix.Build(root, options, rules.Imports.Aliases)
+	plan.AddComments(root, rules.Comments.Policy())
+	return plan, nil
 }
 
 // writeFixed says which files had their import block rewritten, which had only

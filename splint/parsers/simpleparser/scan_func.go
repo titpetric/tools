@@ -36,6 +36,10 @@ func (f *file) scanFunc(src *source, line int) int {
 	decl.File = src.name
 	decl.Line = line + 1
 	decl.Doc = docAbove(src, line)
+	if start := docStart(src, line); start < line {
+		decl.DocLine = start + 1
+		decl.DocEndLine = line
+	}
 	decl.Source = src.declText(docStart(src, line), body)
 	shadowed := localNames(header)
 	if column > 0 {

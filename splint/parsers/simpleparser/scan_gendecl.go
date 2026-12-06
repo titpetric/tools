@@ -28,6 +28,10 @@ func (f *file) scanGenDecl(src *source, line int, kind model.DeclarationKind) in
 		Doc:    docAbove(src, line),
 		Source: src.declText(docStart(src, line), end),
 	}
+	if start := docStart(src, line); start < line {
+		decl.DocLine = start + 1
+		decl.DocEndLine = line
+	}
 
 	var names []string
 	for _, entry := range entries {

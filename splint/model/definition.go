@@ -11,6 +11,11 @@ type Definition struct {
 
 	Doc string `json:"Doc,omitempty" yaml:"Doc,omitempty"`
 
+	// DocLine is the line the package doc opens on, and DocFile the file it is
+	// in. Both are zero for a package with no doc comment.
+	DocLine int    `json:"DocLine,omitempty" yaml:"DocLine,omitempty"`
+	DocFile string `json:"DocFile,omitempty" yaml:"DocFile,omitempty"`
+
 	// Module is the go.mod the package belongs to. It repeats on every
 	// definition of the same module and lives in no single place, because
 	// the model is a flat list of packages with no entry to hang it off, and

@@ -72,9 +72,10 @@ func TestFixCommandRewritesTheTree(t *testing.T) {
 	}
 	for _, want := range []string{
 		"fixed: main.go",
+		"fixed: goyaml.go",
 		"fixed: service2/storage/store.go",
 		"left alone: broken/broken.go",
-		"14 files rewritten, 0 files formatted, 1 left alone.",
+		"15 files rewritten, 0 files formatted, 1 left alone.",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("splint fix did not report %q:\n%s", want, got)

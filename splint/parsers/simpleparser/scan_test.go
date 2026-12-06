@@ -24,6 +24,25 @@ func Open() {}
 	}
 }
 
+// TestScanDocLine covers the line a package and a function doc comment open on.
+func TestScanDocLine(t *testing.T) {
+	src := newSource("x.go", []byte(`// Package x.
+package x
+
+// Open reads a file.
+// It returns.
+func Open() {}
+`))
+
+	got := scan(src)
+	if got.DocLine != 1 {
+		t.Errorf("package DocLine = %d, want 1", got.DocLine)
+	}
+	if len(got.Funcs) != 1 || got.Funcs[0].DocLine != 4 || got.Funcs[0].DocEndLine != 5 {
+		t.Errorf("func doc lines = %#v, want 4..5", got.Funcs)
+	}
+}
+
 func TestTrimMarker(t *testing.T) {
 	tests := map[string]string{
 		"// text":      "text",

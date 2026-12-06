@@ -13,6 +13,11 @@ type Declaration struct {
 	File string `json:"File" yaml:"File"`
 	Line int    `json:"Line,omitempty" yaml:"Line,omitempty"`
 
+	// DocLine is the line the doc comment opens on, and DocEndLine the line it
+	// closes on. Both are zero for a declaration with no doc comment.
+	DocLine    int `json:"DocLine,omitempty" yaml:"DocLine,omitempty"`
+	DocEndLine int `json:"DocEndLine,omitempty" yaml:"DocEndLine,omitempty"`
+
 	// Encoding to json skips this field; loading computes it.
 	Imports []string `json:"-" yaml:"-"`
 

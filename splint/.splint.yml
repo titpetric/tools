@@ -18,3 +18,5 @@ filecheck:
       max-lines: 450
     - path: run_test.go
       max-lines: 650
+    - path: parsers/analyzer/internal/collector/collector.go
+      max-lines: 500

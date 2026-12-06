@@ -136,6 +136,8 @@ func merge(def *model.Definition, parsed *file, name string, seen map[string]boo
 	// every file it walks. The last file with a doc sets it.
 	if parsed.Doc != "" {
 		def.Doc = parsed.Doc
+		def.DocLine = parsed.DocLine
+		def.DocFile = name
 	}
 	for _, literal := range parsed.Imports {
 		def.Imports.Add(name, literal)
