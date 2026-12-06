@@ -28,6 +28,17 @@ func TestLinterNone(t *testing.T) {
 	}
 }
 
+func TestLinterNoneCoversMain(t *testing.T) {
+	pkg := model.Package{Package: "main", Path: "./cmd/x"}
+	root := document(pkg, model.DeclarationList{
+		{Kind: model.FuncKind, Name: "main", File: "main.go", Line: 3, Doc: "main runs."},
+	}, nil)
+
+	linter := godoc.New()
+	linter.Comments.Exported = comments.ExportedNone
+	assert.Len(t, lintWith(t, linter, root), 1)
+}
+
 func TestLinterNoneCoversEveryComment(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "./x", TestPackage: true}
 	root := document(pkg, model.DeclarationList{

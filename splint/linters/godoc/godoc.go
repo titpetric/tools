@@ -62,7 +62,7 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if def.Package.Package == "main" {
+		if def.Package.Package == "main" && l.Comments.Exported != comments.ExportedNone {
 			continue
 		}
 		if def.Package.TestPackage && !l.Comments.Tests {

@@ -40,6 +40,9 @@ func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 	}
 
 	for _, def := range root.Packages {
+		if def.Package.Package == "main" && !policy.DeletesAll() {
+			continue
+		}
 		generated := generatedFiles(def)
 
 		if policy.DeletesAll() {

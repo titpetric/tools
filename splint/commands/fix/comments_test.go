@@ -98,6 +98,28 @@ func TestPlan_AddCommentsSkipsABlock(t *testing.T) {
 	assert.Empty(t, plan.Files)
 }
 
+func TestPlan_AddCommentsMain(t *testing.T) {
+	root := &model.DocumentRoot{
+		Root: "/tree",
+		Packages: model.DefinitionList{{
+			Package: model.Package{Package: "main", ImportPath: "example.com/x", Path: "./cmd/x"},
+			Files:   model.FileList{{Name: "main.go"}},
+			Funcs: model.DeclarationList{
+				{Kind: model.FuncKind, Name: "open", File: "main.go", Line: 5, Doc: "open reads.\nIt returns.", DocLine: 3, DocEndLine: 4},
+			},
+		}},
+	}
+
+	plan := &Plan{}
+	plan.AddComments(root, comments.Policy{Exported: comments.ExportedGodoc, Unexported: comments.UnexportedDelete})
+	assert.Empty(t, plan.Files)
+
+	plan = &Plan{}
+	plan.AddComments(root, comments.Policy{Exported: comments.ExportedNone})
+	require.Len(t, plan.Files, 1)
+	assert.True(t, plan.Files[0].DeleteComments)
+}
+
 func TestPlan_AddCommentsSkipsDocGo(t *testing.T) {
 	root := &model.DocumentRoot{
 		Root: "/tree",
