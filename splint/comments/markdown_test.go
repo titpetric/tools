@@ -13,6 +13,9 @@ func TestCanonicalMarkdown(t *testing.T) {
 		"Name does a thing.\n\n- a list\n- another",
 		"Name does a thing.\n\n\tcode := example",
 		"Name does a thing.\n\n```go\n* not a list\n```",
+		"Name does a thing.\n\n```go\ntrailing space \n\n\nblank lines\n```",
+		"Name does a thing.\n\n   ```go\n   * not a list\n   ```",
+		"Name does a thing.\n\n    ```go\n    * not a list\n    ```",
 	} {
 		assert.Empty(t, comments.CanonicalMarkdown(doc), doc)
 	}

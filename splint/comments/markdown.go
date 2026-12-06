@@ -25,6 +25,18 @@ func CanonicalMarkdown(doc string) []string {
 	for index, line := range strings.Split(doc, "\n") {
 		number := index + 1
 
+		if fence(line) != "" {
+			if strings.TrimRight(line, " \t") != line {
+				issues = append(issues, fmt.Sprintf("line %d has trailing space", number))
+			}
+			fenced = !fenced
+			blank = 0
+			continue
+		}
+		if fenced {
+			continue
+		}
+
 		if strings.TrimRight(line, " \t") != line {
 			issues = append(issues, fmt.Sprintf("line %d has trailing space", number))
 		}
@@ -39,14 +51,6 @@ func CanonicalMarkdown(doc string) []string {
 		blank = 0
 
 		if strings.HasPrefix(line, "\t") || strings.HasPrefix(line, "    ") {
-			continue
-		}
-
-		if fence(line) != "" {
-			fenced = !fenced
-			continue
-		}
-		if fenced {
 			continue
 		}
 
@@ -86,9 +90,12 @@ func CanonicalMarkdown(doc string) []string {
 	return issues
 }
 
-// fence reports a fenced code block marker.
+// fence reports a fenced code block marker, which indents by three spaces at most.
 func fence(line string) string {
 	trimmed := strings.TrimLeft(line, " ")
+	if len(line)-len(trimmed) > 3 {
+		return ""
+	}
 	switch {
 	case strings.HasPrefix(trimmed, "```"):
 		return "```"
