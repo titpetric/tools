@@ -5,18 +5,24 @@ import (
 	"strings"
 )
 
-// BuildTags returns the expressions of the +build lines in src.
+// BuildTags returns the expressions of the +build lines above the package clause.
 func BuildTags(src []byte) []string {
 	// Regular expression to match build tags in comments.
-	re := regexp.MustCompile(`(?m)^\s*//\s*\+build\s+(.*)$`)
+	re := regexp.MustCompile(`^\s*//\s*\+build\s+(.*)$`)
 
 	var buildTags []string
 
-	// Find all occurrences of +build lines in comments.
-	matches := re.FindAllStringSubmatch(string(src), -1)
-	for _, match := range matches {
-		buildTag := strings.TrimSpace(match[1])
-		buildTags = append(buildTags, buildTag)
+	// A +build line below the package clause is a string or a comment in the
+	// code, and neither constrains the build.
+	for _, line := range strings.Split(string(src), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "//") {
+			if match := re.FindStringSubmatch(line); match != nil {
+				buildTags = append(buildTags, strings.TrimSpace(match[1]))
+			}
+			continue
+		}
+		break
 	}
 
 	// If a build tag is `!jq` (starts with !), consider it

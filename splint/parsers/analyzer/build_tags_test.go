@@ -26,3 +26,9 @@ func main() {
 
 	assert.Equal(t, want, got)
 }
+
+func TestBuildTagsIgnoresAString(t *testing.T) {
+	src := "package main\n\nconst doc = \"// +build linux\"\n"
+
+	assert.Empty(t, analyzer.BuildTags([]byte(src)))
+}
