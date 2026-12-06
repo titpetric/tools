@@ -13,6 +13,7 @@ import (
 
 	"github.com/titpetric/tools/splint/model"
 	"github.com/titpetric/tools/splint/model/loader"
+	"github.com/titpetric/tools/splint/parsers/simpleparser"
 )
 
 var fixture = absolute("testdata")
@@ -25,11 +26,24 @@ func absolute(path string) string {
 	return out
 }
 
+func namesParser(args []string) bool {
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "--parser") {
+			return true
+		}
+	}
+	return false
+}
+
 func runArgs(t *testing.T, args ...string) (string, int) {
 	t.Helper()
 
+	if !namesParser(args) {
+		args = append(args, "--parser="+simpleparser.ParserName)
+	}
+
 	var out bytes.Buffer
-	code, err := run(context.Background(), args, &out, &out)
+	code, err := run(context.Background(), append(args, "--offline"), &out, &out)
 	if err != nil {
 		t.Fatalf("run(%v) error = %v", args, err)
 	}
@@ -37,7 +51,7 @@ func runArgs(t *testing.T, args ...string) (string, int) {
 }
 
 func TestRunReportsTheFixture(t *testing.T) {
-	got, code := runArgs(t, "-i", fixture, "./...")
+	got, code := runArgs(t, "-i", fixture, "--parser=astparser", "./...")
 
 	if code != exitFound {
 		t.Errorf("run() exited %d, want %d: a fixture that fails checks has to fail them", code, exitFound)
