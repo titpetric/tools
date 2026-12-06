@@ -16,6 +16,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 
+	"github.com/titpetric/tools/splint/comments"
 	"github.com/titpetric/tools/splint/importfmt"
 	"github.com/titpetric/tools/splint/linters/filecheck"
 	"github.com/titpetric/tools/splint/linters/importpolicy"
@@ -51,6 +52,9 @@ type Config struct {
 
 	// ImportPolicy is the house rule for which module hosts the tree takes.
 	ImportPolicy ImportPolicy `yaml:"importpolicy"`
+
+	// Comments is the house rule for the comments the tree keeps.
+	Comments Comments `yaml:"comments"`
 }
 
 // Markdown is the house rule for how the fixer writes a document.
@@ -197,6 +201,30 @@ type Godoc struct {
 	Brevity bool `yaml:"brevity"`
 }
 
+// Comments is the house rule for the comments the tree keeps.
+type Comments struct {
+	// Exported is godoc, none or markdown. It defaults to godoc, which caps an
+	// exported doc comment at one prose line.
+	Exported string `yaml:"exported,omitempty"`
+
+	// Unexported is keep, one-line or delete. It defaults to keep.
+	Unexported string `yaml:"unexported,omitempty"`
+
+	// Tests covers Test, Benchmark, Fuzz and Example functions.
+	Tests bool `yaml:"tests,omitempty"`
+}
+
+// Policy is the comment rule as the linter and the fixer take it.
+func (c Comments) Policy() comments.Policy {
+	policy := comments.Policy{
+		Exported:   comments.Exported(c.Exported),
+		Unexported: comments.Unexported(c.Unexported),
+		Tests:      c.Tests,
+	}
+	policy.Defaults()
+	return policy
+}
+
 // Pairing is the house rule for a source file with no test beside it.
 type Pairing struct {
 	// Allow are the packages whose files need no test beside them, because a
@@ -234,6 +262,10 @@ func Default() *Config {
 			Pollution: Pollution{PerPackage: 2, FileShare: 0.5, IncludeTests: &yes, Ignore: slices.Clone(imports.DefaultIgnore)},
 		},
 		Filecheck: Filecheck{MaxLines: filecheck.DefaultMaxLines},
+		Comments: Comments{
+			Exported:   string(comments.ExportedGodoc),
+			Unexported: string(comments.UnexportedKeep),
+		},
 	}
 }
 
@@ -271,6 +303,9 @@ func Load(dir string) (*Config, error) {
 	if err := cfg.Pairing.validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	if err := cfg.Comments.validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
 
 	return cfg, nil
 }
@@ -283,6 +318,17 @@ func (p Pairing) validate() error {
 			return fmt.Errorf("pairing.allow[%d] names no path", index)
 		}
 	}
+	return nil
+}
+
+// validate refuses a style no rule implements and fills the default of an empty one.
+func (c *Comments) validate() error {
+	policy := c.Policy()
+	if err := policy.Validate(); err != nil {
+		return err
+	}
+	c.Exported = string(policy.Exported)
+	c.Unexported = string(policy.Unexported)
 	return nil
 }
 

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/titpetric/tools/splint/comments"
 	"github.com/titpetric/tools/splint/config"
 	"github.com/titpetric/tools/splint/importfmt"
 	"github.com/titpetric/tools/splint/linters/filecheck"
@@ -295,4 +296,40 @@ func TestImportPolicyLists(t *testing.T) {
 	assert.Equal(t, importpolicy.Deny{Prefix: "github.com/pkg/errors", Replacement: "errors"}, deny[0],
 		"the tree's entries are read before the defaults")
 	assert.Equal(t, importpolicy.DefaultDenyList, deny[1:])
+}
+
+// TestComments reads the comment policy a tree states.
+func TestComments(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(config.Path(dir), []byte(`comments:
+  exported: none
+  unexported: delete
+  tests: true
+`), 0o644))
+
+	cfg, err := config.Load(dir)
+	require.NoError(t, err)
+	assert.Equal(t, "none", cfg.Comments.Exported)
+	assert.Equal(t, "delete", cfg.Comments.Unexported)
+	assert.True(t, cfg.Comments.Tests)
+}
+
+// TestComments_Policy covers the policy a tree with no comments section takes.
+func TestComments_Policy(t *testing.T) {
+	cfg, err := config.Load(t.TempDir())
+	require.NoError(t, err)
+	assert.Equal(t, comments.Policy{
+		Exported:   comments.ExportedGodoc,
+		Unexported: comments.UnexportedKeep,
+	}, cfg.Comments.Policy())
+}
+
+// TestLoadCommentsRefusesAnUnknownStyle proves a style no rule implements fails the load.
+func TestLoadCommentsRefusesAnUnknownStyle(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(config.Path(dir), []byte("comments:\n  exported: other\n"), 0o644))
+
+	_, err := config.Load(dir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "comments.exported")
 }
