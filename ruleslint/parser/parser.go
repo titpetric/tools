@@ -115,7 +115,7 @@ func (p *parser) push(n int, head string) {
 	}
 }
 
-// pushTop opens a block of the ruleslint block: a directory or the linters.
+// pushTop opens a block of the ruleslint block: a directory, the linters or a root path.
 func (p *parser) pushTop(n int, head string) {
 	switch {
 	case head == kindLinters:
@@ -124,10 +124,27 @@ func (p *parser) pushTop(n int, head string) {
 		dir := newDir(n, strings.TrimSpace(strings.TrimPrefix(head, kindDir)))
 		p.cfg.Dirs = append(p.cfg.Dirs, dir)
 		p.stack = append(p.stack, &block{kind: kindDir, line: n, dir: dir})
+	case strings.ContainsAny(head, `/*.{`):
+		dir := p.rootDir(n)
+		entry := newEntry(n, head)
+		dir.Entries = append(dir.Entries, entry)
+		p.stack = append(p.stack, &block{kind: kindEntry, line: n, entry: entry})
 	default:
-		p.errorf(n, "unknown block %q, want %q or %q", head, "dir", "linters")
+		p.errorf(n, "unknown block %q, want %q, %q or a path pattern", head, "dir", "linters")
 		p.stack = append(p.stack, &block{kind: kindSkip, line: n})
 	}
+}
+
+// rootDir returns the tree-root dir block, opening one at line n when absent.
+func (p *parser) rootDir(n int) *model.Dir {
+	for _, dir := range p.cfg.Dirs {
+		if dir.Pattern == "" {
+			return dir
+		}
+	}
+	dir := &model.Dir{Line: n}
+	p.cfg.Dirs = append(p.cfg.Dirs, dir)
+	return dir
 }
 
 // pop closes the innermost block.

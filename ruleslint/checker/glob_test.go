@@ -63,6 +63,25 @@ func TestExpandBinds(t *testing.T) {
 	}
 }
 
+// TestExpandGlobstar covers ** across directories, zero levels included.
+func TestExpandGlobstar(t *testing.T) {
+	root := tree(t, map[string]string{
+		"a_test.go":     "",
+		"a/a_test.go":   "",
+		"a/b/a_test.go": "",
+		"a/b/a.go":      "",
+	})
+	var got []string
+	for _, m := range expand(root, ".", "**/*_test.go", nil) {
+		got = append(got, m.path)
+	}
+	slices.Sort(got)
+	want := []string{"a/a_test.go", "a/b/a_test.go", "a_test.go"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestFree(t *testing.T) {
 	for _, one := range []struct {
 		pattern string
@@ -109,6 +128,9 @@ func TestHolds(t *testing.T) {
 		{text: "function set*"},
 		{text: "mod_login*getUser"},
 		{text: "@route"},
+		{text: "_test$"},
+		{text: "mod_login {$", want: true},
+		{text: "mod_login {}$"},
 	} {
 		if got := holds(content, one.text); got != one.want {
 			t.Errorf("holds(%q) = %v", one.text, got)

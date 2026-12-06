@@ -58,12 +58,33 @@ func expand(root, base, pattern string, binds map[string]string) []match {
 	for _, seg := range strings.Split(trimmed, "/") {
 		var next []match
 		for _, one := range out {
+			if seg == "**" {
+				next = append(next, descendants(root, one)...)
+				continue
+			}
 			next = append(next, step(root, one, seg)...)
 		}
 		out = next
 	}
 	if strings.HasSuffix(pattern, "/") {
 		out = slices.DeleteFunc(out, func(one match) bool { return !one.dir })
+	}
+	return out
+}
+
+// descendants returns a directory match and every directory under it.
+func descendants(root string, parent match) []match {
+	out := []match{parent}
+	entries, err := os.ReadDir(filepath.Join(root, parent.path))
+	if err != nil {
+		return out
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		child := match{path: path.Join(parent.path, entry.Name()), binds: parent.binds, dir: true}
+		out = append(out, descendants(root, child)...)
 	}
 	return out
 }
@@ -136,13 +157,27 @@ func segRE(seg string) (*regexp.Regexp, []string) {
 	return re, names
 }
 
-// holds reports whether content holds text, with "*" as a run inside one line.
+// holds reports whether content holds text, where * matches a run and $ matches a line end.
 func holds(content, text string) bool {
-	if !strings.Contains(text, "*") {
+	if !strings.ContainsAny(text, "*$") {
 		return strings.Contains(content, text)
 	}
-	re, err := regexp.Compile(wildcard(text, `[^\n]*`))
+	re, err := regexp.Compile("(?m)" + wildcardAnchored(text, `[^\n]*`))
 	return err == nil && re.MatchString(content)
+}
+
+// wildcardAnchored quotes text, keeping * a run and a final $ a line end.
+func wildcardAnchored(text, any string) string {
+	parts := strings.Split(text, "*")
+	for i, part := range parts {
+		trimmed, anchor := strings.CutSuffix(part, "$")
+		if anchor {
+			parts[i] = regexp.QuoteMeta(trimmed) + "$"
+			continue
+		}
+		parts[i] = regexp.QuoteMeta(part)
+	}
+	return strings.Join(parts, any)
 }
 
 // wildcard quotes the literal pieces of text, with "*" as the run any names.

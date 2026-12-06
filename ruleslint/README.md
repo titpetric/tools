@@ -33,13 +33,17 @@ ruleslint {
     }
   }
 
+  **/*_test.go {
+    require 'package *_test$'
+  }
+
   linters {
     phpscript lint ./...
   }
 }
 ```
 
-A `dir <pattern>` block names the paths of a directory. A bare line is a path that must exist: a trailing `/` requires a directory, `*` stands for a run of characters, and `{name}` binds what it matched for the rules below it. A `?` prefix makes a path optional, and `...` takes the rest of the paths no line names. A path with a block under it takes `require '<text>'`, which every matched file holds, and `deny '<text>'`, which none holds; a `*` in the text matches any run on one line. The commands of the `linters` block run in the tree root.
+A `dir <pattern>` block names the paths of a directory. A bare line is a path that must exist: a trailing `/` requires a directory, `*` stands for a run of characters, and `{name}` binds what it matched for the rules below it. A `?` prefix makes a path optional, and `...` takes the rest of the paths no line names. A path with a block under it takes `require '<text>'`, which every matched file holds, and `deny '<text>'`, which none holds; a `*` in the text matches any run on one line, and a final `$` matches the end of a line. A path block written directly under `ruleslint` matches from the tree root, and `**` in a path takes that directory and every directory under it. The commands of the `linters` block run in the tree root.
 
 A `{name}` nothing binds checks the paths that match and requires none. A `?` before a dir pattern takes a directory that may be absent. The `dir` block with no pattern describes the tree root and checks the paths it names.
 

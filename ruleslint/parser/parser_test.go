@@ -95,6 +95,27 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// TestParseRootPath covers a path pattern written at the root, outside a dir block.
+func TestParseRootPath(t *testing.T) {
+	src := `ruleslint {
+  **/*_test.go {
+    require 'package *_test$'
+  }
+}
+`
+	cfg, err := Parse("root.conf", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Dirs) != 1 || cfg.Dirs[0].Pattern != "" || len(cfg.Dirs[0].Entries) != 1 {
+		t.Fatalf("dirs %+v", cfg.Dirs)
+	}
+	entry := cfg.Dirs[0].Entries[0]
+	if entry.Pattern != "**/*_test.go" || len(entry.Rules) != 1 || entry.Rules[0].Text != "package *_test$" {
+		t.Fatalf("entry %+v", entry)
+	}
+}
+
 func TestParseFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), ".ruleslint.conf")
 	if err := os.WriteFile(path, []byte("ruleslint {\n  name: X # a comment\n}\n"), 0o644); err != nil {
