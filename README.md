@@ -22,7 +22,7 @@ go install github.com/titpetric/tools/splint@main
 
 ### [ruleslint](ruleslint/)
 
-Checks the directories of a site against a rule file: per directory, a path that has to exist, one that may, and one that must not.
+Checks a source tree against a rule file: the directory structure, the text every file must hold or must not hold, and linter commands.
 
 ```
 go install github.com/titpetric/tools/ruleslint@main

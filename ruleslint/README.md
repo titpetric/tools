@@ -1,8 +1,10 @@
 # ruleslint
 
-The intent of `ruleslint` is to lint a source tree for the accepted structure.
+Check a source tree against the structure a rule file names.
 
-## Structure and config
+## Rule file
+
+`ruleslint` reads `.ruleslint.conf` from the tree root, or the file named on the command line. The tree checked is the directory that file is in.
 
 ```
 ruleslint {
@@ -13,24 +15,8 @@ ruleslint {
     theme
   }
 
-  dir modules {
-    login/
-    threads/
-    refinement/
-    ...
-  }
-
-  dir theme {
-    dao/
-    templates/
-    templates_c/
-    index.php
-  }
-
   dir modules/{module} {
     dao/
-    templates/
-    templates_c/
     schema/*.up.sql
 
     api/*.php {
@@ -44,17 +30,6 @@ ruleslint {
 
     index.php {
       require 'class mod_{module} {'
-      require 'function get*'
-    }
-
-    mod_{submodule}.php {
-      require 'class mod_{submodule} {'
-    }
-  }
-
-  dir modules/{module}/dao {
-    index.php {
-      require 'class {module}_dao {'
     }
   }
 
@@ -64,17 +39,18 @@ ruleslint {
 }
 ```
 
-The `...` are not tool functionality, they are user input for checking. Parsing is custom for the above schema. The parser is line based, blocks are opened and closed with `{}` braces and evaluate to `[]model.Check` for each line or brached statement.
+A `dir <pattern>` block names the paths of a directory. A bare line is a path that must exist: a trailing `/` requires a directory, `*` stands for a run of characters, and `{name}` binds what it matched for the rules below it. A `?` prefix makes a path optional, and `...` takes the rest of the paths no line names. A path with a block under it takes `require '<text>'`, which every matched file holds, and `deny '<text>'`, which none holds; a `*` in the text matches any run on one line. The commands of the `linters` block run in the tree root.
 
-A block under a path takes two keys. `require` names text every file the path matched holds, and `deny` names text none of them may: a file of `api/` routes and declares nothing, so it requires `@route` and denies `class `.
+A `{name}` nothing binds checks the paths that match and requires none. A `?` before a dir pattern takes a directory that may be absent. The `dir` block with no pattern describes the tree root and checks the paths it names.
 
-## Install and use
-
-You can install ruleslint with Go:
+## Use
 
 ```
 go install github.com/titpetric/tools/ruleslint@main
 ```
 
-- Create a `.ruleslint.conf'
-- Run `ruleslint` to validate
+Run `ruleslint` in the tree root to check `.ruleslint.conf`, or `ruleslint path/to/php.conf` to check the directory that file is in.
+
+By default, a failing check reads `<rulefile>:<line>: <path>: <what failed>`, and the last line counts the checks of the run. `--json` writes one JSON object with `rule_file`, `name`, `checks` and `failed` instead. The report goes to stdout, and the linters write to stderr.
+
+Exit 1 when a check failed, and 2 when the rule file does not parse.

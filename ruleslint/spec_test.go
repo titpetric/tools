@@ -19,7 +19,7 @@ func TestHelpSpec(t *testing.T) {
 			t.Errorf("the description does not name %q", want)
 		}
 	}
-	if len(page.Examples) != 3 || !strings.Contains(page.Notes, "Exits 1") {
+	if len(page.Examples) != 4 || !strings.Contains(page.Notes, "Exits 1") {
 		t.Errorf("examples %+v, notes %q", page.Examples, page.Notes)
 	}
 }
