@@ -9,7 +9,7 @@ import (
 	yaml "github.com/goccy/go-yaml"
 )
 
-// Change is one key and the value to write at it.
+// Change is a key and the value to write at it.
 type Change struct {
 	Path  []string
 	Value any
@@ -80,11 +80,16 @@ func setPath(document yaml.MapSlice, path []string, value any) yaml.MapSlice {
 	})
 }
 
-// writeFile replaces a file through a temporary beside it.
+// writeFile replaces a file through a temporary beside it, keeping its mode.
 func writeFile(path string, data []byte) error {
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+
 	temp := path + ".tmp"
 
-	if err := os.WriteFile(temp, data, 0o644); err != nil {
+	if err := os.WriteFile(temp, data, mode); err != nil {
 		return err
 	}
 	if err := os.Rename(temp, path); err != nil {
