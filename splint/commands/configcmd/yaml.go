@@ -1,5 +1,5 @@
-// Package config edits .splint.yml in a terminal setup screen.
-package config
+// Package configcmd edits .splint.yml in a terminal setup screen.
+package configcmd
 
 import (
 	"bytes"

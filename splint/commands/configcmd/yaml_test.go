@@ -1,4 +1,4 @@
-package config_test
+package configcmd_test
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	configcmd "github.com/titpetric/tools/splint/commands/config"
+	"github.com/titpetric/tools/splint/commands/configcmd"
 )
 
 func TestChange(t *testing.T) {
