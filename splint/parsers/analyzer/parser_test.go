@@ -112,6 +112,43 @@ func Use() error {
 `,
 }
 
+// TestTestDefinitionHoldsNoNonTestDoc covers the package doc a white box test
+// shares with the package it tests. The test scope holds the test files alone,
+// so the doc of a source file is not part of it.
+func TestTestDefinitionHoldsNoNonTestDoc(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"go.mod":      "module example.com/x\n\ngo 1.27.0\n",
+		"p/p.go":      "// Package p does things.\npackage p\n\n// Do returns.\nfunc Do() {}\n",
+		"p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestDo(t *testing.T) {}\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	options := splint.NewOptions()
+	options.SourcePath = dir
+	options.Pattern = "./..."
+	options.IncludeTests = true
+
+	doc, err := analyzer.New(options).Parse(context.Background())
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+
+	for _, def := range doc.Packages {
+		if def.TestPackage && def.Doc != "" {
+			t.Errorf("the test definition holds %q from %s", def.Doc, def.DocFile)
+		}
+	}
+}
+
 // TestMethodReferences covers what the type checker adds to the document: a
 // method call on a local or a field lands in the document, on Globals for the own
 // package and on References for an imported one.

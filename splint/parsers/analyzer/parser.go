@@ -212,6 +212,9 @@ func (p *Parser) trim(defs []*model.Definition) {
 		}
 		if def.TestPackage {
 			def.ClearNonTestFiles()
+			if !strings.HasSuffix(def.DocFile, "_test.go") {
+				def.Doc, def.DocLine, def.DocFile = "", 0, ""
+			}
 		}
 	}
 }
