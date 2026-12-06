@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"go/scanner"
 	"go/token"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -75,8 +76,8 @@ func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 
 // commentFix is the rewrite the policy names for one declaration.
 func commentFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bool) {
-	if !decl.IsTestScope() && decl.IsExported() {
-		if policy.Exported == comments.ExportedGodoc && comments.OverBudget(decl) {
+	if decl.IsExported() {
+		if policy.Exported == comments.ExportedGodoc && len(decl.Names) <= 1 && comments.OverBudget(decl) {
 			return CommentFix{From: decl.DocLine, To: decl.DocEndLine, Mode: comments.UnexportedOneLine}, true
 		}
 		return CommentFix{}, false
@@ -87,6 +88,10 @@ func commentFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bo
 // unexportedFix is the rewrite for an unexported function or a test function.
 func unexportedFix(decl *model.Declaration, policy comments.Policy) (CommentFix, bool) {
 	if decl.Kind != model.FuncKind {
+		return CommentFix{}, false
+	}
+	switch path.Base(decl.File) {
+	case "doc.go", "docs.go":
 		return CommentFix{}, false
 	}
 	switch policy.Unexported {

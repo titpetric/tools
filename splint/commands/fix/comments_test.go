@@ -58,6 +58,63 @@ func TestPlan_AddCommentsDeletesAll(t *testing.T) {
 	require.Len(t, plan.Files, 2)
 }
 
+func TestPlan_AddCommentsTestFunction(t *testing.T) {
+	root := &model.DocumentRoot{
+		Root: "/tree",
+		Packages: model.DefinitionList{{
+			Package: model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x", TestPackage: true},
+			Files:   model.FileList{{Name: "x_test.go", Test: true}},
+			Funcs: model.DeclarationList{
+				{Kind: model.FuncKind, Name: "TestOpen", File: "x_test.go", Line: 5, Doc: "TestOpen checks.\nIt returns.", DocLine: 3, DocEndLine: 4, Complexity: &model.Complexity{Lines: 3}},
+			},
+		}},
+	}
+
+	plan := &Plan{}
+	plan.AddComments(root, comments.Policy{Exported: comments.ExportedGodoc, Unexported: comments.UnexportedKeep})
+	assert.Empty(t, plan.Files)
+
+	plan = &Plan{}
+	plan.AddComments(root, comments.Policy{Exported: comments.ExportedGodoc, Unexported: comments.UnexportedKeep, Tests: true})
+	require.Len(t, plan.Files, 1)
+	require.Len(t, plan.Files[0].CommentFixes, 1)
+	assert.Equal(t, comments.UnexportedOneLine, plan.Files[0].CommentFixes[0].Mode)
+}
+
+func TestPlan_AddCommentsSkipsABlock(t *testing.T) {
+	root := &model.DocumentRoot{
+		Root: "/tree",
+		Packages: model.DefinitionList{{
+			Package: model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
+			Files:   model.FileList{{Name: "x.go"}},
+			Consts: model.DeclarationList{
+				{Kind: model.ConstKind, Names: []string{"A", "b"}, File: "x.go", Line: 5, Doc: "A and b.\nThey differ.", DocLine: 3, DocEndLine: 4, Complexity: &model.Complexity{Lines: 3}},
+			},
+		}},
+	}
+
+	plan := &Plan{}
+	plan.AddComments(root, comments.Policy{Exported: comments.ExportedGodoc, Unexported: comments.UnexportedKeep})
+	assert.Empty(t, plan.Files)
+}
+
+func TestPlan_AddCommentsSkipsDocGo(t *testing.T) {
+	root := &model.DocumentRoot{
+		Root: "/tree",
+		Packages: model.DefinitionList{{
+			Package: model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
+			Files:   model.FileList{{Name: "doc.go"}},
+			Funcs: model.DeclarationList{
+				{Kind: model.FuncKind, Name: "open", File: "doc.go", Line: 5, Doc: "open reads.\nIt returns.", DocLine: 3, DocEndLine: 4},
+			},
+		}},
+	}
+
+	plan := &Plan{}
+	plan.AddComments(root, comments.Policy{Exported: comments.ExportedGodoc, Unexported: comments.UnexportedDelete})
+	assert.Empty(t, plan.Files)
+}
+
 func TestPlan_AddCommentsUnexportedDelete(t *testing.T) {
 	root := &model.DocumentRoot{
 		Root: "/tree",
