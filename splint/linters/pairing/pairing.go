@@ -292,8 +292,17 @@ func (g *group) exempt(allow []string) bool {
 
 // pathHasPrefix reports whether path is prefix or a path below it.
 func pathHasPrefix(path, prefix string) bool {
-	path = strings.TrimPrefix(filepath.ToSlash(path), "./")
+	path, prefix = cleanPath(path), cleanPath(prefix)
+	if prefix == "" {
+		return false
+	}
 	return path == prefix || strings.HasPrefix(path, prefix+"/")
+}
+
+// cleanPath is a package path as a directory: the dot marking a nested module
+// and the separators around a relative path come off.
+func cleanPath(path string) string {
+	return strings.Trim(strings.TrimPrefix(filepath.ToSlash(path), "."), "/")
 }
 
 // excused reports a directory holding test code and no code, the place a test named after nothing belongs: fstest, httptest, testing and a

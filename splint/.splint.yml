@@ -10,3 +10,9 @@ imports:
   # path leaves out. The alias tells the fixer which module yaml means.
   aliases:
     yaml: github.com/goccy/go-yaml
+
+# A pairing test file cannot split: every case pairs with the file it names.
+filecheck:
+  allow:
+    - path: linters/pairing/pairing_test.go
+      max-lines: 450

@@ -151,6 +151,25 @@ func TestLinter_Allow(t *testing.T) {
 	}
 }
 
+// TestLinter_AllowNestedModule covers a package below a nested module, whose
+// directory the parse spells with a leading dot.
+func TestLinter_AllowNestedModule(t *testing.T) {
+	root := document(definition(
+		model.Package{Package: "runner", ImportPath: "example.com/app/tests/runner", Path: ".tests/runner"},
+		model.File{Name: "run.go"},
+	))
+
+	linter := pairing.New()
+	linter.Allow = []string{"tests/runner"}
+	report, err := linter.Lint(context.Background(), root)
+	if err != nil {
+		t.Fatalf("Lint() error = %v", err)
+	}
+	if issues := model.Issues(report); len(issues) != 0 {
+		t.Fatalf("reported %#v, want the nested module excused", issues)
+	}
+}
+
 // TestLinter_Lint_GeneratedPair covers a test written for a generated file.
 // The linter does not judge the file, yet the file exists. The test beside it pairs.
 func TestLinter_Lint_GeneratedPair(t *testing.T) {
