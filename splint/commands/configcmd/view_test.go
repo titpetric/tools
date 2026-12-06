@@ -23,6 +23,14 @@ func TestView(t *testing.T) {
 	assert.Contains(t, out, "\033[")
 }
 
+func TestViewEnumDescription(t *testing.T) {
+	m := newModel(settings.Default(), t.TempDir(), ".splint.yml", nil)
+	m.height = 100
+	m.focusField(fieldIndex(t, m, "comments.exported"))
+
+	assert.Contains(t, m.render(), "Opens on the symbol, one line")
+}
+
 func TestViewScrolls(t *testing.T) {
 	m := newModel(settings.Default(), t.TempDir(), ".splint.yml", nil)
 	m.height = 8

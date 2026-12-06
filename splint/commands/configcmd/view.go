@@ -37,7 +37,8 @@ const (
 	maxFormWidth  = 110
 	columnGap     = 2
 	minValueWidth = 16
-	maxValueWidth = 52
+	maxValueWidth = 28
+	minDescWidth  = 24
 	chromeRows    = 4
 )
 
@@ -79,6 +80,9 @@ func (m model) layout() layout {
 		l.label = max(l.label, ansi.StringWidth(markerOff+f.title))
 		l.value = max(l.value, ansi.StringWidth(valueText(f, m.state[i])))
 		l.desc = max(l.desc, ansi.StringWidth(f.help))
+		for _, desc := range f.enumDesc {
+			l.desc = max(l.desc, ansi.StringWidth(desc))
+		}
 	}
 	l.label = max(l.label, ansi.StringWidth(markerOff+buttonDiscard))
 	l.value = min(max(l.value, minValueWidth), maxValueWidth)
@@ -88,8 +92,8 @@ func (m model) layout() layout {
 		width = 80
 	}
 	budget := min(width, maxFormWidth) - 4
+	l.value = min(l.value, max(budget-l.label-minDescWidth-2*columnGap, minValueWidth))
 	l.desc = max(min(l.desc, budget-l.label-l.value-2*columnGap), 0)
-	l.value = min(l.value, max(budget-l.label-l.desc-2*columnGap, minValueWidth))
 	return l
 }
 
