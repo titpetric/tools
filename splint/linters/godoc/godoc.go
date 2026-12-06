@@ -76,17 +76,20 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		for _, decls := range []model.DeclarationList{def.Types, def.Funcs, def.Consts, def.Vars} {
 			switch l.Comments.Exported {
 			case comments.ExportedNone:
-				found = append(found, noneResults(def.Package, decls, generated, l.Comments)...)
+				found = append(found, noneResults(def.Package, decls, generated)...)
 			case comments.ExportedMarkdown:
-				exported += countExported(decls, generated)
-				found = append(found, markdownResults(def.Package, decls, generated)...)
+				exported += countExported(decls, generated, l.Comments)
+				found = append(found, markdownResults(def.Package, decls, generated, l.Comments)...)
 			default:
-				exported += countExported(decls, generated)
-				found = append(found, check(def.Package, decls, generated, l.Brevity)...)
+				exported += countExported(decls, generated, l.Comments)
+				found = append(found, check(def.Package, decls, generated, l.Brevity, l.Comments)...)
 			}
 			if l.Comments.Exported != comments.ExportedNone {
 				hidden = append(hidden, unexported(def.Package, decls, generated, l.Comments)...)
 			}
+		}
+		if l.Comments.Exported == comments.ExportedNone {
+			found = append(found, noneFileResults(def.Package, def, generated)...)
 		}
 
 		metric := results.count(def.Package, exported)
@@ -115,10 +118,10 @@ func generatedFiles(def *model.Definition) map[string]bool {
 	return generated
 }
 
-func countExported(decls model.DeclarationList, generated map[string]bool) int {
+func countExported(decls model.DeclarationList, generated map[string]bool, policy comments.Policy) int {
 	count := 0
 	for _, decl := range decls {
-		if decl.IsExported() && !decl.IsTestScope() && !generated[decl.File] {
+		if decl.IsExported() && !generated[decl.File] && policy.Includes(decl) {
 			count++
 		}
 	}
@@ -135,10 +138,10 @@ func documentedShort(found []Result) int {
 }
 
 // A comment on the first name of a const or var block documents every name in it.
-func check(pkg model.Package, decls model.DeclarationList, generated map[string]bool, brevity bool) []Result {
+func check(pkg model.Package, decls model.DeclarationList, generated map[string]bool, brevity bool, policy comments.Policy) []Result {
 	var results []Result
 
-	for _, block := range blocks(decls, generated) {
+	for _, block := range blocks(decls, generated, policy) {
 		if len(block) == 1 {
 			results = append(results, validate(pkg, block[0], brevity)...)
 			continue
@@ -159,14 +162,14 @@ func check(pkg model.Package, decls model.DeclarationList, generated map[string]
 }
 
 // A generated file is skipped: its comment comes from the generator or not at all.
-func blocks(decls model.DeclarationList, generated map[string]bool) []model.DeclarationList {
+func blocks(decls model.DeclarationList, generated map[string]bool, policy comments.Policy) []model.DeclarationList {
 	var (
 		groups  []model.DeclarationList
 		current model.DeclarationList
 	)
 
 	for _, decl := range decls {
-		if !decl.IsExported() || decl.IsTestScope() || generated[decl.File] {
+		if !decl.IsExported() || generated[decl.File] || !policy.Includes(decl) {
 			continue
 		}
 		if len(current) > 0 {

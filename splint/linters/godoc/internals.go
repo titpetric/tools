@@ -16,7 +16,7 @@ func unexported(pkg model.Package, decls model.DeclarationList, generated map[st
 		if decl.Kind != model.FuncKind || generated[decl.File] || !policy.Includes(decl) {
 			continue
 		}
-		if decl.IsExported() && !decl.IsTestScope() {
+		if decl.IsExported() {
 			continue
 		}
 		switch path.Base(decl.File) {

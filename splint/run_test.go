@@ -804,6 +804,36 @@ func TestDocsSymbolMissing(t *testing.T) {
 	}
 }
 
+// TestCommentsPolicy covers the policy end to end: the linter reports every
+// comment a tree allows none of, and the fixer deletes them.
+func TestCommentsPolicy(t *testing.T) {
+	root := t.TempDir()
+	tree := writeTree(t, root, "tree")
+
+	settings := "comments:\n  exported: none\n"
+	if err := os.WriteFile(filepath.Join(tree, ".splint.yml"), []byte(settings), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	found := runIn(t, root, "-i", "tree", "--linters", "godoc", ".")
+	if strings.Count(found, "godoc/none") != 2 {
+		t.Errorf("the run reported %d comments, want the package doc and the func doc:\n%s", strings.Count(found, "godoc/none"), found)
+	}
+
+	runIn(t, root, "fix", "-i", "tree", ".")
+
+	source, err := os.ReadFile(filepath.Join(tree, "tiny.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(source), "//") {
+		t.Errorf("the fixer left a comment:\n%s", source)
+	}
+	if !strings.Contains(string(source), "func Do() int") {
+		t.Errorf("the fixer removed the declaration:\n%s", source)
+	}
+}
+
 // TestConfigCommand covers the setup screen on a run that is not a terminal.
 func TestConfigCommand(t *testing.T) {
 	var out bytes.Buffer

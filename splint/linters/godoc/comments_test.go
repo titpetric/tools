@@ -28,6 +28,21 @@ func TestLinterNone(t *testing.T) {
 	}
 }
 
+func TestLinterNoneCoversEveryComment(t *testing.T) {
+	pkg := model.Package{Package: "x", Path: "./x", TestPackage: true}
+	root := document(pkg, model.DeclarationList{
+		{Kind: model.FuncKind, Name: "TestOpen", File: "x_test.go", Line: 3, Doc: "TestOpen checks."},
+		{Kind: model.FuncKind, Name: "openHelper", File: "x_test.go", Line: 8, Doc: "openHelper checks."},
+	}, nil)
+
+	linter := godoc.New()
+	linter.Comments.Exported = comments.ExportedNone
+	assert.Empty(t, lintWith(t, linter, root))
+
+	linter.Comments.Tests = true
+	assert.Len(t, lintWith(t, linter, root), 2)
+}
+
 func TestLinterMarkdown(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "./x"}
 	root := document(pkg, model.DeclarationList{
@@ -62,13 +77,41 @@ func TestLinterUnexportedPolicy(t *testing.T) {
 func TestLinterTestsPolicy(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "./x", TestPackage: true}
 	root := document(pkg, model.DeclarationList{
-		{Kind: model.FuncKind, Name: "TestOpen", File: "x_test.go", Line: 3, Doc: "TestOpen checks it.\nIt does more."},
+		{Kind: model.FuncKind, Name: "TestOpen", File: "x_test.go", Line: 3, Doc: "TestOpen checks it.\nIt does more.", Complexity: &model.Complexity{Lines: 3}},
 	}, nil)
 
 	linter := godoc.New()
-	linter.Comments.Unexported = comments.UnexportedOneLine
 	assert.Empty(t, lintWith(t, linter, root))
 
 	linter.Comments.Tests = true
-	assert.Len(t, lintWith(t, linter, root), 1)
+	issues := lintWith(t, linter, root)
+	require.Len(t, issues, 1)
+	assert.Equal(t, godoc.RuleOutweighs, issues[0].Rule)
+}
+
+func TestLinterNonePackageAndImports(t *testing.T) {
+	pkg := model.Package{Package: "x", Path: "./x"}
+	root := &model.DocumentRoot{Packages: model.DefinitionList{{
+		Package: pkg,
+		Doc:     "Package x.",
+		DocLine: 1,
+		DocFile: "doc.go",
+		Files: model.FileList{{
+			Name: "x.go",
+			ImportDecls: model.ImportDeclList{{
+				Line: 3, EndLine: 5, Block: true,
+				Doc: "Imports.", DocLine: 2,
+			}},
+		}},
+	}}}
+
+	linter := godoc.New()
+	linter.Comments.Exported = comments.ExportedNone
+	issues := lintWith(t, linter, root)
+
+	require.Len(t, issues, 2)
+	assert.Equal(t, "x/doc.go", issues[0].Position.File)
+	assert.Equal(t, 1, issues[0].Position.Line)
+	assert.Equal(t, "x/x.go", issues[1].Position.File)
+	assert.Equal(t, 2, issues[1].Position.Line)
 }
