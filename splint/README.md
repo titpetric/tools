@@ -52,6 +52,7 @@ splint ./... --yaml                   # the same, as YAML
 splint --schema ./...                 # write the tree as a JSON Schema
 splint --stats ./...                   # what the linters measured
 splint --offline ./...                # never ask the module proxy
+splint config                         # edit .splint.yml in a setup screen
 ```
 
 A flag reads the same before the pattern or after it. The exit code is 0 for a clean run, 1 when a linter reported something, and 2 when the run itself failed. A pipeline can tell a finding from a failure.
@@ -73,9 +74,26 @@ Every run without `--input` parses the tree, even with a `splint.json` beside it
 
 `splint --help` prints a page: what the tool is, how to call it, every flag with its default, and runs worth copying. A terminal gets it in colour and anything else gets it as markdown; `splint --help > docs/splint.md` writes that markdown.
 
+## splint config
+
+`splint config` opens `.splint.yml` in a terminal setup screen. Every section of the file is there, each setting on its own row. The row under the cursor carries a line of help and, for a choice, a description of the selected option.
+
+```shell
+splint config
+splint config -i ../oida
+```
+
+Up and down move between rows. Left and right collapse a section or cycle a choice. Space toggles a boolean. Typing edits a value. Enter on a section folds it. F10 or Ctrl+S writes the file and exits. Esc leaves without writing, asking once when an edit would be lost. Ctrl+C quits. A value is checked when it is written. A bad one leaves the screen open with the error on the status line.
+
+The screen writes only the settings that changed. The rest of the file keeps its comments, its key order and any key the screen does not know. A tree with no `.splint.yml` gets one holding the changed settings alone. Replacing a structured value such as `imports.aliases`, `filecheck.allow` or `importpolicy.deny` replaces that node. A comment inside it does not survive.
+
+The command needs a terminal on both ends. Redirected output or input is refused with the path to edit by hand. A file that does not parse is refused before the screen opens. The parse error names the line.
+
 ## splint fix
 
-`splint fix ./...` rewrites every import block that differs from the one the rules describe, and formats every file it reads. `splint --fix ./...` does the same and then lints the tree the rewrite left, and the report lists the findings that remain.
+`splint fix ./...` rewrites every import block that differs from the one the rules describe, rewrites the doc comments the comment policy asks about, and formats every file it reads. `splint --fix ./...` does the same and then lints the tree the rewrite left. The report lists the findings that remain.
+
+Under the default `comments` policy an exported comment keeps its first prose line and loses the prose after it. Blank lines, indented examples, fenced code blocks and `//go:` directives stay. `exported: none` deletes every ordinary comment in the file and keeps build constraints, `//line`, `//export` and a cgo preamble. A generated file is skipped. `unexported: one-line` and `unexported: delete` reach the comment above an unexported function. `markdown` reports and never rewrites. The policy is stated in full under [Configuration](#configuration).
 
 The formatting is gofmt's, applied through `go/format` after the fixer splices the block in. The fixer formats because the workspace runs gofmt through this command - the shared `atkins go:fmt` task is this command - and because a file whose block is already right still gets its struct fields aligned. A run says which files it rewrote and which it only formatted, and the `imports.fixed` counter counts the first. A file that does not parse keeps its block rewrite and skips formatting: the compiler reports the syntax error. The fixer leaves a generated file byte for byte unchanged.
 
@@ -142,7 +160,7 @@ An import path of the tree's own module that no package of the tree answers to i
 - It leaves the `import "C"` of a cgo file in place. The comment above the import holds the C source cgo compiles. That comment counts as the preamble only while it stays directly above that import. The fixer pins that one declaration in place and formats every other block in the file as usual.
 - It leaves a file holding a `//line` directive untouched. The directive rebases the line numbers the compiler reports from that point on, and moving a physical line of such a file breaks every position the compiler reports after it. These files are machine output, from goyacc and its like.
 - It leaves a file behind a build constraint this build does not meet untouched. Linux skips a `//go:build windows` file. The fixer skips it there too.
-- It does not touch anything outside the import declaration. Indentation and the rest of the file are `gofmt`'s.
+- Outside the import declaration, the doc comments the comment policy names, and gofmt's formatting, it leaves the file alone.
 - It keeps an import whose name it does not know. Code reaches `github.com/goccy/go-yaml` as `yaml`, and the last segment of the path is not a Go identifier, which makes the name a guess. An import removed on a wrong guess leaves a file that fails to build; one kept on a wrong guess costs one line.
 - It does not add an import of the package the file is part of. A file writing `package whitebox` reaches `whitebox.Bar` by a name it already has. Importing it would be a cycle. A file writing `package whitebox_test` is a separate package and has to import the one it tests, so that one gets the import.
 - It does not lose a line. A comment above an import, beside it, or belonging to no import at all comes back in the rewritten block. The line endings of the file and its lack of a trailing newline come back too.
@@ -155,10 +173,10 @@ Two files. They belong to different people.
 
 | File                                                | Holds                            | Written by                          |
 |-----------------------------------------------------|----------------------------------|-------------------------------------|
-| `.splint.yml` beside `go.mod`                       | the rules splint holds a tree to | its authors, by hand, and committed |
+| `.splint.yml` beside `go.mod`                       | the rules splint holds a tree to | its authors, by hand or `splint config`, and committed |
 | `splint.yml` under the user configuration directory | the run count on this machine    | `splint fix`                        |
 
-`.splint.yml` is at the root of the tree and holds the import rules the fixer formats by, the line allowance `filecheck` reads, and the `integration` switch. A tree with no such file gets the defaults. A file stating one section keeps the defaults of the rest.
+`.splint.yml` is at the root of the tree and holds the import rules the fixer formats by, the line allowance `filecheck` reads, the `integration` switch and the comment policy. A tree with no such file gets the defaults. A file stating one section keeps the defaults of the rest. `splint config` writes this file from a terminal. The sections and keys are the same either way.
 
 ```yaml
 imports:
@@ -181,7 +199,13 @@ filecheck:
       max-lines: 1500
 integration:
   enabled: true                   # off by default
+comments:
+  exported: godoc                 # godoc | none | markdown; the default
+  unexported: keep                # keep | one-line | delete; the default
+  tests: false                    # cover Test, Benchmark, Fuzz and Example
 ```
+
+`comments` states the house rule for doc comments. The linter and `splint fix` both read it. `exported: godoc` opens a comment on the symbol, ends it in punctuation and caps it at one prose line. The cap is the default. It is new: a tree with no `comments` section now gets the one-line finding that `godoc.brevity` used to gate behind a switch. `godoc.brevity: true` still sets the same cap. `exported: none` allows no comment. The fixer deletes every ordinary comment while keeping build constraints, `//go:` directives, `//line`, `//export` and a cgo preamble. `exported: markdown` reports a comment that is not canonical markdown and never rewrites it. `unexported: one-line` keeps the first prose line of a function comment and deletes the rest. `delete` removes the comment. `keep` is the default and reports nothing, which retires the old `internals` finding. `tests: true` brings Test, Benchmark, Fuzz and Example functions under the policy. They are outside it by default.
 
 The file states rules. What a run counted stays on the machine, in `splint.yml` under the directory the operating system keeps a user's configuration in, which is `~/.config/splint.yml` on Linux:
 
@@ -499,7 +523,7 @@ Fourteen of them, every one a set of rules over the parsed document.
 
 | Name            | What it reports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | What it measures                                                                                                                                            |
 |-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `godoc`         | an exported symbol with no doc comment, one that does not open on the symbol it documents, one that does not end in punctuation, one long enough to say the symbol does too much, and a function whose comment runs to more prose lines than the function has exits, counting each `return`, each `panic`, `os.Exit` and `log.Fatal` call, and a body that runs off its end, with at least one; a blank line and an indented example weigh nothing. Intent goes on the type, and long prose in the package's `doc.go`, which the exit count exempts. The linter skips a generated file, whose comments are the generator's to write, and the `main` and test packages, which no consumer reads. An unexported symbol answers to one rule alone: its comment runs to one line, for a rule from outside the file that the signature cannot state, and `doc.go` is exempt | documented against exported, per package                                                                                                                    |
+| `godoc`         | an exported symbol with no doc comment, one that does not open on the symbol it documents, one that does not end in punctuation, one long enough to say the symbol does too much, and a function whose comment runs to more prose lines than the function has exits, counting each `return`, each `panic`, `os.Exit` and `log.Fatal` call, and a body that runs off its end, with at least one; a blank line and an indented example weigh nothing. Intent goes on the type, and long prose in the package's `doc.go`, which the exit count exempts. The linter skips a generated file, whose comments are the generator's to write, and the `main` and test packages, which no consumer reads, unless `comments.tests` covers the test functions. The `comments` section selects the style: `godoc` (the default), `none` or `markdown`. An unexported function answers to `comments.unexported`: `keep` (the default) reports nothing, `one-line` reports a comment past one prose line, `delete` reports any comment. `doc.go` is exempt | documented against exported, per package                                                                                                                    |
 | `imports`       | six rules, listed below: a name meaning two things, a block not written to the house rule, an import nothing reaches, a name nothing can place, an import of a package the tree has moved, and a dependency that has spread                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | import names and collisions, files formatted, unused and unresolved, per package; and how far every external dependency has reached                         |
 | `func-args`     | a two argument function whose arguments read in an order a caller has to look up: a context that is not first, a duration that is not last, two parameters of the same type, an interface after a struct                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | funcs considered against passing                                                                                                                            |
 | `func-returns`  | a function returning an error or a bool before the value it qualifies                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | funcs considered against passing                                                                                                                            |
