@@ -66,6 +66,8 @@ func explained(path string) (string, bool) {
 // one of them has is a difference. The walk covers a key added to the
 // model tomorrow without anyone adding it here.
 func TestParity(t *testing.T) {
+	harness(t)
+
 	totals := map[string]int{}
 	examples := map[string]string{}
 	var compared, differing int

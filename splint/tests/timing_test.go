@@ -30,6 +30,8 @@ const runs = 3
 // either parser takes: a run of it measures the network and reports it as a
 // parser.
 func TestParserTiming(t *testing.T) {
+	harness(t)
+
 	binary := build(t)
 
 	type row struct {

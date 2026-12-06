@@ -51,6 +51,8 @@ const (
 // add and remove. An import path appearing or vanishing without the plan
 // saying so is a file that stops building.
 func TestCorpusDoesNotCorruptSource(t *testing.T) {
+	harness(t)
+
 	cache := modcache(t)
 
 	modules := corpus(t, cache, corpusLimit(t))
