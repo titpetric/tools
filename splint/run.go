@@ -10,6 +10,7 @@ import (
 
 	"github.com/goccy/go-yaml"
 
+	"github.com/titpetric/tools/splint/commands/configcmd"
 	"github.com/titpetric/tools/splint/commands/coverage"
 	"github.com/titpetric/tools/splint/commands/diff"
 	"github.com/titpetric/tools/splint/commands/docs"
@@ -57,6 +58,11 @@ func run(ctx context.Context, args []string, w, progress io.Writer) (int, error)
 	}
 	if cfg.help {
 		return exitClean, writeHelp(w, helpSpec(cfg))
+	}
+
+	// The setup screen edits one file and parses no tree.
+	if cfg.command == commandConfig {
+		return exitClean, configcmd.Run(ctx, cfg.options.SourcePath, w)
 	}
 
 	// A fix is a rewrite of the tree. A report after a rewrite has to

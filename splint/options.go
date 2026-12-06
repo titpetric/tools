@@ -33,6 +33,7 @@ const (
 	commandDiff     = "diff"
 	commandSizes    = "sizes"
 	commandTest     = "test"
+	commandConfig   = "config"
 )
 
 // config holds the request for one run.
@@ -326,7 +327,7 @@ func verb(args []string) (string, []string) {
 	}
 
 	switch args[0] {
-	case commandFix, commandLint, commandDocs, commandCoverage, commandDiff, commandSizes:
+	case commandFix, commandLint, commandDocs, commandCoverage, commandDiff, commandSizes, commandConfig:
 		return args[0], args[1:]
 	}
 
@@ -358,6 +359,7 @@ func helpSpec(cfg *config) spec {
 			"splint coverage [flags] [pattern]",
 			"splint diff --old FILE --new FILE [flags]",
 			"splint test [flags] [pattern] [-- go test flags]",
+			"splint config [flags]",
 		},
 		Commands: []command{
 			{commandLint, "report what the linters found. This is what a command line naming no verb does"},
@@ -367,6 +369,7 @@ func helpSpec(cfg *config) spec {
 			{commandDiff, "compare the exported API and the go.mod of two documents"},
 			{commandSizes, "report every file with its byte size, the per directory totals and a histogram, as JSON"},
 			{commandTest, "run the Go tests a change reaches, comparing the working tree with HEAD"},
+			{commandConfig, "edit .splint.yml in a terminal setup screen, covering every section"},
 		},
 		Description: `The pattern is "." for the package in the source path and "./..." for
 everything below it, which is how every other tool here spells it.

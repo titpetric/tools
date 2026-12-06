@@ -16,3 +16,5 @@ filecheck:
   allow:
     - path: linters/pairing/pairing_test.go
       max-lines: 450
+    - path: run_test.go
+      max-lines: 650

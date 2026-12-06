@@ -803,3 +803,15 @@ func TestDocsSymbolMissing(t *testing.T) {
 		t.Errorf("run() error = %v, want the symbol named", err)
 	}
 }
+
+// TestConfigCommand covers the setup screen on a run that is not a terminal.
+func TestConfigCommand(t *testing.T) {
+	var out bytes.Buffer
+	_, err := run(context.Background(), []string{"config", "-i", t.TempDir()}, &out, &out)
+	if err == nil || !strings.Contains(err.Error(), "needs a terminal") {
+		t.Fatalf("run(config) error = %v, want the terminal hint", err)
+	}
+	if strings.Contains(out.String(), "\033") {
+		t.Error("run(config) wrote escape codes to something that is not a terminal")
+	}
+}
