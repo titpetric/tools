@@ -156,7 +156,7 @@ func (g *group) testBase(file model.File) string {
 func (g *group) report(index *refindex.Index, results *Results, allow []string) {
 	metric := results.count(g.pkg, len(g.files), len(g.tested))
 
-	if g.exempt(allow) {
+	if g.exempt(allow) || g.pkg.Package == "main" {
 		return
 	}
 

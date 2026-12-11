@@ -448,6 +448,15 @@ func TestLinter_Lint_IntegrationName(t *testing.T) {
 	}
 }
 
+func TestLinter_Lint_MainPackage(t *testing.T) {
+	pkg := model.Package{Package: "main", ImportPath: "example.com/cmd/x", Path: "./cmd/x"}
+	def := definition(pkg, model.File{Name: "main.go"}, model.File{Name: "version.go"})
+
+	if issues, _ := lint(t, document(def)); len(issues) != 0 {
+		t.Errorf("reported %#v on a main package", issues)
+	}
+}
+
 func TestLinter_Lint_PackageDoc(t *testing.T) {
 	pkg := model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"}
 
