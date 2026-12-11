@@ -45,9 +45,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 	var results Results
 
 	policy := l.Comments
-	if policy.Unset() {
-		return results, nil
-	}
 
 	for _, def := range root.Packages {
 		if err := ctx.Err(); err != nil {
@@ -66,7 +63,6 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		exported := 0
 		for _, decls := range []model.DeclarationList{def.Types, def.Funcs, def.Consts, def.Vars} {
 			switch policy.Exported {
-			case "":
 			case comments.ExportedNone:
 				found = append(found, noneResults(def.Package, decls, generated)...)
 			case comments.ExportedMarkdown:
@@ -76,7 +72,7 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 				exported += countExported(decls, generated, policy)
 				found = append(found, check(def.Package, decls, generated, l.Brevity, policy)...)
 			}
-			if policy.Exported != comments.ExportedNone && policy.Unexported != "" {
+			if policy.Exported != comments.ExportedNone {
 				hidden = append(hidden, unexported(def.Package, decls, generated, policy)...)
 			}
 		}
@@ -85,7 +81,7 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		}
 
 		metric := results.count(def.Package, exported)
-		if policy.Exported != "" && policy.Exported != comments.ExportedNone {
+		if policy.Exported != comments.ExportedNone {
 			metric.Documented = exported - documentedShort(found)
 		}
 		for _, result := range append(found, hidden...) {

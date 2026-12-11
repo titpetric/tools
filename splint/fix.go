@@ -197,6 +197,7 @@ func configure(selected []model.Linter, cfg *config, root *model.DocumentRoot) e
 			}
 		case *godoc.Linter:
 			policy := rules.Comments.Policy()
+			policy.Defaults()
 			rule.Brevity = rules.Godoc.Brevity || policy.OneLine()
 			rule.Comments = policy
 		case *filecheck.Linter:

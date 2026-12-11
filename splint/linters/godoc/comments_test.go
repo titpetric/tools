@@ -68,18 +68,6 @@ func TestLinterMarkdown(t *testing.T) {
 	assert.Equal(t, godoc.RuleMarkdown, issues[0].Rule)
 }
 
-func TestLinterWithoutAPolicy(t *testing.T) {
-	pkg := model.Package{Package: "x", Path: "./x"}
-	root := document(pkg, model.DeclarationList{
-		{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 3},
-		{Kind: model.FuncKind, Name: "close", File: "x.go", Line: 8, Doc: "close releases it."},
-	}, nil)
-
-	linter := godoc.New()
-	linter.Comments = comments.Policy{}
-	assert.Empty(t, lintWith(t, linter, root))
-}
-
 func TestLinterUnexportedPolicy(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "./x"}
 	root := document(pkg, model.DeclarationList{
