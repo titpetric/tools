@@ -144,32 +144,80 @@ func trimOneLine(lines []string) []string {
 		return lines
 	}
 
-	var out []string
-	prose, fenced := false, false
+	var out, pending []string
+	fenced, done := false, false
+	flush := func() {
+		if len(pending) == 0 {
+			return
+		}
+		out = append(out, joinProse(pending))
+		pending = nil
+		done = true
+	}
+
 	for _, line := range lines {
 		text := commentText(line)
 		switch {
-		case text == "":
-			out = append(out, line)
-		case commentIsDirective(line):
-			out = append(out, line)
-		case indentedExample(text):
-			out = append(out, line)
-		case fence(text):
-			fenced = !fenced
-			out = append(out, line)
 		case fenced:
 			out = append(out, line)
-		case !prose:
-			prose = true
+			if fence(text) {
+				fenced = false
+			}
+		case text == "":
+			flush()
 			out = append(out, line)
+		case commentIsDirective(line), indentedExample(text):
+			flush()
+			out = append(out, line)
+		case fence(text):
+			flush()
+			fenced = true
+			out = append(out, line)
+		case done:
+		default:
+			pending = append(pending, line)
+			if endsSentence(text) {
+				flush()
+			}
 		}
 	}
+	flush()
 
 	for len(out) > 0 && commentText(out[len(out)-1]) == "" {
 		out = out[:len(out)-1]
 	}
 	return out
+}
+
+func joinProse(lines []string) string {
+	parts := make([]string, 0, len(lines))
+	for _, line := range lines {
+		parts = append(parts, commentText(line))
+	}
+	return commentPrefix(lines[0]) + strings.Join(parts, " ")
+}
+
+func commentPrefix(line string) string {
+	i := strings.Index(line, "//")
+	if i < 0 {
+		return ""
+	}
+	i += 2
+	if i < len(line) && line[i] == ' ' {
+		i++
+	}
+	return line[:i]
+}
+
+func endsSentence(text string) bool {
+	if text == "" {
+		return false
+	}
+	switch text[len(text)-1] {
+	case '.', '!', '?', '`':
+		return true
+	}
+	return false
 }
 
 func keepDirectives(lines []string) []string {

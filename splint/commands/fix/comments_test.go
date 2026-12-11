@@ -232,6 +232,28 @@ func Open() {}
 	assert.Contains(t, out, "//line generated.go:1")
 }
 
+func TestTrimOneLineJoinsToTheSentenceEnd(t *testing.T) {
+	lines := []string{
+		"// RegisterSessionRoot installs the session classes with disk storage",
+		"// rooted at dir. A nil root keeps the memory store.",
+		"//",
+		"// The rest is dropped.",
+	}
+
+	assert.Equal(t, []string{
+		"// RegisterSessionRoot installs the session classes with disk storage rooted at dir. A nil root keeps the memory store.",
+	}, trimOneLine(lines))
+}
+
+func TestTrimOneLineKeepsACompleteLine(t *testing.T) {
+	lines := []string{
+		"// Open reads the file.",
+		"// It returns the bytes.",
+	}
+
+	assert.Equal(t, []string{"// Open reads the file."}, trimOneLine(lines))
+}
+
 func TestApplyFileComments(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "x.go")
 	require.NoError(t, os.WriteFile(path, []byte("package x\n\n// open reads.\n// It returns.\nfunc open() {}\n"), 0o644))
