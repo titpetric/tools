@@ -22,11 +22,17 @@ func TestUnexported(t *testing.T) {
 	assert.Equal(t, "delete", string(comments.UnexportedDelete))
 }
 
+func TestTestFiles(t *testing.T) {
+	assert.Equal(t, "keep", string(comments.TestFilesKeep))
+	assert.Equal(t, "none", string(comments.TestFilesNone))
+}
+
 func TestPolicy(t *testing.T) {
 	policy := comments.Default()
 	require.NoError(t, policy.Validate())
 	assert.Equal(t, comments.ExportedGodoc, policy.Exported)
 	assert.Equal(t, comments.UnexportedKeep, policy.Unexported)
+	assert.Equal(t, comments.TestFilesKeep, policy.TestFiles)
 	assert.False(t, policy.Tests)
 }
 
@@ -34,6 +40,7 @@ func TestDefault(t *testing.T) {
 	assert.Equal(t, comments.Policy{
 		Exported:   comments.ExportedGodoc,
 		Unexported: comments.UnexportedKeep,
+		TestFiles:  comments.TestFilesKeep,
 	}, comments.Default())
 }
 
@@ -42,10 +49,11 @@ func TestPolicy_Defaults(t *testing.T) {
 	policy.Defaults()
 	assert.Equal(t, comments.Default(), policy)
 
-	policy = comments.Policy{Exported: comments.ExportedNone, Unexported: comments.UnexportedDelete}
+	policy = comments.Policy{Exported: comments.ExportedNone, Unexported: comments.UnexportedDelete, TestFiles: comments.TestFilesNone}
 	policy.Defaults()
 	assert.Equal(t, comments.ExportedNone, policy.Exported)
 	assert.Equal(t, comments.UnexportedDelete, policy.Unexported)
+	assert.Equal(t, comments.TestFilesNone, policy.TestFiles)
 }
 
 func TestPolicy_Validate(t *testing.T) {
@@ -53,6 +61,7 @@ func TestPolicy_Validate(t *testing.T) {
 		{},
 		{Exported: comments.ExportedGodoc},
 		{Unexported: comments.UnexportedDelete},
+		{TestFiles: comments.TestFilesNone},
 		comments.Default(),
 		{Exported: comments.ExportedNone, Unexported: comments.UnexportedDelete},
 		{Exported: comments.ExportedMarkdown, Unexported: comments.UnexportedOneLine},
@@ -72,8 +81,10 @@ func TestPolicy_Validate(t *testing.T) {
 func TestPolicy_Unset(t *testing.T) {
 	assert.True(t, comments.Policy{}.Unset())
 	assert.True(t, comments.Policy{Tests: true}.Unset())
+	assert.True(t, comments.Policy{TestFiles: comments.TestFilesKeep}.Unset())
 	assert.False(t, comments.Policy{Exported: comments.ExportedGodoc}.Unset())
 	assert.False(t, comments.Policy{Unexported: comments.UnexportedDelete}.Unset())
+	assert.False(t, comments.Policy{TestFiles: comments.TestFilesNone}.Unset())
 }
 
 func TestPolicy_DeletesAll(t *testing.T) {

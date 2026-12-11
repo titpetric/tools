@@ -38,23 +38,31 @@ func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
 	}
 
 	for _, def := range root.Packages {
-		if def.Package.Package == "main" && !policy.DeletesAll() {
+		if def.Package.Package == "main" && !policy.DeletesAll() && policy.TestFiles != comments.TestFilesNone {
 			continue
 		}
 		generated := generatedFiles(def)
 
-		if policy.DeletesAll() {
-			for _, file := range def.Files {
-				if file.Generated || (file.Test && !policy.Tests) {
-					continue
-				}
-				path := filepath.Join(root.Root, filepath.FromSlash(packageDir(def.Package.Path)), file.Name)
-				fileFix(path, name(root, path)).DeleteComments = true
+		for _, file := range def.Files {
+			if file.Generated {
+				continue
 			}
+			deleteAll := policy.DeletesAll() && (!file.Test || policy.Tests)
+			deleteAll = deleteAll || (policy.TestFiles == comments.TestFilesNone && file.Test)
+			if !deleteAll {
+				continue
+			}
+			path := filepath.Join(root.Root, filepath.FromSlash(packageDir(def.Package.Path)), file.Name)
+			fileFix(path, name(root, path)).DeleteComments = true
+		}
+		if policy.DeletesAll() {
 			continue
 		}
 
 		for _, decl := range def.Order() {
+			if def.Package.Package == "main" && !decl.IsTestScope() {
+				continue
+			}
 			if generated[decl.File] || !policy.Includes(decl) {
 				continue
 			}

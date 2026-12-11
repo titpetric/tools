@@ -57,6 +57,17 @@ func commentResult(pkg model.Package, file string, line int, kind model.Declarat
 	}
 }
 
+func testFileResults(pkg model.Package, decls model.DeclarationList, generated map[string]bool) []Result {
+	var results []Result
+	for _, decl := range decls {
+		if !decl.IsTestScope() || generated[decl.File] || strings.TrimSpace(decl.Doc) == "" {
+			continue
+		}
+		results = append(results, result(pkg, decl, RuleNone, "comments are not allowed in a test file; delete it"))
+	}
+	return results
+}
+
 func markdownResults(pkg model.Package, decls model.DeclarationList, generated map[string]bool, policy comments.Policy) []Result {
 	var results []Result
 	for _, block := range blocks(decls, generated, policy) {

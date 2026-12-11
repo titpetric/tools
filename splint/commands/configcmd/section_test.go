@@ -20,7 +20,7 @@ func TestSections(t *testing.T) {
 			seen[f.key] = true
 		}
 	}
-	assert.Len(t, seen, 23)
+	assert.Len(t, seen, 24)
 }
 
 func TestSectionsApply(t *testing.T) {

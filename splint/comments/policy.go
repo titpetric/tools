@@ -27,16 +27,26 @@ const (
 	UnexportedDelete Unexported = "delete"
 )
 
+type TestFiles string
+
+const (
+	TestFilesKeep TestFiles = "keep"
+
+	TestFilesNone TestFiles = "none"
+)
+
 type Policy struct {
 	Exported Exported
 
 	Unexported Unexported
 
+	TestFiles TestFiles
+
 	Tests bool
 }
 
 func Default() Policy {
-	return Policy{Exported: ExportedGodoc, Unexported: UnexportedKeep}
+	return Policy{Exported: ExportedGodoc, Unexported: UnexportedKeep, TestFiles: TestFilesKeep}
 }
 
 func (p *Policy) Defaults() {
@@ -45,6 +55,9 @@ func (p *Policy) Defaults() {
 	}
 	if p.Unexported == "" {
 		p.Unexported = UnexportedKeep
+	}
+	if p.TestFiles == "" {
+		p.TestFiles = TestFilesKeep
 	}
 }
 
@@ -61,11 +74,17 @@ func (p Policy) Validate() error {
 		return fmt.Errorf("comments.unexported is %q, which is not keep, one-line or delete", p.Unexported)
 	}
 
+	switch p.TestFiles {
+	case "", TestFilesKeep, TestFilesNone:
+	default:
+		return fmt.Errorf("comments.test-files is %q, which is not keep or none", p.TestFiles)
+	}
+
 	return nil
 }
 
 func (p Policy) Unset() bool {
-	return p.Exported == "" && p.Unexported == ""
+	return p.Exported == "" && p.Unexported == "" && (p.TestFiles == "" || p.TestFiles == TestFilesKeep)
 }
 
 func (p Policy) DeletesAll() bool {

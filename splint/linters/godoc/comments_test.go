@@ -68,6 +68,23 @@ func TestLinterMarkdown(t *testing.T) {
 	assert.Equal(t, godoc.RuleMarkdown, issues[0].Rule)
 }
 
+func TestLinterTestFilesNone(t *testing.T) {
+	pkg := model.Package{Package: "x", Path: "./x", TestPackage: true}
+	root := document(pkg, model.DeclarationList{
+		{Kind: model.FuncKind, Name: "TestOpen", File: "x_test.go", Line: 3, Doc: "TestOpen checks."},
+		{Kind: model.FuncKind, Name: "helper", File: "x_test.go", Line: 8, Doc: "helper checks."},
+	}, nil)
+
+	linter := godoc.New()
+	linter.Comments.TestFiles = comments.TestFilesNone
+
+	issues := lintWith(t, linter, root)
+	require.Len(t, issues, 2)
+	for _, issue := range issues {
+		assert.Equal(t, godoc.RuleNone, issue.Rule)
+	}
+}
+
 func TestLinterUnexportedPolicy(t *testing.T) {
 	pkg := model.Package{Package: "x", Path: "./x"}
 	root := document(pkg, model.DeclarationList{

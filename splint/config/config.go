@@ -103,6 +103,8 @@ type Comments struct {
 
 	Unexported string `yaml:"unexported,omitempty"`
 
+	TestFiles string `yaml:"test-files,omitempty"`
+
 	Tests bool `yaml:"tests,omitempty"`
 }
 
@@ -110,6 +112,7 @@ func (c Comments) Policy() comments.Policy {
 	return comments.Policy{
 		Exported:   comments.Exported(c.Exported),
 		Unexported: comments.Unexported(c.Unexported),
+		TestFiles:  comments.TestFiles(c.TestFiles),
 		Tests:      c.Tests,
 	}
 }

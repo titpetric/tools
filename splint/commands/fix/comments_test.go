@@ -56,6 +56,23 @@ func TestPlan_AddCommentsUnset(t *testing.T) {
 	assert.Empty(t, plan.Files)
 }
 
+func TestPlan_AddCommentsTestFilesNone(t *testing.T) {
+	root := &model.DocumentRoot{
+		Root: "/tree",
+		Packages: model.DefinitionList{{
+			Package: model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
+			Files:   model.FileList{{Name: "x.go"}, {Name: "x_test.go", Test: true}},
+		}},
+	}
+
+	plan := &Plan{}
+	plan.AddComments(root, comments.Policy{TestFiles: comments.TestFilesNone})
+
+	require.Len(t, plan.Files, 1)
+	assert.Equal(t, "x/x_test.go", plan.Files[0].Name)
+	assert.True(t, plan.Files[0].DeleteComments)
+}
+
 func TestPlan_AddCommentsDeletesAll(t *testing.T) {
 	root := &model.DocumentRoot{
 		Root: "/tree",

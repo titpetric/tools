@@ -53,7 +53,7 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		if def.Package.Package == "main" && policy.Exported != comments.ExportedNone {
 			continue
 		}
-		if def.Package.TestPackage && !policy.Tests {
+		if def.Package.TestPackage && !policy.Tests && policy.TestFiles != comments.TestFilesNone {
 			continue
 		}
 
@@ -78,6 +78,11 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		}
 		if policy.Exported == comments.ExportedNone {
 			found = append(found, noneFileResults(def.Package, def, generated)...)
+		}
+		if policy.TestFiles == comments.TestFilesNone && policy.Exported != comments.ExportedNone {
+			for _, decls := range []model.DeclarationList{def.Types, def.Funcs, def.Consts, def.Vars} {
+				found = append(found, testFileResults(def.Package, decls, generated)...)
+			}
 		}
 
 		metric := results.count(def.Package, exported)
