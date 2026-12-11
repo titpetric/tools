@@ -30,6 +30,6 @@ func TestSectionsApply(t *testing.T) {
 			require.NoError(t, f.apply(cfg, f.state(cfg)), f.key)
 		}
 	}
-	assert.Equal(t, "godoc", cfg.Comments.Exported)
-	assert.Equal(t, "keep", cfg.Comments.Unexported)
+	assert.Equal(t, "", cfg.Comments.Exported)
+	assert.Equal(t, "", cfg.Comments.Unexported)
 }

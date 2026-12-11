@@ -20,7 +20,7 @@ type CommentFix struct {
 }
 
 func (p *Plan) AddComments(root *model.DocumentRoot, policy comments.Policy) {
-	if root == nil {
+	if root == nil || policy.Unset() {
 		return
 	}
 

@@ -38,6 +38,24 @@ func TestPlan_AddComments(t *testing.T) {
 	assert.Equal(t, CommentFix{From: 3, To: 4, Mode: comments.UnexportedOneLine}, plan.Files[0].CommentFixes[0])
 }
 
+func TestPlan_AddCommentsUnset(t *testing.T) {
+	root := &model.DocumentRoot{
+		Root: "/tree",
+		Packages: model.DefinitionList{{
+			Package: model.Package{Package: "x", ImportPath: "example.com/x", Path: "./x"},
+			Files:   model.FileList{{Name: "x.go"}},
+			Funcs: model.DeclarationList{
+				{Kind: model.FuncKind, Name: "Open", File: "x.go", Line: 5, Doc: "Open reads.\nIt returns.", DocLine: 3, DocEndLine: 4, Complexity: &model.Complexity{Lines: 3}},
+			},
+		}},
+	}
+
+	plan := &Plan{}
+	plan.AddComments(root, comments.Policy{})
+
+	assert.Empty(t, plan.Files)
+}
+
 func TestPlan_AddCommentsDeletesAll(t *testing.T) {
 	root := &model.DocumentRoot{
 		Root: "/tree",

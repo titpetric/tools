@@ -44,14 +44,19 @@ func (l *Linter) Name() string {
 func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.LintReport, error) {
 	var results Results
 
+	policy := l.Comments
+	if policy.Unset() {
+		return results, nil
+	}
+
 	for _, def := range root.Packages {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if def.Package.Package == "main" && l.Comments.Exported != comments.ExportedNone {
+		if def.Package.Package == "main" && policy.Exported != comments.ExportedNone {
 			continue
 		}
-		if def.Package.TestPackage && !l.Comments.Tests {
+		if def.Package.TestPackage && !policy.Tests {
 			continue
 		}
 
@@ -60,26 +65,27 @@ func (l *Linter) Lint(ctx context.Context, root *model.DocumentRoot) (model.Lint
 		var found, hidden []Result
 		exported := 0
 		for _, decls := range []model.DeclarationList{def.Types, def.Funcs, def.Consts, def.Vars} {
-			switch l.Comments.Exported {
+			switch policy.Exported {
+			case "":
 			case comments.ExportedNone:
 				found = append(found, noneResults(def.Package, decls, generated)...)
 			case comments.ExportedMarkdown:
-				exported += countExported(decls, generated, l.Comments)
-				found = append(found, markdownResults(def.Package, decls, generated, l.Comments)...)
+				exported += countExported(decls, generated, policy)
+				found = append(found, markdownResults(def.Package, decls, generated, policy)...)
 			default:
-				exported += countExported(decls, generated, l.Comments)
-				found = append(found, check(def.Package, decls, generated, l.Brevity, l.Comments)...)
+				exported += countExported(decls, generated, policy)
+				found = append(found, check(def.Package, decls, generated, l.Brevity, policy)...)
 			}
-			if l.Comments.Exported != comments.ExportedNone {
-				hidden = append(hidden, unexported(def.Package, decls, generated, l.Comments)...)
+			if policy.Exported != comments.ExportedNone && policy.Unexported != "" {
+				hidden = append(hidden, unexported(def.Package, decls, generated, policy)...)
 			}
 		}
-		if l.Comments.Exported == comments.ExportedNone {
+		if policy.Exported == comments.ExportedNone {
 			found = append(found, noneFileResults(def.Package, def, generated)...)
 		}
 
 		metric := results.count(def.Package, exported)
-		if l.Comments.Exported != comments.ExportedNone {
+		if policy.Exported != "" && policy.Exported != comments.ExportedNone {
 			metric.Documented = exported - documentedShort(found)
 		}
 		for _, result := range append(found, hidden...) {

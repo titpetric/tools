@@ -107,13 +107,11 @@ type Comments struct {
 }
 
 func (c Comments) Policy() comments.Policy {
-	policy := comments.Policy{
+	return comments.Policy{
 		Exported:   comments.Exported(c.Exported),
 		Unexported: comments.Unexported(c.Unexported),
 		Tests:      c.Tests,
 	}
-	policy.Defaults()
-	return policy
 }
 
 type Pairing struct {
@@ -135,10 +133,6 @@ func Default() *Config {
 			Pollution: Pollution{PerPackage: 2, FileShare: 0.5, IncludeTests: &yes, Ignore: slices.Clone(imports.DefaultIgnore)},
 		},
 		Filecheck: Filecheck{MaxLines: filecheck.DefaultMaxLines},
-		Comments: Comments{
-			Exported:   string(comments.ExportedGodoc),
-			Unexported: string(comments.UnexportedKeep),
-		},
 	}
 }
 

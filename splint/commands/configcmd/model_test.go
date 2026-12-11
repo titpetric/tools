@@ -71,10 +71,10 @@ func TestModel_CycleEnum(t *testing.T) {
 	m.focusField(fieldIndex(t, m, "comments.exported"))
 
 	m, _ = press(m, special(tea.KeyRight))
-	assert.Equal(t, "none", stateOf(t, m, "comments.exported").text)
+	assert.Equal(t, "godoc", stateOf(t, m, "comments.exported").text)
 
 	m, _ = press(m, special(tea.KeyLeft))
-	assert.Equal(t, "godoc", stateOf(t, m, "comments.exported").text)
+	assert.Equal(t, "", stateOf(t, m, "comments.exported").text)
 }
 
 func TestModel_EditList(t *testing.T) {
@@ -125,6 +125,7 @@ func TestModel_Save(t *testing.T) {
 
 	m := newModel(cfg, dir, path, raw)
 	m.focusField(fieldIndex(t, m, "comments.exported"))
+	m, _ = press(m, special(tea.KeyRight))
 	m, _ = press(m, special(tea.KeyRight))
 
 	saved, cmd := m.save()

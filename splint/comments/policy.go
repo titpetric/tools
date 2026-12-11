@@ -50,18 +50,22 @@ func (p *Policy) Defaults() {
 
 func (p Policy) Validate() error {
 	switch p.Exported {
-	case ExportedGodoc, ExportedNone, ExportedMarkdown:
+	case "", ExportedGodoc, ExportedNone, ExportedMarkdown:
 	default:
 		return fmt.Errorf("comments.exported is %q, which is not godoc, none or markdown", p.Exported)
 	}
 
 	switch p.Unexported {
-	case UnexportedKeep, UnexportedOneLine, UnexportedDelete:
+	case "", UnexportedKeep, UnexportedOneLine, UnexportedDelete:
 	default:
 		return fmt.Errorf("comments.unexported is %q, which is not keep, one-line or delete", p.Unexported)
 	}
 
 	return nil
+}
+
+func (p Policy) Unset() bool {
+	return p.Exported == "" && p.Unexported == ""
 }
 
 func (p Policy) DeletesAll() bool {

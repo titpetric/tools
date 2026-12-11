@@ -50,6 +50,9 @@ func TestPolicy_Defaults(t *testing.T) {
 
 func TestPolicy_Validate(t *testing.T) {
 	for _, policy := range []comments.Policy{
+		{},
+		{Exported: comments.ExportedGodoc},
+		{Unexported: comments.UnexportedDelete},
 		comments.Default(),
 		{Exported: comments.ExportedNone, Unexported: comments.UnexportedDelete},
 		{Exported: comments.ExportedMarkdown, Unexported: comments.UnexportedOneLine},
@@ -64,6 +67,13 @@ func TestPolicy_Validate(t *testing.T) {
 	err = comments.Policy{Exported: comments.ExportedGodoc, Unexported: "other"}.Validate()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "comments.unexported")
+}
+
+func TestPolicy_Unset(t *testing.T) {
+	assert.True(t, comments.Policy{}.Unset())
+	assert.True(t, comments.Policy{Tests: true}.Unset())
+	assert.False(t, comments.Policy{Exported: comments.ExportedGodoc}.Unset())
+	assert.False(t, comments.Policy{Unexported: comments.UnexportedDelete}.Unset())
 }
 
 func TestPolicy_DeletesAll(t *testing.T) {

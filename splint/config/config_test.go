@@ -288,10 +288,13 @@ func TestComments(t *testing.T) {
 func TestComments_Policy(t *testing.T) {
 	cfg, err := config.Load(t.TempDir())
 	require.NoError(t, err)
-	assert.Equal(t, comments.Policy{
-		Exported:   comments.ExportedGodoc,
-		Unexported: comments.UnexportedKeep,
-	}, cfg.Comments.Policy())
+	assert.Equal(t, comments.Policy{}, cfg.Comments.Policy())
+
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(config.Path(dir), []byte("comments:\n  unexported: delete\n"), 0o644))
+	cfg, err = config.Load(dir)
+	require.NoError(t, err)
+	assert.Equal(t, comments.Policy{Unexported: comments.UnexportedDelete}, cfg.Comments.Policy())
 }
 
 func TestLoadCommentsRefusesAnUnknownStyle(t *testing.T) {

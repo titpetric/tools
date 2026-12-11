@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 
 	settings "github.com/titpetric/tools/splint/config"
@@ -17,7 +18,7 @@ func TestView(t *testing.T) {
 	assert.Contains(t, out, "splint config")
 	assert.Contains(t, out, "Comments")
 	assert.Contains(t, out, "Exported")
-	assert.Contains(t, out, "godoc")
+	assert.Contains(t, out, "Leave exported comments alone")
 	assert.Contains(t, out, "╭")
 	assert.Contains(t, out, "╰")
 	assert.Contains(t, out, "\033[")
@@ -27,6 +28,7 @@ func TestViewEnumDescription(t *testing.T) {
 	m := newModel(settings.Default(), t.TempDir(), ".splint.yml", nil)
 	m.height = 100
 	m.focusField(fieldIndex(t, m, "comments.exported"))
+	m, _ = press(m, special(tea.KeyRight))
 
 	assert.Contains(t, m.render(), "Opens on the symbol, one line")
 }

@@ -1,0 +1,3 @@
+comments:
+  exported: godoc
+  unexported: keep
