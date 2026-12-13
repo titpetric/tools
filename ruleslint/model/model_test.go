@@ -42,6 +42,13 @@ func TestConfig(t *testing.T) {
 	}
 }
 
+func TestSkip(t *testing.T) {
+	dir := &Dir{Pattern: "stdlib/ps/bindings", Skips: []Skip{{Pattern: "*_test.go", Line: 3}}}
+	if got := dir.Skips[0]; got.Pattern != "*_test.go" || got.Line != 3 {
+		t.Fatalf("skip %+v", got)
+	}
+}
+
 func TestRule_Key(t *testing.T) {
 	for _, test := range []struct {
 		rule Rule

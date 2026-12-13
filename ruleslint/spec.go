@@ -28,7 +28,10 @@ that is absent.
 
 A "dir <pattern>" block names every path of the directory: one no line of the
 block matches fails the run. A "..." line takes the rest of them. The "dir"
-block with no pattern describes the tree root and checks the paths it names.`,
+block with no pattern describes the tree root and checks the paths it names.
+
+A "skip <pattern>" line takes paths out of the block before its rules run. A
+matched file takes no rule, and a matched directory takes everything under it.`,
 		Flags: fs,
 		Examples: []example{
 			{"ruleslint", "check the tree against .ruleslint.conf of the current directory"},

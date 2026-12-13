@@ -95,6 +95,45 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseSkipsPaths(t *testing.T) {
+	src := `ruleslint {
+  dir stdlib/ps/bindings {
+    skip *_test.go
+    skip vendor
+    ps.go
+  }
+}
+`
+	cfg, err := Parse("skip.conf", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := cfg.Dirs[0]
+	if len(dir.Skips) != 2 {
+		t.Fatalf("skips %+v, want two", dir.Skips)
+	}
+	if dir.Skips[0].Pattern != "*_test.go" || dir.Skips[0].Line != 3 {
+		t.Errorf("skip %+v, want the first pattern at line 3", dir.Skips[0])
+	}
+	if dir.Skips[1].Pattern != "vendor" || dir.Skips[1].Line != 4 {
+		t.Errorf("skip %+v, want the second pattern at line 4", dir.Skips[1])
+	}
+	if len(dir.Entries) != 1 || dir.Entries[0].Pattern != "ps.go" {
+		t.Errorf("entries %+v, want the path after the skips", dir.Entries)
+	}
+}
+
+func TestParseRefusesABrokenSkip(t *testing.T) {
+	_, err := Parse("bad.conf", []byte("ruleslint {\n  dir a {\n    skip\n  }\n}\n"))
+	if err == nil || !strings.Contains(err.Error(), `"skip" takes a pattern`) {
+		t.Errorf("an empty skip parsed: %v", err)
+	}
+	_, err = Parse("bad.conf", []byte("ruleslint {\n  dir a {\n    skip *_test.go {\n    }\n  }\n}\n"))
+	if err == nil || !strings.Contains(err.Error(), `"skip <pattern>" takes a pattern and no block`) {
+		t.Errorf("a skip block parsed: %v", err)
+	}
+}
+
 // TestParseRootPath covers a path pattern written at the root, outside a dir block.
 func TestParseRootPath(t *testing.T) {
 	src := `ruleslint {

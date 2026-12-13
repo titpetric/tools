@@ -47,6 +47,17 @@ A `dir <pattern>` block names the paths of a directory. A bare line is a path th
 
 A `{name}` nothing binds checks the paths that match and requires none. A `?` before a dir pattern takes a directory that may be absent. The `dir` block with no pattern describes the tree root and checks the paths it names.
 
+A `skip <pattern>` line takes paths out of a dir block before its rules run. The pattern is relative to the directory, takes the same wildcards, and names a file or a directory. A skipped directory takes everything under it. A skipped file takes no rule and counts as absent from the block: it is not reported unnamed, and it does not satisfy a path the block requires.
+
+```
+  dir stdlib/ps/bindings {
+    skip *_test.go
+    *.go {
+      require 'func init()'
+    }
+  }
+```
+
 ## Use
 
 ```

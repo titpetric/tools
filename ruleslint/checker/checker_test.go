@@ -238,6 +238,99 @@ func TestRunner_RunRefusesTheTextOfADirectory(t *testing.T) {
 	}
 }
 
+func TestRunner_RunSkipsAFile(t *testing.T) {
+	root := tree(t, map[string]string{
+		"bindings/ps.go":      "package bindings",
+		"bindings/ps_test.go": "package bindings_test",
+	})
+	src := `ruleslint {
+ dir bindings {
+  skip *_test.go
+  *.go {
+   require 'package bindings$'
+  }
+ }
+}
+`
+	checks, err := Runner{Root: root}.Run(parse(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fails(checks); got != nil {
+		t.Errorf("a skipped file failed: %v", got)
+	}
+	for _, one := range checks {
+		if strings.HasSuffix(one.Path, "_test.go") {
+			t.Errorf("a skipped file was checked: %+v", one)
+		}
+	}
+	if len(checks) != 2 {
+		t.Errorf("%d checks, want the path and its rule", len(checks))
+	}
+}
+
+func TestRunner_RunSkipsADirectory(t *testing.T) {
+	root := tree(t, map[string]string{
+		"bindings/ps.go":          "package bindings",
+		"bindings/vendor/http.go": "package http",
+	})
+	src := `ruleslint {
+ dir bindings {
+  skip vendor
+  ps.go
+ }
+}
+`
+	checks, err := Runner{Root: root}.Run(parse(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fails(checks); got != nil {
+		t.Errorf("a skipped directory failed: %v", got)
+	}
+}
+
+func TestRunner_RunSkipsAPathFromAMissingCheck(t *testing.T) {
+	root := tree(t, map[string]string{"bindings/ps_test.go": "package bindings_test"})
+	src := `ruleslint {
+ dir bindings {
+  skip *_test.go
+  *.go
+ }
+}
+`
+	checks, err := Runner{Root: root}.Run(parse(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"bindings: missing *.go"}
+	if got := fails(checks); !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// TestRunner_RunSkipsABoundPath covers a skip pattern over a dir placeholder.
+func TestRunner_RunSkipsABoundPath(t *testing.T) {
+	root := tree(t, map[string]string{
+		"modules/login/index.php":      "<?php",
+		"modules/login/login_test.php": "<?php",
+	})
+	src := `ruleslint {
+ dir modules/{module} {
+  skip {module}_test.php
+  ...
+ }
+}
+`
+	checks, err := Runner{Root: root}.Run(parse(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fails(checks); got != nil {
+		t.Errorf("a bound skip failed: %v", got)
+	}
+}
+
 func TestRunner_RunRefusesARootThatIsNoTree(t *testing.T) {
 	root := tree(t, map[string]string{"index.php": ""})
 	if _, err := (Runner{Root: filepath.Join(root, "index.php")}).Run(parse(t, "ruleslint {\n}\n")); err == nil {

@@ -29,6 +29,7 @@ const (
 	keyName    = "name"
 	keyRequire = "require"
 	keyDeny    = "deny"
+	keySkip    = "skip"
 )
 
 // The marks a path takes: may be absent, and stands for the paths none names.
@@ -46,10 +47,7 @@ func ParseFile(path string) (*model.Config, error) {
 	return Parse(path, src)
 }
 
-// Parse reads src as the rule file named name.
-//
-// Every fault of the file is reported, not the first: the error joins one
-// "name:line: message" per fault.
+// Parse reads src as the rule file named name, joining one "name:line: message" per fault.
 func Parse(name string, src []byte) (*model.Config, error) {
 	p := &parser{name: name, cfg: &model.Config{}}
 	for i, raw := range strings.Split(string(src), "\n") {
@@ -106,6 +104,11 @@ func (p *parser) push(n int, head string) {
 	case top.kind == kindRoot:
 		p.pushTop(n, head)
 	case top.kind == kindDir:
+		if head == keySkip || strings.HasPrefix(head, keySkip+" ") {
+			p.errorf(n, "%q takes a pattern and no block", "skip <pattern>")
+			p.stack = append(p.stack, &block{kind: kindSkip, line: n})
+			return
+		}
 		entry := newEntry(n, head)
 		top.dir.Entries = append(top.dir.Entries, entry)
 		p.stack = append(p.stack, &block{kind: kindEntry, line: n, entry: entry})
@@ -191,11 +194,23 @@ func (p *parser) path(n int, dir *model.Dir, line string) {
 	switch stmt, _, ok := statement(line); {
 	case line == markRest:
 		dir.Rest = true
+	case line == keySkip || strings.HasPrefix(line, keySkip+" "):
+		p.skip(n, dir, line)
 	case ok && (stmt == keyRequire || stmt == keyDeny):
 		p.errorf(n, "%q stands in a block under a path, not in a %s block", stmt, kindDir)
 	default:
 		dir.Entries = append(dir.Entries, newEntry(n, line))
 	}
+}
+
+// skip stores one "skip <pattern>" line of a dir block.
+func (p *parser) skip(n int, dir *model.Dir, line string) {
+	pattern := strings.TrimSpace(strings.TrimPrefix(line, keySkip))
+	if pattern == "" {
+		p.errorf(n, "%q takes a pattern, write %q", keySkip, "skip <pattern>")
+		return
+	}
+	dir.Skips = append(dir.Skips, model.Skip{Pattern: pattern, Line: n})
 }
 
 // rule stores one statement of an entry block: require or deny, and its text.

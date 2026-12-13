@@ -17,6 +17,14 @@ type Dir struct {
 	Optional bool // the "?" prefix: an absent directory fails no check
 	Rest     bool // the "..." line: a path no entry names passes
 	Entries  []*Entry
+	Skips    []Skip // paths the block takes out of its input
+}
+
+// Skip names paths a dir block ignores: a matched file takes no rule, and a
+// matched directory takes everything under it.
+type Skip struct {
+	Pattern string
+	Line    int
 }
 
 // Entry holds one path pattern of a dir block and the rules written under it.
