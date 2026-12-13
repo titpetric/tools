@@ -3,9 +3,13 @@ tasks:
   update:
     desc: "Set the go version and update dependencies for every module"
     cmds:
-      - find . -mindepth 2 -maxdepth 2 -name go.mod | xargs -n1 dirname | xargs -I{} sh -xc 'cd {} && go mod edit -go=1.27.0 && go get -u ./... && go mod tidy'
+      - for: module in $(find . -mindepth 2 -maxdepth 2 -name go.mod | xargs -n1 dirname)
+        dir: ${{ module }}
+        run: go mod edit -go=1.27.0 && go get -u ./... && go mod tidy
 
   list:
     desc: "Print the module folders"
+    passthru: true
     cmds:
-      - find . -mindepth 2 -maxdepth 2 -type f -name go.mod | xargs -n1 dirname
+      - for: module in $(find . -mindepth 2 -maxdepth 2 -type f -name go.mod | xargs -n1 dirname)
+        run: echo ${{ module }}
