@@ -56,22 +56,21 @@ func (r Runner) dir(block *model.Dir) model.Checks {
 
 	var checks model.Checks
 	for _, one := range dirs {
-		skip := r.skips(block, one)
 		for _, entry := range block.Entries {
-			checks = append(checks, r.entry(entry, one, skip)...)
+			checks = append(checks, r.entry(entry, one)...)
 		}
-		checks = append(checks, r.unnamed(block, one, skip)...)
+		checks = append(checks, r.unnamed(block, one)...)
 	}
 	return checks
 }
 
-// skips resolves the paths a dir block ignores under parent.
-func (r Runner) skips(block *model.Dir, parent match) map[string]bool {
-	if len(block.Skips) == 0 {
+// skips resolves the paths an entry ignores under parent.
+func (r Runner) skips(entry *model.Entry, parent match) map[string]bool {
+	if len(entry.Skips) == 0 {
 		return nil
 	}
 	set := make(map[string]bool)
-	for _, skip := range block.Skips {
+	for _, skip := range entry.Skips {
 		for _, one := range expand(r.Root, parent.path, skip.Pattern, parent.binds) {
 			set[one.path] = true
 		}
@@ -91,7 +90,7 @@ func skippedPath(set map[string]bool, p string) bool {
 }
 
 // unnamed reports the paths of a directory no entry of its block names.
-func (r Runner) unnamed(block *model.Dir, parent match, skip map[string]bool) model.Checks {
+func (r Runner) unnamed(block *model.Dir, parent match) model.Checks {
 	if block.Pattern == "" || block.Rest {
 		return nil
 	}
@@ -109,14 +108,10 @@ func (r Runner) unnamed(block *model.Dir, parent match, skip map[string]bool) mo
 
 	var checks model.Checks
 	for _, one := range entries {
-		rel := path.Join(parent.path, one.Name())
-		if skippedPath(skip, rel) {
-			continue
-		}
 		if !named[one.Name()] {
 			checks = append(checks, model.Check{
 				Line:   block.Line,
-				Path:   rel,
+				Path:   path.Join(parent.path, one.Name()),
 				Rule:   "dir " + block.Pattern,
 				Detail: "no rule names it",
 			})
@@ -126,9 +121,10 @@ func (r Runner) unnamed(block *model.Dir, parent match, skip map[string]bool) mo
 }
 
 // entry checks one path pattern under a dir block, and the text its matches hold.
-func (r Runner) entry(entry *model.Entry, parent match, skip map[string]bool) model.Checks {
+func (r Runner) entry(entry *model.Entry, parent match) model.Checks {
 	pattern := subst(entry.Pattern, parent.binds)
 	matches := expand(r.Root, parent.path, entry.Pattern, parent.binds)
+	skip := r.skips(entry, parent)
 	matches = slices.DeleteFunc(matches, func(one match) bool { return skippedPath(skip, one.path) })
 
 	var checks model.Checks

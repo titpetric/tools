@@ -245,8 +245,8 @@ func TestRunner_RunSkipsAFile(t *testing.T) {
 	})
 	src := `ruleslint {
  dir bindings {
-  skip *_test.go
   *.go {
+   skip *_test.go
    require 'package bindings$'
   }
  }
@@ -276,8 +276,10 @@ func TestRunner_RunSkipsADirectory(t *testing.T) {
 	})
 	src := `ruleslint {
  dir bindings {
-  skip vendor
-  ps.go
+  * {
+   skip vendor
+   require 'package '
+  }
  }
 }
 `
@@ -294,8 +296,9 @@ func TestRunner_RunSkipsAPathFromAMissingCheck(t *testing.T) {
 	root := tree(t, map[string]string{"bindings/ps_test.go": "package bindings_test"})
 	src := `ruleslint {
  dir bindings {
-  skip *_test.go
-  *.go
+  *.go {
+   skip *_test.go
+  }
  }
 }
 `
@@ -317,8 +320,9 @@ func TestRunner_RunSkipsABoundPath(t *testing.T) {
 	})
 	src := `ruleslint {
  dir modules/{module} {
-  skip {module}_test.php
-  ...
+  *.php {
+   skip {module}_test.php
+  }
  }
 }
 `

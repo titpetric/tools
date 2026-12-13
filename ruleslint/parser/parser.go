@@ -195,7 +195,7 @@ func (p *parser) path(n int, dir *model.Dir, line string) {
 	case line == markRest:
 		dir.Rest = true
 	case line == keySkip || strings.HasPrefix(line, keySkip+" "):
-		p.skip(n, dir, line)
+		p.errorf(n, "%q stands in a block under a path, not in a %s block", keySkip, kindDir)
 	case ok && (stmt == keyRequire || stmt == keyDeny):
 		p.errorf(n, "%q stands in a block under a path, not in a %s block", stmt, kindDir)
 	default:
@@ -203,18 +203,22 @@ func (p *parser) path(n int, dir *model.Dir, line string) {
 	}
 }
 
-// skip stores one "skip <pattern>" line of a dir block.
-func (p *parser) skip(n int, dir *model.Dir, line string) {
+// skip stores one "skip <pattern>" line of an entry block.
+func (p *parser) skip(n int, entry *model.Entry, line string) {
 	pattern := strings.TrimSpace(strings.TrimPrefix(line, keySkip))
 	if pattern == "" {
 		p.errorf(n, "%q takes a pattern, write %q", keySkip, "skip <pattern>")
 		return
 	}
-	dir.Skips = append(dir.Skips, model.Skip{Pattern: pattern, Line: n})
+	entry.Skips = append(entry.Skips, model.Skip{Pattern: pattern, Line: n})
 }
 
 // rule stores one statement of an entry block: require or deny, and its text.
 func (p *parser) rule(n int, entry *model.Entry, line string) {
+	if line == keySkip || strings.HasPrefix(line, keySkip+" ") {
+		p.skip(n, entry, line)
+		return
+	}
 	if stmt, text, ok := statement(line); ok && (stmt == keyRequire || stmt == keyDeny) {
 		entry.Rules = append(entry.Rules, model.Rule{Text: text, Line: n, Deny: stmt == keyDeny})
 		return
@@ -223,7 +227,8 @@ func (p *parser) rule(n int, entry *model.Entry, line string) {
 		p.errorf(n, "%q takes no colon, write %q", key+":", key+" '<text>'")
 		return
 	}
-	p.errorf(n, "an entry block takes %q and %q only, got %q", "require '<text>'", "deny '<text>'", line)
+	p.errorf(n, "an entry block takes %q, %q or %q, got %q",
+		"require '<text>'", "deny '<text>'", "skip <pattern>", line)
 }
 
 // newDir reads a dir header, where "?" prefixes a directory that may be absent.

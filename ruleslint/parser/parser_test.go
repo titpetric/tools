@@ -98,9 +98,11 @@ func TestParse(t *testing.T) {
 func TestParseSkipsPaths(t *testing.T) {
 	src := `ruleslint {
   dir stdlib/ps/bindings {
-    skip *_test.go
-    skip vendor
-    ps.go
+    *.go {
+      skip *_test.go
+      skip vendor
+      require 'func init()'
+    }
   }
 }
 `
@@ -108,29 +110,33 @@ func TestParseSkipsPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := cfg.Dirs[0]
-	if len(dir.Skips) != 2 {
-		t.Fatalf("skips %+v, want two", dir.Skips)
+	entry := cfg.Dirs[0].Entries[0]
+	if len(entry.Skips) != 2 {
+		t.Fatalf("skips %+v, want two", entry.Skips)
 	}
-	if dir.Skips[0].Pattern != "*_test.go" || dir.Skips[0].Line != 3 {
-		t.Errorf("skip %+v, want the first pattern at line 3", dir.Skips[0])
+	if entry.Skips[0].Pattern != "*_test.go" || entry.Skips[0].Line != 4 {
+		t.Errorf("skip %+v, want the first pattern at line 4", entry.Skips[0])
 	}
-	if dir.Skips[1].Pattern != "vendor" || dir.Skips[1].Line != 4 {
-		t.Errorf("skip %+v, want the second pattern at line 4", dir.Skips[1])
+	if entry.Skips[1].Pattern != "vendor" || entry.Skips[1].Line != 5 {
+		t.Errorf("skip %+v, want the second pattern at line 5", entry.Skips[1])
 	}
-	if len(dir.Entries) != 1 || dir.Entries[0].Pattern != "ps.go" {
-		t.Errorf("entries %+v, want the path after the skips", dir.Entries)
+	if len(entry.Rules) != 1 || entry.Rules[0].Text != "func init()" {
+		t.Errorf("rules %+v, want the require after the skips", entry.Rules)
 	}
 }
 
 func TestParseRefusesABrokenSkip(t *testing.T) {
-	_, err := Parse("bad.conf", []byte("ruleslint {\n  dir a {\n    skip\n  }\n}\n"))
+	_, err := Parse("bad.conf", []byte("ruleslint {\n  dir a {\n    *.go {\n      skip\n    }\n  }\n}\n"))
 	if err == nil || !strings.Contains(err.Error(), `"skip" takes a pattern`) {
 		t.Errorf("an empty skip parsed: %v", err)
 	}
 	_, err = Parse("bad.conf", []byte("ruleslint {\n  dir a {\n    skip *_test.go {\n    }\n  }\n}\n"))
 	if err == nil || !strings.Contains(err.Error(), `"skip <pattern>" takes a pattern and no block`) {
 		t.Errorf("a skip block parsed: %v", err)
+	}
+	_, err = Parse("bad.conf", []byte("ruleslint {\n  dir a {\n    skip *_test.go\n  }\n}\n"))
+	if err == nil || !strings.Contains(err.Error(), `"skip" stands in a block under a path`) {
+		t.Errorf("a dir block took a skip: %v", err)
 	}
 }
 
@@ -195,7 +201,7 @@ ruleslint {
 	for _, want := range []string{
 		`bad.conf:2: unknown key "naem" in a ruleslint block`,
 		`bad.conf:3: unknown block "dirs modules"`,
-		`bad.conf:8: an entry block takes "require '<text>'" and "deny '<text>'" only, got "holds 'x'"`,
+		`bad.conf:8: an entry block takes "require '<text>'", "deny '<text>'" or "skip <pattern>", got "holds 'x'"`,
 		`bad.conf:9: "require:" takes no colon, write "require '<text>'"`,
 		`bad.conf:13: "}" closes no block`,
 		`bad.conf:14: ruleslint block is never closed`,

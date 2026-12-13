@@ -43,8 +43,8 @@ func TestConfig(t *testing.T) {
 }
 
 func TestSkip(t *testing.T) {
-	dir := &Dir{Pattern: "stdlib/ps/bindings", Skips: []Skip{{Pattern: "*_test.go", Line: 3}}}
-	if got := dir.Skips[0]; got.Pattern != "*_test.go" || got.Line != 3 {
+	entry := &Entry{Pattern: "*.go", Skips: []Skip{{Pattern: "*_test.go", Line: 3}}}
+	if got := entry.Skips[0]; got.Pattern != "*_test.go" || got.Line != 3 {
 		t.Fatalf("skip %+v", got)
 	}
 }
