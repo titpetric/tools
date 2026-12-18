@@ -217,7 +217,7 @@ func validate(pkg model.Package, decl *model.Declaration, brevity bool) []Result
 
 func outweighsMessage(text, budget int, brevity bool) string {
 	if brevity {
-		return fmt.Sprintf("godoc runs to %d prose lines against a budget of one; say what it returns and what it refuses, and move the rest to docs/", text)
+		return fmt.Sprintf("godoc runs to %d prose lines against a budget of one; say what it takes/returns and move the rest to docs/", text)
 	}
 	return fmt.Sprintf("godoc runs to %d prose lines against a budget of %s, one for the function and one per block it opens; cut it, or put the intent on the type or in doc.go", text, plural(budget, "line", "lines"))
 }
