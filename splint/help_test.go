@@ -18,7 +18,7 @@ func TestHelpMarkdown(t *testing.T) {
 	}
 	page := out.String()
 
-	for _, want := range []string{"# splint", "## Usage", "## Flags", "## Examples"} {
+	for _, want := range []string{"# splint", "## Usage", "## Flags", "## Examples", "splint sizes", "-C, --source PATH"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %q section:\n%s", want, page)
 		}

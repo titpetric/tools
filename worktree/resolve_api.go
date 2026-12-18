@@ -485,7 +485,7 @@ func baseName(ref string) string {
 // and multiply the size of the model, and the model records the fields a
 // report draws on either way.
 func splintExtract(dir, out string) error {
-	cmd := exec.Command("splint", "--linters", "none", "-i", dir, "--output", out, "./...")
+	cmd := exec.Command("splint", "--linters", "none", "-C", dir, "--output", out, "./...")
 	cmd.Env = append(os.Environ(), "GOPROXY=off", "GOFLAGS=-mod=mod", "GOWORK=off")
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("%s", firstLine(string(output)))

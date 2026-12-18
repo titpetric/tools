@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/titpetric/tools/splint/importfmt"
+	"github.com/titpetric/tools/splint/internal/atomicfile"
 	"github.com/titpetric/tools/splint/model"
 	"github.com/titpetric/tools/splint/resolve"
 )
@@ -317,15 +318,5 @@ func insert(lines []string, text string) []string {
 }
 
 func write(path string, data []byte, mode os.FileMode) error {
-	temp := path + ".splint-tmp"
-
-	if err := os.WriteFile(temp, data, mode); err != nil {
-		return err
-	}
-	if err := os.Rename(temp, path); err != nil {
-		os.Remove(temp)
-		return err
-	}
-
-	return nil
+	return atomicfile.Write(path, data, mode)
 }

@@ -58,12 +58,18 @@ func ParseOptions(args []string) (Options, bool, error) {
 			opts.GoFlags = append(opts.GoFlags, args[i+1:]...)
 			i = len(args)
 
-		case arg == "-i" || arg == "--i" || arg == "--source":
+		case arg == "-C" || arg == "--C" || arg == "-i" || arg == "--i" || arg == "--source":
 			i++
 			if i >= len(args) {
 				return opts, false, fmt.Errorf("%s takes a path", arg)
 			}
 			opts.SourcePath = args[i]
+
+		case strings.HasPrefix(arg, "--C="):
+			opts.SourcePath = strings.TrimPrefix(arg, "--C=")
+
+		case strings.HasPrefix(arg, "-C="):
+			opts.SourcePath = strings.TrimPrefix(arg, "-C=")
 
 		case strings.HasPrefix(arg, "--i="):
 			opts.SourcePath = strings.TrimPrefix(arg, "--i=")
@@ -175,7 +181,7 @@ method is followed to the functions on its type that call it.
 Flags splint does not know are forwarded to every go test invocation.
 
 Flags:
-  -i, --i PATH       read the tree at PATH (default ".")
+  -C, --source PATH  read the tree at PATH (default ".")
       --base REV     compare the working tree with REV (default "HEAD")
       --split        run every test in an invocation of its own
       --list         write what would run, and run nothing

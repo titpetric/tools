@@ -122,7 +122,7 @@ func TestParseOptionsForward(t *testing.T) {
 }
 
 func TestParseOptionsSource(t *testing.T) {
-	for _, args := range [][]string{{"-i", "tree"}, {"--i", "tree"}, {"-i=tree"}, {"--i=tree"}} {
+	for _, args := range [][]string{{"-C", "tree"}, {"-C=tree"}, {"--source", "tree"}, {"--source=tree"}, {"-i", "tree"}, {"--i", "tree"}, {"-i=tree"}} {
 		opts, _, err := ParseOptions(args)
 		if err != nil {
 			t.Fatalf("ParseOptions(%v) error = %v", args, err)

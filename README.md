@@ -12,9 +12,9 @@ go install github.com/titpetric/tools/worktree@main
 
 ### [splint](splint/)
 
-A data model of Go source, two parsers that fill it, and twelve linters over the top. The model is a plain data package, and a linter written against it links the model alone. One parser reads through `go/ast`. The other reads bytes, runs about ten times quicker, and reads source that does not compile.
+A data model of Go source, two parsers that fill it, and sixteen linters over the top. The model is a plain data package, and a linter written against it links the model alone. One parser reads through `go/ast`. The other reads bytes, runs about ten times quicker, and reads source that does not compile.
 
-The linters cover file-test pairing, symbol-test coverage, symbol grouping by filename, HTTP handler wrappers, file size, visibility, godoc, import collisions, argument and return order, module dependencies, and what a file needs from the rest of its package.
+The linters cover file-test pairing, symbol-test coverage, symbol grouping by filename, HTTP handler wrappers, file size, visibility, godoc, import collisions and policy, argument and return order, module dependencies and their costs, integration test boundaries, deprecated symbols, prose, and what a file needs from the rest of its package.
 
 ```
 go install github.com/titpetric/tools/splint@main

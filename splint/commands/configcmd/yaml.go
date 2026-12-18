@@ -6,6 +6,8 @@ import (
 	"os"
 
 	yaml "github.com/goccy/go-yaml"
+
+	"github.com/titpetric/tools/splint/internal/atomicfile"
 )
 
 type Change struct {
@@ -82,15 +84,5 @@ func writeFile(path string, data []byte) error {
 		mode = info.Mode().Perm()
 	}
 
-	temp := path + ".tmp"
-
-	if err := os.WriteFile(temp, data, mode); err != nil {
-		return err
-	}
-	if err := os.Rename(temp, path); err != nil {
-		os.Remove(temp)
-		return err
-	}
-
-	return nil
+	return atomicfile.Write(path, data, mode)
 }

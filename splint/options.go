@@ -94,11 +94,13 @@ func parseOptions(args []string) (*config, error) {
 	var selected, strip, hide string
 	fs := pflag.NewFlagSet("splint", pflag.ContinueOnError)
 	fs.SetOutput(io.Discard)
-	fs.StringVarP(&cfg.options.SourcePath, "i", "i", cfg.options.SourcePath, "read the tree at `PATH`")
+	fs.StringVarP(&cfg.options.SourcePath, "source", "C", cfg.options.SourcePath, "read the tree at `PATH`")
+	fs.StringVarP(&cfg.options.SourcePath, "i", "i", cfg.options.SourcePath, "read the tree at `PATH` (legacy alias for --source)")
+	_ = fs.MarkHidden("i")
 	fs.StringVar(&cfg.parser, "parser", cfg.parser, "read the tree with `NAME`: "+analyzer.ParserName+" or "+simpleparser.ParserName)
 	fs.StringVar(&cfg.input, "input", "", "read the document at `FILE` and skip the parse")
 	fs.StringVar(&cfg.output, "output", "", "write the parsed document to `FILE`")
-	fs.BoolVar(&cfg.fix, "fix", false, "rewrite the import block of every file that needs one and format every file, then lint what is left")
+	fs.BoolVar(&cfg.fix, "fix", false, "rewrite imports and comments to the house rules, format every file, then lint what is left")
 	fs.BoolVar(&cfg.markdownOnly, "markdown", false, "fix: write the markdown in one format and leave the Go alone")
 	fs.BoolVar(&cfg.save, "save", false, "write the parsed document to "+saveFile+" beside the tree, and run no linter")
 	fs.StringVar(&cfg.coverageProfile, "append-coverage", "", "fold the Go coverage profile at `FILE` into the parsed document")
@@ -106,7 +108,7 @@ func parseOptions(args []string) (*config, error) {
 	fs.BoolVar(&cfg.stats, "stats", false, "write what the linters measured")
 	fs.BoolVar(&cfg.offline, "offline", false, "do not ask the module proxy, and read the sizes from the cache")
 	fs.StringVar(&strip, "strip-prefix", "", "strip the package prefixes in `LIST` from schema and split file names, comma separated")
-	fs.StringVar(&cfg.render, "render", docs.FormatMarkdown, "write the docs as `FORMAT`: markdown, spec, imports, puml or json; sizes takes json or d2")
+	fs.StringVar(&cfg.render, "render", docs.FormatMarkdown, "write the docs as `FORMAT`: markdown, spec, imports, puml, config or json; sizes takes json or d2")
 	fs.BoolVar(&cfg.split, "split", false, "write the docs as one markdown file per package under --out")
 	fs.StringVar(&cfg.out, "out", ".", "write the split docs under `DIR`")
 	fs.StringVar(&hide, "hide", "", "leave the types in `LIST` out of the puml diagram, comma separated")
@@ -249,14 +251,15 @@ func helpSpec(cfg *config) spec {
 			"splint fix [flags] [pattern]",
 			"splint docs [flags] [pattern] [Symbol[.Method]]",
 			"splint coverage [flags] [pattern]",
+			"splint sizes [flags] [pattern]",
 			"splint diff --old FILE --new FILE [flags]",
 			"splint test [flags] [pattern] [-- go test flags]",
 			"splint config [flags]",
 		},
 		Commands: []command{
 			{commandLint, "report what the linters found. This is what a command line naming no verb does"},
-			{commandFix, "rewrite the import block of every file that does not hold the one the rules describe, and format every file"},
-			{commandDocs, "render the tree as an API reference: markdown, a spec, an import list or plantuml"},
+			{commandFix, "rewrite imports and comments to the house rules, and format every file"},
+			{commandDocs, "render the tree as an API reference: markdown, a spec, an import list, plantuml or a config reference"},
 			{commandCoverage, "report the coverage the document carries, per function and per package"},
 			{commandDiff, "compare the exported API and the go.mod of two documents"},
 			{commandSizes, "report every file with its byte size, the per directory totals and a histogram, as JSON"},
@@ -277,8 +280,8 @@ not compile, and is an order of magnitude quicker.`,
 		Flags: cfg.flags,
 		Examples: []example{
 			{"splint ./...", "lint everything below here"},
-			{"splint fix ./...", "rewrite every import block to the house rules, and report nothing"},
-			{"splint --fix ./...", "rewrite them, then report what is left"},
+			{"splint fix ./...", "rewrite imports and comments to the house rules, format files, and report nothing"},
+			{"splint --fix ./...", "rewrite and format, then report what is left"},
 			{"splint --save ./...", "write the parsed document to " + saveFile + ", and lint nothing"},
 			{"splint --input " + saveFile, "lint a document read back, without parsing the tree"},
 			{"splint --save --append-coverage=pkg.cov ./...", "write the document with the coverage of every function in it"},
@@ -294,7 +297,7 @@ not compile, and is an order of magnitude quicker.`,
 			{"splint --linters none --output model.json ./...", "extract a document and judge nothing"},
 			{"splint --stats ./...", "what the linters measured"},
 			{"splint --json ./...", "the findings as data, for a program to read"},
-			{"splint --linters godoc,imports ./...", "run two of the thirteen"},
+			{"splint --linters godoc,imports ./...", fmt.Sprintf("run two of the %d linters", len(linters.Names()))},
 			{"splint --offline ./...", "read what a module weighs from the cache, and ask nobody"},
 			{"splint test ./...", "run the tests the working tree changed"},
 			{"splint test --split ./pkg", "one go test invocation per changed test in a package"},
@@ -305,11 +308,13 @@ not compile, and is an order of magnitude quicker.`,
 one the rules describe: the groups in order, one declaration per file, an
 import nothing reaches taken out, and an import a name needs put in. It reads
 .splint.yml beside the tree for the group order, the company prefixes and the
-names the tree cannot place on its own, and it counts what it rewrote under
-imports.fixed in splint.yml under the user configuration directory, which is
-where a count of what this machine has done belongs rather than beside the
-tree. It never writes go.mod and never touches a generated file. A file holding a name nothing can place is left alone, and
-splint ./... says which name.
+names the tree cannot place on its own, applies the comment policy, and writes
+every markdown file in one format. It counts the files whose import block
+changed under imports.fixed in splint.yml under the user configuration
+directory, which is where a count of what this machine has done belongs rather
+than beside the tree. It never writes go.mod and never touches a generated
+file. A file holding a name nothing can place is left alone, and splint ./...
+says which name.
 
 Every file it reads is formatted, which is gofmt through go/format: the block
 is this command's rule and the rest of the file is gofmt's, and nothing else
@@ -331,9 +336,9 @@ Every run parses the tree. --input is the one way to read a document that was
 already written, so a run is never answered by a file left behind by an
 earlier one.
 
---save writes ` + saveFile + ` beside the tree and --output names another file.
-Both are resolved against the directory the command was run in, whichever
-tree -i pointed the parse at.
+--save writes ` + saveFile + ` beside the source tree, whichever tree -C
+points the parse at. --output names another file, resolved against the
+directory the command was run in.
 
 splint test compares the working tree with HEAD, or the revision --base names,
 and keeps the functions whose signature or body moved. A changed test runs

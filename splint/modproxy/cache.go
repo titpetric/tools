@@ -8,6 +8,8 @@ import (
 	"sync"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/titpetric/tools/splint/internal/atomicfile"
 )
 
 const CacheName = "splint/sizes.yml"
@@ -125,18 +127,9 @@ func (c *Cache) Save() error {
 		return err
 	}
 
-	tmp := c.Path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		return err
-	}
-
-	if err := validate(tmp, len(c.modules)); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-
-	if err := os.Rename(tmp, c.Path); err != nil {
-		os.Remove(tmp)
+	if err := atomicfile.WriteChecked(c.Path, data, 0o644, func(temp string) error {
+		return validate(temp, len(c.modules))
+	}); err != nil {
 		return err
 	}
 

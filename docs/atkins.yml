@@ -24,9 +24,9 @@ tasks:
   fmt:
     desc: "Write the markdown in one format"
     cmds:
-      # --markdown keeps the fixer off the Go, and -i points it at the folder
+      # --markdown keeps the fixer off the Go, and -C points it at the folder
       # the documents are in.
-      - splint fix --markdown -i ${{ folder }} ./...
+      - splint fix --markdown -C ${{ folder }} ./...
 
   lint:
     desc: "Lint the language with vale"

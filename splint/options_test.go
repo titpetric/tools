@@ -32,6 +32,18 @@ func TestDocsSymbolArguments(t *testing.T) {
 	}
 }
 
+func TestSourceFlag(t *testing.T) {
+	for _, args := range [][]string{{"-C", "tree"}, {"-C=tree"}, {"--source", "tree"}, {"--source=tree"}, {"-i", "tree"}, {"--i", "tree"}, {"-i=tree"}} {
+		cfg, err := parseOptions(args)
+		if err != nil {
+			t.Fatalf("parseOptions(%v) error = %v", args, err)
+		}
+		if cfg.options.SourcePath != "tree" {
+			t.Errorf("parseOptions(%v) source = %q, want tree", args, cfg.options.SourcePath)
+		}
+	}
+}
+
 func TestVerboseFlag(t *testing.T) {
 	for _, arg := range []string{"-v", "--verbose"} {
 		cfg, err := parseOptions([]string{arg, "./..."})

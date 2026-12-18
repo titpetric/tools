@@ -21,7 +21,7 @@ It also covers the jobs of these common tools:
 | `goimports`         | `splint fix` adds the missing imports and drops the unused ones, resolved against the tree                                                    |
 | `goimports-reviser` | the same pass writes the block in the configured group order                                                                                  |
 | `gofumpt`           | gofmt runs in `splint fix`; gofumpt, a stricter gofmt, rarely rewrites a file. Formatting rules under the same philosophy may land here later |
-| `golangci-lint`     | the fourteen linters here, a smaller and more opinionated set                                                                                 |
+| `golangci-lint`     | the sixteen linters here, a smaller and more opinionated set                                                                                  |
 
 ## Install
 
@@ -33,17 +33,17 @@ go install github.com/titpetric/tools/splint@main
 
 ```bash
 splint ./...                          # lint everything below here
-splint fix ./...                      # rewrite every import block, and report nothing
-splint --fix ./...                    # rewrite them, then report what is left
+splint fix ./...                      # rewrite imports and comments, format files, and report nothing
+splint --fix ./...                    # rewrite and format, then report what is left
 splint docs ./... > docs/api.md       # render the tree as an API reference
 splint coverage --input splint.json   # report the coverage a document carries
 splint diff --old a.json --new b.json # what a release takes away
 splint sizes --input splint.json       # every file with its byte size, as JSON
 splint test ./...                     # run the tests the working tree changed
 splint --save ./...                   # extract a document to splint.json, and judge nothing
-splint -i ../oida ./...               # lint another tree
+splint -C ../oida ./...               # lint another tree
 splint --parser=simpleparser ./...    # read it without building a syntax tree
-splint --linters godoc,imports ./...  # run two of the fourteen
+splint --linters godoc,imports ./...  # run two of the sixteen
 splint --output model.json ./...      # keep the document under another name
 splint --input model.json             # lint a document read back from a file
 splint --include-tests --save ./...   # keep the test packages in what is written
@@ -59,7 +59,7 @@ A flag reads the same before the pattern or after it. The exit code is 0 for a c
 
 `--linters none` runs no linter at all, which is the extract: splint parses the tree and writes the document, and the run exits 0 on any tree. A job that needs only the document calls this.
 
-`--save` writes the parsed document to `splint.json`, beside the tree it describes, and runs no linter: a run given `--save` is there for the document it writes, and its exit code covers the parse alone. `--output` names another file. splint resolves both against the directory the command ran in, for any tree `-i` points the parse at: the parse moves the process into that tree and puts it back when it finishes.
+`--save` writes the parsed document to `splint.json` beside the source tree, and runs no linter: a run given `--save` is there for the document it writes, and its exit code covers the parse alone. `--output` names another file, resolved against the directory the command ran in. With `-C` pointing at another tree, `--save` writes beside that tree and `--output` still writes where the command was run.
 
 Every run parses the tree. `--input` is the one way to read a document a previous run wrote. A second run is then quick. Over oida:
 
@@ -80,7 +80,7 @@ Every run without `--input` parses the tree, even with a `splint.json` beside it
 
 ```shell
 splint config
-splint config -i ../oida
+splint config -C ../oida
 ```
 
 Up and down move between rows. Left and right collapse a section or cycle a choice. Space toggles a boolean. Typing edits a value. Enter on a section folds it. F10 or Ctrl+S writes the file and exits. Esc leaves without writing, asking once before a discard loses an edit. Ctrl+C quits. The screen checks a value when it writes it. A bad one leaves the screen open with the error on the status line.
@@ -95,7 +95,7 @@ The command needs a terminal on both ends. Redirected output or input stops it w
 
 Under `comments.exported: godoc` an exported comment keeps prose up to the first line that ends in punctuation and loses the prose after it. The fixer leaves the comments of a tree with no `comments` section alone. Blank lines, indented examples, fenced code blocks and `//go:` directives stay. `exported: none` deletes every ordinary comment in the file and keeps build constraints, `//line`, `//export` and a cgo preamble. The fixer skips a generated file. `unexported: one-line` and `unexported: delete` reach the comment above an unexported function. `markdown` reports and never rewrites. The full policy is under [Configuration](#configuration).
 
-The formatting is gofmt's, applied through `go/format` after the fixer splices the block in. The fixer formats because the workspace runs gofmt through this command - the shared `atkins go:fmt` task is this command - and because a file whose block is already right still gets its struct fields aligned. A run says which files it rewrote and which it only formatted, and the `imports.fixed` counter counts the first. A file that does not parse keeps its block rewrite and skips formatting: the compiler reports the syntax error. The fixer leaves a generated file byte for byte unchanged.
+The formatting is gofmt's, applied through `go/format` after the fixer splices the block in. The fixer formats because the workspace runs gofmt through this command - the shared `atkins go:fmt` task is this command - and because a file whose block is already right still gets its struct fields aligned. A run says which files it rewrote and which it only formatted, and the `imports.fixed` counter counts only the files whose import block changed. A file that does not parse keeps its block rewrite and skips formatting: the compiler reports the syntax error. The fixer leaves a generated file byte for byte unchanged.
 
 The fixer reads the tree with the simple parser unless `--parser` names one. A file that is missing an import it needs does not compile. The fixer exists to repair that file. The ast parser resolves a tree through the toolchain and often fails on such a file. Reading the text also costs a tenth of the time over the same tree. An editor runs a formatter on every save.
 
@@ -105,11 +105,11 @@ A file that imports nothing is valid Go. The fixer leaves it unchanged.
 
 ### Markdown
 
-`splint fix` also writes every `.md` file under the source path in one format: goldmark parses it, markdownfmt renders it, and a ````go`block goes through gofmt. A leading`---` front matter block passes through as the file holds it.
+`splint fix` also writes every `.md` file under the source path in one format: goldmark parses it, markdownfmt renders it, and a fenced `go` block goes through gofmt. A leading `---` front matter block passes through as the file holds it.
 
-No setting changes the format and no rule reports a file as unformatted. A heading level, a list marker, the width of a table and a run of spaces are decisions nobody should spend a review on. The fixer settles them and names the files it moved. What a formatter cannot settle is what `prose` reports.
+No rule reports a file as unformatted. `markdown.soft-wraps: true` in `.splint.yml` keeps the line breaks inside a paragraph; the default joins them. A heading level, a list marker, the width of a table and a run of spaces are decisions nobody should spend a review on. The fixer settles them and names the files it moved. What a formatter cannot settle is what `prose` reports.
 
-The format joins the lines of a paragraph. An author's break inside a paragraph means nothing in markdown. A reworded sentence then diffs as a sentence. A run of two spaces or more comes back as two, which is goldmark's treatment.
+The default format joins the lines of a paragraph. An author's break inside a paragraph means nothing in markdown. A reworded sentence then diffs as a sentence. With `soft-wraps` on, the break is kept and the rest of the paragraph is still settled. A run of two spaces or more comes back as two, which is goldmark's treatment.
 
 This replaces `mdox fmt`. The output matches it byte for byte on 298 of the 300 markdown files in this workspace; the two that differ hold a code span whose content is a backticked word, written `config`, and mdox flattens it to `config` and loses the escaping.
 
@@ -126,7 +126,7 @@ The fixer writes an import block as one parenthesised declaration, the groups in
 | `project` | a path under the module the tree builds       |
 | `dotted`  | an import written `.`                         |
 
-That order is the default, `std,blanked,general,company,project`. `imports.order` in `.splint.yml` changes it, and a group the list leaves out follows the ones it names; the fixer drops none.
+That order is the default, `std,blanked,general,company,project,dotted`. `imports.order` in `.splint.yml` changes it, and a group the list leaves out follows the ones it names; the fixer drops none.
 
 The fixer takes off an alias repeating the last segment of the path, because the path already says it. A path ending in a major version gets one, because the path does not: `github.com/go-pg/pg/v9` becomes `pg "github.com/go-pg/pg/v9"`, and `gopkg.in/yaml.v3` needs none because the segment already reads `yaml`. A path that implies no name gets none: `example.com/v2` without the version reads `example.com`, which no import can take as its name. An alias spelling the version stays as well: `v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"` reaches a package that declares `v4`, and taking the alias off would rename it `signer`. An alias somebody chose stays, in the group its path belongs to.
 
@@ -176,7 +176,7 @@ Two files. They belong to different people.
 | `.splint.yml` beside `go.mod`                       | the rules splint holds a tree to | its authors, by hand or `splint config`, and committed |
 | `splint.yml` under the user configuration directory | the run count on this machine    | `splint fix`                                           |
 
-`.splint.yml` is at the root of the tree and holds the import rules the fixer formats by, the line allowance `filecheck` reads, the `integration` switch and the comment policy. A tree with no such file gets the defaults. A file stating one section keeps the defaults of the rest. `splint config` writes this file from a terminal. The sections and keys are the same either way.
+`.splint.yml` is at the root of the tree and holds every house rule the command reads: imports and their pollution thresholds, `filecheck` allowances, `pairing` exemptions, `godoc` brevity, markdown wrapping, the `integration` switch, `importpolicy` allow and deny lists, and the comment policy. A tree with no such file gets the defaults. A file stating one section keeps the defaults of the rest. `splint config` writes this file from a terminal. The sections and keys are the same either way.
 
 ```yaml
 imports:
@@ -197,8 +197,24 @@ filecheck:
   allow:                          # the first entry covering a file applies
     - path: parser/*.go
       max-lines: 1500
+pairing:
+  allow:                          # packages whose files need no test beside them
+    - stdlib/go/bindings
+godoc:
+  brevity: false                  # cap every doc comment at one prose line
+markdown:
+  soft-wraps: false               # keep the line breaks inside a paragraph
 integration:
-  enabled: true                   # off by default
+  enabled: false                  # off by default
+  tag: integration                # the default
+  storage: []                     # default: any path ending in /storage or /store
+  depth: 3                        # the default
+importpolicy:
+  allow:
+    - gopkg.in/yaml.v3
+  deny:
+    - prefix: github.com/pkg/errors
+      replacement: errors
 comments:
   exported: godoc                 # godoc | none | markdown
   unexported: keep                # keep | one-line | delete
@@ -274,7 +290,7 @@ A log line becomes an annotation through a workflow command, or where a [problem
 }
 ```
 
-`--stats` writes tables, because what it writes is numbers. A terminal gets them drawn and anything else gets them as markdown, padded the way `mdox fmt` pads one so the next documentation build leaves a document holding one untouched. `-stats --json` and `-stats --yaml` write what each linter measured: the metrics, keyed by package or by file, and the tables it would have drawn.
+`--stats` writes tables, because what it writes is numbers. A terminal gets them drawn and anything else gets them as markdown, padded the way `mdox fmt` pads one so the next documentation build leaves a document holding one untouched. `--stats --json` and `--stats --yaml` write what each linter measured: the metrics, keyed by package or by file, and the tables it would have drawn.
 
 ## The two parsers
 
@@ -361,27 +377,36 @@ Three differences are representational, and the harness accounts for them withou
 | `model/`                | the schema, and the linter interfaces over it. No third party imports                                |
 | `parsers/analyzer/`     | the `go/ast` parser                                                                                  |
 | `parsers/simpleparser/` | the parser that reads bytes                                                                          |
+| `parsers/testfacts/`    | fills the test facts (`Literals`) on parsed declarations                                             |
 | `gomod/`                | reads a go.mod and a go.sum into the model, and catalogues what they require                         |
 | `modproxy/`             | queries the Go module proxy for what a dependency weighs, its age and what it requires               |
 | `model/loader/`         | reads a document back from `.json` or `.yml`                                                         |
 | `coverprofile/`         | folds a Go coverage profile into a parsed document                                                   |
 | `refindex/`             | the reverse lookup: which declarations reach a symbol, read off the references                       |
 | `filescope/`            | what a file needs from the rest of its package, and whether it needs nothing                         |
+| `comments/`             | the comment policy, prose budget and canonical markdown check                                        |
+| `mdfmt/`                | formats markdown and its fenced Go code                                                              |
+| `yamlprose/`            | extracts prose comments and values from YAML                                                         |
+| `pathmatch/`            | matches file paths against the patterns `filecheck.allow` uses                                       |
+| `commands/configcmd/`   | the terminal setup screen for `.splint.yml`                                                          |
 | `commands/coverage/`    | renders the coverage a document holds as tables, or through a template                               |
 | `commands/diff/`        | compares two documents: the exported API and the go.mod behind it                                    |
-| `commands/docs/`        | renders a document as an API reference: markdown, spec, imports, plantuml, or one symbol godoc style |
+| `commands/docs/`        | renders a document as an API reference: markdown, spec, imports, plantuml, config or one symbol      |
+| `commands/fix/`         | rewrites Go source to the house import, package-clause and comment rules                              |
+| `commands/sizes/`       | reports file sizes, directory totals and a size histogram, as JSON or d2                              |
+| `commands/test/`        | selects and runs the Go tests a working-tree change reaches                                           |
 | `linters/`              | the registry, one subpackage per linter                                                              |
 | `importfmt/`            | the house rule for an import block, as a function of the imports alone                               |
 | `resolve/`              | what package a bare name refers to, from the directory that holds it                                 |
-| `commands/fix/`         | rewrites an import block. The only package here that writes a file                                   |
 | `config/`               | reads the tree's `.splint.yml`, and keeps the run counter under the user configuration directory     |
 | `schema/`               | renders a document as a JSON Schema                                                                  |
 | `report/`               | the findings: the issues, sorted and counted                                                         |
 | `render/`               | how it looks: the issue line, drawn tables, markdown                                                 |
+| `internal/atomicfile/`  | writes a file through a unique temporary and rename                                                   |
 | `pkg/splint/`           | Options and the Parser interface, what a program constructs the parsers from                         |
 | `tests/`                | the parity harness and the benchmark                                                                 |
 
-The dependency runs one way. `model` imports only the standard library; `pkg/splint` imports `model`; the parsers import both; the linters import `model` alone; the command at the module root imports everything. The root is `package main` and the install line is one segment shorter.
+The dependency runs one way. `model` imports only the standard library; `pkg/splint` imports `model`; the parsers import both; each linter imports `model` and the shared analysis packages it needs, never another linter; the command at the module root imports everything. The root is `package main` and the install line is one segment shorter.
 
 `report` holds the findings and `render` holds how they look, and a wrong output means opening one package. The drawn tables are worktree's, ported into this module: worktree draws them in `package main`, and splint keeps its dependencies to libraries.
 
@@ -475,11 +500,11 @@ A linter that measures nothing returns the zero `LintMetrics` and no tables. The
 Every parser skips `testdata`, `vendor`, `node_modules` and anything opening on a dot or an underscore. A run reads the fixture when pointed at it:
 
 ```shell
-splint -i testdata ./...
-splint --stats -i testdata ./...
+splint -C testdata ./...
+splint --stats -C testdata ./...
 ```
 
-A walk always reads its root, and `-i testdata` reads the fixture.
+A walk always reads its root, and `-C testdata` reads the fixture.
 
 ### The formatter fixture
 
@@ -520,12 +545,12 @@ SPLINT_CORPUS=0 go test ./tests/ -run TestCorpus      # every module in the cach
 
 ## The linters
 
-Fourteen of them, every one a set of rules over the parsed document.
+Sixteen of them, every one a set of rules over the parsed document.
 
 | Name            | What it reports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | What it measures                                                                                                                                            |
 |-----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `godoc`         | an exported symbol with no doc comment, one that does not open on the symbol it documents, one that does not end in punctuation, one long enough to say the symbol does too much, and a function whose comment runs to more prose lines than the function has exits, counting each `return`, each `panic`, `os.Exit` and `log.Fatal` call, and a body that runs off its end, with at least one; a blank line and an indented example weigh nothing. Intent goes on the type, and long prose in the package's `doc.go`, which the exit count exempts. The linter skips a generated file, whose comments are the generator's to write, and the `main` and test packages, which no consumer reads, unless `comments.tests` covers the test functions. The `comments` section selects the style: `godoc`, `none` or `markdown`; without the section the linter reads `godoc` and the fixer rewrites nothing. An unexported function answers to `comments.unexported`: `keep` reports nothing, `one-line` reports a comment past one prose line, `delete` reports any comment. `comments.test-files: none` reports a doc comment in a test file. `doc.go` is exempt | documented against exported, per package                                                                                                                    |
-| `imports`       | six rules, listed below: a name meaning two things, a block not written to the house rule, an import nothing reaches, a name nothing can place, an import of a package the tree has moved, and a dependency that has spread                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | import names and collisions, files formatted, unused and unresolved, per package; and how far every external dependency has reached                         |
+| `imports`       | seven rules, listed below: a name meaning two things, a block not written to the house rule, an import nothing reaches, a name nothing can place, an import of a package the tree has moved, a dependency that has spread, and a package clause naming another package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | import names and collisions, files formatted, unused and unresolved, per package; and how far every external dependency has reached                         |
 | `func-args`     | a two argument function whose arguments read in an order a caller has to look up: a context that is not first, a duration that is not last, two parameters of the same type, an interface after a struct                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | funcs considered against passing                                                                                                                            |
 | `func-returns`  | a function returning an error or a bool before the value it qualifies                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | funcs considered against passing                                                                                                                            |
 | `pairing`       | a file with no test named after it, and a test with no file named after it. A `doc.go` that declares nothing holds prose and needs no test                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | files, tests, paired and standalone, per package                                                                                                            |
@@ -539,7 +564,7 @@ Fourteen of them, every one a set of rules over the parsed document.
 | `modcheck`      | five module rules, listed below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | every dependency: size, reach, files, packages, symbols used, kind; and every version go.sum records                                                        |
 | `integration`   | four rules, listed below: a test crossing a process boundary outside the build tag, and a tagged file, or one named for the tag, that breaks the naming. Off until a tree opts in                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | test functions, the ones crossing, and the files behind the tag, per package                                                                                |
 | `importpolicy`  | an import the tree's deny list refuses, with the replacement to use instead. `gopkg.in` is denied by default: `yaml.v2` and `yaml.v3` name `github.com/goccy/go-yaml`, and `check.v1` names `github.com/stretchr/testify`. An allow list in `.splint.yml` carves a path out of it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | imports denied, per file                                                                                                                                    |
-| `prose`         | three rules, listed below: a construction the tree writes far more often than the Go standard library does, a measure of sentence shape running above it, and a comment a configuration file writes below its top level. Reads doc comments, markdown and YAML together                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | how far a comment block and a sentence run, how often a clause attaches a reason, against the same figures for the baseline                                 |
+| `prose`         | four rules, listed below: a construction the tree writes far more often than the Go standard library does, a measure of sentence shape running above it, a comment a configuration file writes below its top level, and a semicolon joining two sentences. Reads doc comments, markdown and YAML together                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | how far a comment block and a sentence run, how often a clause attaches a reason, against the same figures for the baseline                                 |
 
 `func-args` considers a function taking exactly two arguments. The order of one pair is unambiguous; for three or more the expected order is a heuristic sort.
 
@@ -574,7 +599,7 @@ A declaration in a test package is not marked, because no consumer reads it; a u
 
 ## imports
 
-Six rules. Five of them are about one file's import block; the sixth is about how far a dependency has reached.
+Seven rules. Six of them are about one file's imports or package clause; the seventh is about how far a dependency has reached.
 
 | Rule         | Severity | Fixable | What it reports                                                                                                                               |
 |--------------|----------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------|
@@ -583,6 +608,7 @@ Six rules. Five of them are about one file's import block; the sixth is about ho
 | `unused`     | ERROR    | yes     | an import no name in the file reaches                                                                                                         |
 | `unresolved` | ERROR    | no      | a name the file reaches that nothing can place, or that two paths answer to                                                                   |
 | `moved`      | ERROR    | yes     | an import path of the tree's own module that no package of the tree answers to, where one package answers to the name from another path       |
+| `package`    | ERROR    | yes     | a package clause that names another package than the directory does                                                                           |
 | `pollution`  | WARN     | no      | an external dependency reaching more of the tree than one place                                                                               |
 
 A fixable finding holds a `fix` attribute whose value is `splint fix`, and `splint fix ./...` clears every one of them. `unresolved` has no fix: the fixer has no import to write.
@@ -657,7 +683,7 @@ splint --linters importpolicy ./...
 `splint diff` compares two documents: the exported API of every package, and the go.mod behind it. [worktree](https://github.com/titpetric/tools/tree/main/worktree) reads it for its release verdicts, and the JSON field names are a contract.
 
 ```shell
-splint --linters none --output old.json -i /path/to/v1 ./...
+splint --linters none --output old.json -C /path/to/v1 ./...
 splint --linters none --output new.json ./...
 splint diff --old old.json --new new.json
 splint diff --old old.json --new new.json --json
@@ -1029,14 +1055,14 @@ splint docs --render imports ./... | plantuml -tsvg -pipe > docs/imports.svg
 splint docs --split --out docs/api --strip-prefix github.com/titpetric ./...
 ```
 
-A parse for the documentation keeps the sources with or without a flag requesting them, the way `--schema` does. `splint docs -i ./migrate .` is the whole of a documentation job. It leaves no document on disk. `--render` picks the rendering: markdown is the default, `spec` is the declared symbols alone, `imports` and `puml` are plantuml diagrams of what the packages reach, `config` is a configuration reference, and `json` is the document itself. `--split` writes one markdown file per package under `--out` with a README listing them, named after the import path with `--strip-prefix` taken off the front. `--hide` leaves named types out of the puml diagram and `--model` draws the data model alone.
+A parse for the documentation keeps the sources with or without a flag requesting them, the way `--schema` does. `splint docs -C ./migrate .` is the whole of a documentation job. It leaves no document on disk. `--render` picks the rendering: markdown is the default, `spec` is the declared symbols alone, `imports` and `puml` are plantuml diagrams of what the packages reach, `config` is a configuration reference, and `json` is the document itself. `--split` writes one markdown file per package under `--out` with a README listing them, named after the import path with `--strip-prefix` taken off the front. `--hide` leaves named types out of the puml diagram and `--model` draws the data model alone.
 
 ### The configuration reference
 
 `--root` opens the docs on one type and renders them as a configuration reference: each type under its own heading, each field as a bold line naming its json name and its type, then the field doc as the paragraph under it. A field whose type the package declares links to that type's section. A reader then walks a nested configuration from the root; the root type prints first and the types it reaches follow in reach order. `--title` sets the root type's heading.
 
 ```shell
-splint docs --root Config --title "# Configuration" -i ./server/config . > docs/config.md
+splint docs --root Config --title "# Configuration" -C ./server/config . > docs/config.md
 ```
 
 A `bool` reads as `boolean` and an `interface{}` as `any`, because the reference describes a document and leaves out the Go that decodes it. The reference describes a type with no fields by its underlying type, linked where that is a declared type.

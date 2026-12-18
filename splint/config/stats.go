@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/titpetric/tools/splint/internal/atomicfile"
 )
 
 const StatsFilename = "splint.yml"
@@ -82,7 +84,7 @@ func AddFixed(n int) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return write(path, out)
+	return atomicfile.Write(path, out, 0o644)
 }
 
 func bump(document yaml.MapSlice, n int) yaml.MapSlice {
@@ -125,18 +127,4 @@ func asInt(value any) int {
 		return int(v)
 	}
 	return 0
-}
-
-func write(path string, data []byte) error {
-	temp := path + ".tmp"
-
-	if err := os.WriteFile(temp, data, 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(temp, path); err != nil {
-		os.Remove(temp)
-		return err
-	}
-
-	return nil
 }

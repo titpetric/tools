@@ -3,10 +3,11 @@ package main
 import (
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/spf13/pflag"
+
+	"github.com/titpetric/tools/splint/render"
 )
 
 const (
@@ -50,7 +51,7 @@ type flagDoc struct {
 }
 
 func writeHelp(w io.Writer, s spec) error {
-	if isTerminal(w) {
+	if render.IsTerminal(w) {
 		return helpTerminal(w, s)
 	}
 	return helpMarkdown(w, s)
@@ -175,6 +176,9 @@ func flagDocs(fs *pflag.FlagSet) []flagDoc {
 
 	var out []flagDoc
 	fs.VisitAll(func(one *pflag.Flag) {
+		if one.Hidden {
+			return
+		}
 		placeholder, about := pflag.UnquoteUsage(one)
 
 		value := one.DefValue
@@ -200,14 +204,4 @@ func code(value string) string {
 		return ""
 	}
 	return "`" + value + "`"
-}
-
-func isTerminal(w io.Writer) bool {
-	file, ok := w.(*os.File)
-	if !ok || os.Getenv("TERM") == "dumb" {
-		return false
-	}
-
-	info, err := file.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
